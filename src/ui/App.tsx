@@ -32,6 +32,7 @@ import { StoreContext, useStoreState } from "./useStore.ts";
 type Focus = "list" | "input" | "messages";
 
 const PREVIEW_DELAY_MS = 300;
+const PREVIEW_FETCH_MS = 1200;
 
 function deleteOptions(isSelf: boolean): { key: string; label: string; mode: "recall" | "delete" }[] {
   const forMe = { key: "d", label: "Delete for me", mode: "delete" as const };
@@ -268,7 +269,6 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setFollowing(true);
     setSelectedMsgId(null);
     setSendError(undefined);
-    void client.loadHistory(key);
   };
 
   const pane = paneLayout({
@@ -377,6 +377,17 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (!s.activeKey || !s.terminalFocused) return;
     if ((entered && !s.activeRead) || (s.activeRead && activeUnread > 0)) store.update((x) => openThread(x, s.activeKey!));
   }, [focus, state.activeKey, state.activeRead, state.terminalFocused, activeUnread]);
+
+  useEffect(() => {
+    const key = state.activeKey;
+    if (!key) return;
+    if (state.activeRead) {
+      void client.loadHistory(key);
+      return;
+    }
+    const timer = setTimeout(() => void client.loadHistory(key), PREVIEW_FETCH_MS);
+    return () => clearTimeout(timer);
+  }, [state.activeKey, state.activeRead]);
 
   const highlighted = threads[selected]?.key ?? null;
   useEffect(() => {
