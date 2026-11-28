@@ -217,6 +217,7 @@ export class ZaloClient {
     listener.on("error", () => {});
     listener.on("message", (m) => this.ingest([m], true));
     listener.on("old_messages", (ms, type) => {
+      debugLog(`history ${type === ThreadType.Group ? "group" : "user"}: ${ms.length} messages in ${new Set(ms.map((m) => m.threadId)).size} chats`);
       this.ingest(ms, false);
       this.historyPending.delete(type);
       if (this.historyPending.size === 0) this.requestReactions();
@@ -266,6 +267,11 @@ export class ZaloClient {
       .map((m) => this.toChatMessage(m))
       .filter((m) => !this.deleted.has(m.id))
       .map((m) => (this.recalledIds.has(m.id) ? { ...m, recalled: true } : m));
+    const dropped = regular.length - converted.length;
+    if (actions.length || dropped) {
+      const ids = actions.reduce((n, a) => n + a.action.ids.length, 0);
+      debugLog(`markers: ${actions.filter((a) => a.action.kind === "recall").length} recall, ${actions.filter((a) => a.action.kind === "delete").length} delete (${ids} ids); ${dropped} messages dropped as deleted`);
+    }
     const before = this.store.getState().messages;
     const fresh = converted.filter((m) => !before[m.threadKey]?.some((x) => x.id === m.id));
     const senders: Record<string, string> = {};
@@ -335,8 +341,10 @@ export class ZaloClient {
     if ((this.store.getState().messages[key]?.length ?? 0) >= 20) return;
     try {
       const history = await this.api.getGroupChatHistory(id, 50);
+      debugLog(`group history fetched: ${history.groupMsgs.length} messages (had ${this.store.getState().messages[key]?.length ?? 0})`);
       this.ingest(history.groupMsgs, false);
-    } catch {
+    } catch (e) {
+      debugLog(`group history failed: ${e instanceof Error ? e.message : String(e)}`);
       this.historyLoaded.delete(key);
     }
   }
