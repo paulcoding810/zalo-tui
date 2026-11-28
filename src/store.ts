@@ -324,6 +324,65 @@ export function applyActivity(state: State, activity: Activity): State {
   return { ...state, threads };
 }
 
+export type MessageCache = {
+  version: 1;
+  messages: Record<string, ChatMessage[]>;
+  reactions: Record<string, Record<string, { icons: Record<string, number>; cleared: number | null }>>;
+  people: Record<string, string>;
+};
+
+export function cacheSnapshot(state: State, perChat = 200, chats = 100): MessageCache {
+  const keys = Object.keys(state.messages)
+    .filter((key) => (state.messages[key]?.length ?? 0) > 0)
+    .sort((a, b) => (state.threads[b]?.lastTs ?? 0) - (state.threads[a]?.lastTs ?? 0))
+    .slice(0, chats);
+  const messages: MessageCache["messages"] = {};
+  const reactions: MessageCache["reactions"] = {};
+  for (const key of keys) {
+    const list = state.messages[key]!.slice(-perChat);
+    messages[key] = list;
+    for (const m of list) {
+      const entries = state.reactions[reactionKey(key, m.id)];
+      if (!entries) continue;
+      reactions[reactionKey(key, m.id)] = Object.fromEntries(
+        Object.entries(entries).map(([uid, e]) => [uid, { icons: e.icons, cleared: Number.isFinite(e.cleared) ? e.cleared : null }]),
+      );
+    }
+  }
+  return { version: 1, messages, reactions, people: state.people };
+}
+
+function validMessage(m: unknown, key: string): m is ChatMessage {
+  if (!m || typeof m !== "object") return false;
+  const x = m as Record<string, unknown>;
+  return typeof x.id === "string" && x.threadKey === key && typeof x.ts === "number" && typeof x.text === "string" && typeof x.senderName === "string" && typeof x.isSelf === "boolean";
+}
+
+export function applyCache(state: State, cache: unknown): State {
+  if (!cache || typeof cache !== "object" || (cache as MessageCache).version !== 1) return state;
+  const data = cache as Partial<MessageCache>;
+  const incoming: ChatMessage[] = [];
+  for (const [key, list] of Object.entries(data.messages ?? {})) {
+    const { kind } = parseKey(key);
+    if ((kind !== "user" && kind !== "group") || !Array.isArray(list)) continue;
+    for (const m of list) if (validMessage(m, key)) incoming.push(m);
+  }
+  let next = addMessages(state, incoming);
+  const reactions = { ...next.reactions };
+  for (const [rkey, entries] of Object.entries(data.reactions ?? {})) {
+    if (reactions[rkey] || !entries || typeof entries !== "object") continue;
+    const restored: Record<string, ReactionEntry> = {};
+    for (const [uid, e] of Object.entries(entries)) {
+      if (!e || typeof e !== "object" || !e.icons || typeof e.icons !== "object") continue;
+      restored[uid] = { icons: e.icons, cleared: typeof e.cleared === "number" ? e.cleared : -Infinity };
+    }
+    reactions[rkey] = restored;
+  }
+  next = { ...next, reactions };
+  const people = data.people && typeof data.people === "object" ? Object.fromEntries(Object.entries(data.people).filter(([, v]) => typeof v === "string")) : {};
+  return rememberPeople(next, people);
+}
+
 export function sortedThreads(state: State, filter = ""): Thread[] {
   const q = fold(filter.trim());
   const list = Object.values(state.threads).filter(

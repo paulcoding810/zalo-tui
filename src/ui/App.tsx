@@ -699,6 +699,13 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSendError(action.message);
       return false;
     }
+    if (action.kind === "cache") {
+      saveSettings({ cache: action.enabled });
+      client.setCacheEnabled(action.enabled);
+      setSendError(undefined);
+      flash(action.enabled ? "message cache on" : "message cache off and deleted");
+      return true;
+    }
     const parsed = action.request;
     if (!parsed.confirm) return sendAttachmentTo(key, parsed);
     return new Promise<boolean>((resolve) => {

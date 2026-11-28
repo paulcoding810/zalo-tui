@@ -4,7 +4,7 @@ import type { AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
 import { parseReactionContent } from "../reactions.ts";
 import { metaAction, type MetaAction } from "./meta.ts";
-import { loadActivity, loadReadState, saveActivity, saveReadState } from "./session.ts";
+import { cacheEnabled, deleteCache, loadActivity, loadCache, loadReadState, saveActivity, saveCache, saveReadState } from "./session.ts";
 import { mutedUntil, notificationContent, notifySkipReason, showNotification } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
@@ -12,6 +12,8 @@ import {
   activitySnapshot,
   addMessages,
   applyActivity,
+  applyCache,
+  cacheSnapshot,
   applyReadState,
   applyReaction,
   markRecalled,
@@ -23,10 +25,12 @@ import {
   threadKey,
   upsertThreads,
   type ChatMessage,
+  type State,
   type Store,
 } from "../store.ts";
 
 const ATTACHMENT_TIMEOUT_MS = 90_000;
+const CACHE_SAVE_MS = 15_000;
 const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
 const REACTION_FALLBACK_MS = 3000;
@@ -73,6 +77,9 @@ export class ZaloClient {
   private reactionTimer: NodeJS.Timeout | null = null;
   private savedActivity = "";
   private savedRead = "";
+  private cacheOn = cacheEnabled();
+  private cacheTimer: NodeJS.Timeout | null = null;
+  private cachedFrom: Pick<State, "messages" | "reactions" | "people"> | null = null;
   private saveTimer: NodeJS.Timeout | null = null;
   private unsubscribe: (() => void) | null = null;
 
@@ -140,6 +147,10 @@ export class ZaloClient {
     const activity = loadActivity();
     this.savedActivity = JSON.stringify(activity);
     this.store.update((s) => applyActivity(s, activity));
+    if (this.cacheOn) {
+      const cache = loadCache();
+      this.store.update((s) => applyCache(s, cache));
+    }
     const read = loadReadState() ?? { since: Date.now(), chats: {} };
     this.store.update((s) => applyReadState(s, read));
     for (const t of Object.values(this.store.getState().threads)) if (t.placeholder) void this.resolveName(t.key);
@@ -161,7 +172,36 @@ export class ZaloClient {
     }
   }
 
+  setCacheEnabled(enabled: boolean): void {
+    this.cacheOn = enabled;
+    if (enabled) {
+      this.cachedFrom = null;
+      this.saveCacheNow();
+    } else {
+      if (this.cacheTimer) clearTimeout(this.cacheTimer);
+      this.cacheTimer = null;
+      deleteCache();
+    }
+  }
+
+  private saveCacheNow(): void {
+    if (!this.cacheOn) return;
+    const { messages, reactions, people } = this.store.getState();
+    const from = this.cachedFrom;
+    if (from && from.messages === messages && from.reactions === reactions && from.people === people) return;
+    try {
+      saveCache(cacheSnapshot(this.store.getState()));
+      this.cachedFrom = { messages, reactions, people };
+    } catch {}
+  }
+
   private scheduleSave(): void {
+    if (this.cacheOn && !this.cacheTimer) {
+      this.cacheTimer = setTimeout(() => {
+        this.cacheTimer = null;
+        this.saveCacheNow();
+      }, CACHE_SAVE_MS);
+    }
     if (this.saveTimer) return;
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
@@ -495,8 +535,11 @@ export class ZaloClient {
     this.reactionTimer = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
+    if (this.cacheTimer) clearTimeout(this.cacheTimer);
+    this.cacheTimer = null;
     this.unsubscribe?.();
     this.saveNow();
+    this.saveCacheNow();
     try {
       this.api.listener.stop();
     } catch {}

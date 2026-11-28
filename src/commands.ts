@@ -4,9 +4,10 @@ export type InputAction =
   | { kind: "text"; text: string }
   | { kind: "attachment"; request: AttachmentRequest }
   | { kind: "help" }
+  | { kind: "cache"; enabled: boolean }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help"];
+export const COMMANDS = ["photo", "file", "help", "cache"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -15,5 +16,10 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   const command = /^\/([a-z]+)(?:\s|$)/i.exec(text);
   if (!command) return { kind: "text", text };
   if (command[1]!.toLowerCase() === "help") return { kind: "help" };
+  if (command[1]!.toLowerCase() === "cache") {
+    const arg = text.slice(command[0].length).trim().toLowerCase();
+    if (arg === "on" || arg === "off") return { kind: "cache", enabled: arg === "on" };
+    return { kind: "error", message: "use /cache on or /cache off" };
+  }
   return { kind: "error", message: `unknown command /${command[1]} · /help lists commands · start with // to send text beginning with /` };
 }

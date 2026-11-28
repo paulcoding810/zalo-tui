@@ -12,7 +12,7 @@ const credentialsPath = join(stateDir, "credentials.json");
 export const qrPath = join(stateDir, "qr.png");
 const settingsPath = join(stateDir, "settings.json");
 
-export type Settings = { notify?: NotifyMode; notifyGroups?: GroupNotify };
+export type Settings = { notify?: NotifyMode; notifyGroups?: GroupNotify; cache?: boolean };
 
 export function loadSettings(): Settings {
   try {
@@ -40,6 +40,29 @@ export function loadActivity(): Activity {
 export function saveActivity(activity: Activity): void {
   ensureStateDir();
   writeFileSync(activityPath, JSON.stringify(activity), { mode: 0o600 });
+}
+
+const cachePath = join(stateDir, "messages.json");
+
+export function cacheEnabled(): boolean {
+  return !process.env.ZALO_TUI_NO_CACHE && loadSettings().cache !== false;
+}
+
+export function loadCache(): unknown {
+  try {
+    return JSON.parse(readFileSync(cachePath, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+export function saveCache(cache: unknown): void {
+  ensureStateDir();
+  writeFileSync(cachePath, JSON.stringify(cache), { mode: 0o600 });
+}
+
+export function deleteCache(): void {
+  rmSync(cachePath, { force: true });
 }
 
 const readPath = join(stateDir, "read.json");

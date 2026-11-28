@@ -26,3 +26,9 @@ test("known commands are recognised, unknown ones are not sent", () => {
   assert.match((unknown as { message: string }).message, /unknown command \/foto/);
   assert.equal(classify("/photo ~/missing.jpg").kind, "error");
 });
+
+test("/cache turns the message cache on or off", () => {
+  assert.deepEqual(classifyInput("/cache off", () => false), { kind: "cache", enabled: false });
+  assert.deepEqual(classifyInput("/cache ON", () => false), { kind: "cache", enabled: true });
+  assert.equal(classifyInput("/cache", () => false).kind, "error");
+});

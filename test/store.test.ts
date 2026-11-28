@@ -18,6 +18,8 @@ import {
   applyReadState,
   markRead,
   MAX_MESSAGES_PER_CHAT,
+  applyCache,
+  cacheSnapshot,
   dividerTs,
   upsertThreads,
   type ChatMessage,
@@ -212,4 +214,27 @@ test("each chat keeps only its newest messages", () => {
   assert.equal(list[0]!.id, "m20");
   s = addMessages(s, [msg("old", A, 0)]);
   assert.equal(s.messages[A]![0]!.id, "m20");
+});
+
+test("the message cache round-trips through JSON and merges under fresh data", () => {
+  let s = { ...base(), selfId: "me" };
+  s = applyReadState(s, { since: 0, chats: {} });
+  s = addMessages(s, [msg("a", A, 1), msg("b", A, 2, { quote: { from: "me", text: "q" } }), msg("g", G, 3)]);
+  s = applyReaction(s, A, ["a"], "u1", "/-heart", 5);
+  s = rememberPeople(s, { u1: "Lan" });
+  const json = JSON.parse(JSON.stringify(cacheSnapshot(s, 1, 1)));
+  assert.deepEqual(Object.keys(json.messages), [G]);
+  const full = JSON.parse(JSON.stringify(cacheSnapshot(s)));
+  assert.equal(full.reactions[reactionKey(A, "a")].u1.cleared, null);
+  let fresh = applyReadState(base(), { since: 0, chats: {} });
+  fresh = applyCache(fresh, full);
+  assert.deepEqual(fresh.messages[A]!.map((m) => m.id), ["a", "b"]);
+  assert.deepEqual(fresh.messages[A]![1]!.quote, { from: "me", text: "q" });
+  assert.equal(fresh.reactions[reactionKey(A, "a")]!.u1!.cleared, -Infinity);
+  assert.equal(fresh.people.u1, "Lan");
+  assert.equal(fresh.unread[A], 2);
+  assert.equal(applyCache(fresh, { version: 2 }), fresh);
+  assert.equal(applyCache(fresh, null), fresh);
+  const junk = applyCache(base(), { version: 1, messages: { [A]: [{ id: 1 }, msg("ok", G, 1)], bad: [] }, reactions: { x: { u: { icons: null } } }, people: { u: 5 } });
+  assert.equal(junk.messages[A], undefined);
 });

@@ -9,6 +9,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ["", "paths may use ~/, quotes, \\ "],
       ["drag file in, Enter", "send it, after asking"],
       ["//text", "text starting with /"],
+      ["/cache on|off", "keep a local message cache"],
       ["/help or ?", "this help"],
     ],
   ],

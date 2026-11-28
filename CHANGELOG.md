@@ -6,8 +6,13 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+### Added
+
+- Local message cache (`messages.json`): chats show their recent messages at startup, and direct chats keep history across restarts. On by default; `/cache off` turns it off and deletes it, `ZALO_TUI_NO_CACHE=1` disables it for one run.
+
 ### Changed
 
+- Browsing the chat list no longer fetches every group you pass; a group is fetched when you open it or rest on it for a second.
 - Updated zca-js to 2.4.0, which detects Zalo Web's current API version at login instead of using a fixed, older one.
 
 ### Fixed

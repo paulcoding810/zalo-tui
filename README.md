@@ -62,6 +62,7 @@ Commands in the message box:
 | `/photo <path> [caption]` | send a photo (jpg, png, webp) |
 | `/file <path> [caption]` | send any other file |
 | `//text` | send text that starts with `/` |
+| `/cache on` · `/cache off` | keep or stop keeping a local message cache (off deletes it) |
 | `/help` | show help |
 
 Paths can start with `~/`, be quoted, or use `\ ` for spaces. A path on its own, for example from dragging a file into the terminal, asks before sending it.
@@ -76,10 +77,13 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you:
 |---|---|
 | `credentials.json` | your logged-in session. Anyone with this file can use your account. Delete it to log out. |
 | `settings.json` | notification preferences |
+| `messages.json` | recent messages (the last 200 in each of your 100 most active chats), their reactions and people's names, so chats show their history right away and direct chats keep it across restarts. Turn it off with `/cache off` (this also deletes the file) or `ZALO_TUI_NO_CACHE=1`. |
 | `read.json` | how far you've read in each chat, so unread counts survive restarts |
 | `activity.json` | each chat's last activity time and name, used to keep the list order |
 | `open-<pid>` | briefly, while a notification click asks the running app to open a chat |
 | `debug.log` | only with `ZALO_TUI_DEBUG=1`: why each message did or didn't notify (no names or text) |
+
+The message cache stores message text unencrypted, in the same folder as your session. Backups and anything else that copies `~/.config` will include it.
 
 Set `ZALO_TUI_HOME` to use a different folder.
 
