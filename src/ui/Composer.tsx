@@ -92,8 +92,9 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
         if (key.escape) return setDismissed(query!.start);
       }
       if (key.return && (key.shift || key.meta)) return insert("\n");
-      if (key.return) {
-        const text = chars.join("").trim();
+      if (key.return || (key.ctrl && input === "v")) {
+        const draft = chars.join("").trim();
+        const text = key.return ? draft : `/paste ${draft}`.trim();
         if (!text || !enabled) return;
         const sentFrom = currentKey.current;
         setSending(true);

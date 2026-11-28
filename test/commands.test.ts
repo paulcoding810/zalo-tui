@@ -32,3 +32,8 @@ test("/cache turns the message cache on or off", () => {
   assert.deepEqual(classifyInput("/cache ON", () => false), { kind: "cache", enabled: true });
   assert.equal(classifyInput("/cache", () => false).kind, "error");
 });
+
+test("/paste sends the clipboard image with an optional caption", () => {
+  assert.deepEqual(classifyInput("/paste", () => false), { kind: "paste", caption: "" });
+  assert.deepEqual(classifyInput("/paste look at this", () => false), { kind: "paste", caption: "look at this" });
+});

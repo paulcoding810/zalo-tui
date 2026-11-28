@@ -10,7 +10,7 @@ A terminal client for Zalo personal accounts, built on [zca-js](https://github.c
 - Log in by scanning a QR code; the session is remembered.
 - Chat list with friends and groups, recent chats first, unread counts and a name filter.
 - Read and send messages; links are clickable and open with `o`.
-- Send photos and files (drag a file into the terminal, or `/photo` and `/file`).
+- Send photos and files (drag a file into the terminal, paste an image with `Ctrl+V`, or `/photo` and `/file`).
 - Quote replies, @mentions in groups, and search through loaded messages.
 - Reactions (all of Zalo's built-in ones), recall, and delete for yourself.
 - Desktop notifications, respecting muted chats; groups can be limited to @mentions.
@@ -64,6 +64,7 @@ Commands in the message box:
 |---|---|
 | `/photo <path> [caption]` | send a photo (jpg, png, webp) |
 | `/file <path> [caption]` | send any other file |
+| `/paste [caption]` | send the image on the clipboard (`Ctrl+V` in the message box does the same, using what you've typed as the caption); macOS, or Linux with `wl-paste` or `xclip`, not over SSH |
 | `//text` | send text that starts with `/` |
 | `/cache on` · `/cache off` | keep or stop keeping a local message cache (off deletes it) |
 | `/help` | show help |
@@ -101,7 +102,6 @@ Installed from npm, the app asks `registry.npmjs.org` for the newest version at 
 - Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` in the chat list to reconnect.
 - History reaches back about 5 days. Groups load older pages when you go past the top, until Zalo stops sharing them with a web session (about 5 days); direct chats only have what Zalo sends at startup plus the local cache. Older messages are on your phone.
 - Stickers show as `[sticker]` and can't be sent. Voice, video and polls show as placeholders.
-- Clipboard images can't be pasted; save them as a file first.
 - Search only covers messages the app has loaded; Zalo has no message search API.
 
 ## Development

@@ -11,6 +11,7 @@ import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
+import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
 import { dividerTs, openThread, personName, reactionKey, reactionOwners, sortedThreads, type ChatMessage, type Store } from "../store.ts";
@@ -567,7 +568,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (pending) {
       if (key.return) finishPending("send");
       else if (key.escape) finishPending("cancel");
-      else if (input === "t") finishPending("text");
+      else if (input === "t" && pending.text.trim()) finishPending("text");
       return;
     }
     if (picker) {
@@ -751,11 +752,25 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       flash(action.enabled ? "message cache on" : "message cache off and deleted");
       return true;
     }
+    if (action.kind === "paste") {
+      const image = await readClipboardImage();
+      if ("error" in image) {
+        setSendError(image.error);
+        return false;
+      }
+      const request: AttachmentRequest = { path: image.path, caption: action.caption, kind: "photo", confirm: true };
+      return confirmAttachment(key, action.caption, picks, request).finally(image.cleanup);
+    }
     const parsed = action.request;
     if (!parsed.confirm) return sendAttachmentTo(key, parsed);
+    return confirmAttachment(key, text, picks, parsed);
+  };
+
+  const confirmAttachment = (key: string, text: string, picks: Member[], request: AttachmentRequest): Promise<boolean> => {
+    setSendError(undefined);
     return new Promise<boolean>((resolve) => {
       resolvePending.current = resolve;
-      setPending({ key, text, picks, request: parsed, size: statSync(parsed.path).size });
+      setPending({ key, text, picks, request, size: statSync(request.path).size });
     });
   };
 
@@ -852,7 +867,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         <Text wrap="truncate-end">
           <Text color="cyan">Send {pending.request.kind} </Text>
           {basename(pending.request.path)} ({formatSize(pending.size)}) to {state.threads[pending.key]?.name ?? "this chat"}?{" "}
-          <Text dimColor>Enter send · t send as text · Esc cancel</Text>
+          <Text dimColor>Enter send{pending.text.trim() ? " · t send as text" : ""} · Esc cancel</Text>
         </Text>
       ) : null}
       <Box display={pending ? "none" : "flex"}>

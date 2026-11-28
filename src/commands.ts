@@ -5,9 +5,10 @@ export type InputAction =
   | { kind: "attachment"; request: AttachmentRequest }
   | { kind: "help" }
   | { kind: "cache"; enabled: boolean }
+  | { kind: "paste"; caption: string }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help", "cache"];
+export const COMMANDS = ["photo", "file", "help", "cache", "paste"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -16,6 +17,7 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   const command = /^\/([a-z]+)(?:\s|$)/i.exec(text);
   if (!command) return { kind: "text", text };
   if (command[1]!.toLowerCase() === "help") return { kind: "help" };
+  if (command[1]!.toLowerCase() === "paste") return { kind: "paste", caption: text.slice(command[0].length).trim() };
   if (command[1]!.toLowerCase() === "cache") {
     const arg = text.slice(command[0].length).trim().toLowerCase();
     if (arg === "on" || arg === "off") return { kind: "cache", enabled: arg === "on" };

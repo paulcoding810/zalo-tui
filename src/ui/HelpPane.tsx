@@ -8,6 +8,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ["/file <path> [text]", "send a file"],
       ["", "paths may use ~/, quotes, \\ "],
       ["drag file in, Enter", "send it, after asking"],
+      ["Ctrl+V or /paste", "send the clipboard image"],
       ["//text", "text starting with /"],
       ["/cache on|off", "keep a local message cache"],
       ["/help or ?", "this help"],
