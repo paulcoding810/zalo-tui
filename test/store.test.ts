@@ -238,3 +238,11 @@ test("the message cache round-trips through JSON and merges under fresh data", (
   const junk = applyCache(base(), { version: 1, messages: { [A]: [{ id: 1 }, msg("ok", G, 1)], bad: [] }, reactions: { x: { u: { icons: null } } }, people: { u: 5 } });
   assert.equal(junk.messages[A], undefined);
 });
+
+test("cached non-text messages are re-rendered from their saved content", () => {
+  const source = { content: { action: "recommened.calltime", title: "sendBubbleMessage", href: "", params: '{"isCaller":0,"duration":65}' }, msgType: "chat.recommended", propertyExt: undefined, uidFrom: "1", msgId: "c", cliMsgId: "cc", ts: "1", ttl: 0 };
+  const cache = { version: 1, messages: { [A]: [msg("c", A, 1, { text: "[link] sendBubbleMessage", url: "https://x", source })] }, reactions: {}, people: {} };
+  const s = applyCache(base(), JSON.parse(JSON.stringify(cache)));
+  assert.equal(s.messages[A]![0]!.text, "[incoming call] 1:05");
+  assert.equal(s.messages[A]![0]!.url, undefined);
+});

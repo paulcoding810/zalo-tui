@@ -82,3 +82,16 @@ test("wrapped lines keep their offsets so links span line breaks", () => {
   ]);
   assert.deepEqual(wrapWithOffsets("ab\ncd", 10), [{ text: "ab", start: 0 }, { text: "cd", start: 3 }]);
 });
+
+test("calls show direction and duration instead of a link", () => {
+  const call = (params: Record<string, unknown>, action = "recommened.calltime") => ({
+    msgType: "chat.recommended",
+    content: { action, title: "sendBubbleMessage", href: "", thumb: "https://x/t.png", params: JSON.stringify(params) },
+  });
+  assert.equal(messageText(call({ isCaller: 1, duration: 1269, calltype: 1 })), "[outgoing call] 21:09");
+  assert.equal(messageText(call({ isCaller: 0, duration: 4000 })), "[incoming call] 1:06:40");
+  assert.equal(messageText(call({ isCaller: 0, duration: 0 })), "[incoming call]");
+  assert.equal(messageText(call({}, "recommened.misscall")), "[missed call]");
+  assert.equal(attachmentUrl(call({ isCaller: 1, duration: 5 }).content), undefined);
+  assert.equal(messageText({ msgType: "chat.recommended", content: { action: "recommened.calltime", title: "sendBubbleMessage", params: "{bad" } }), "[call]");
+});

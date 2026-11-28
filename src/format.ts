@@ -23,9 +23,30 @@ export function messageText(data: { msgType?: string; content: Content }): strin
   return cleanText(rawMessageText(data));
 }
 
+export function callText(content: Content): string | null {
+  if (!content || typeof content !== "object") return null;
+  const action = str(content.action);
+  if (!action.startsWith("recommened.") || !/call/i.test(action)) return null;
+  if (/miss/i.test(action)) return "[missed call]";
+  let params: Record<string, unknown> = {};
+  try {
+    const parsed = typeof content.params === "string" ? JSON.parse(content.params) : content.params;
+    if (parsed && typeof parsed === "object") params = parsed as Record<string, unknown>;
+  } catch {}
+  const direction = params.isCaller === 1 ? "outgoing call" : params.isCaller === 0 ? "incoming call" : "call";
+  const seconds = typeof params.duration === "number" && params.duration > 0 ? Math.round(params.duration) : 0;
+  if (!seconds) return `[${direction}]`;
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = String(seconds % 60).padStart(2, "0");
+  return `[${direction}] ${h ? `${h}:${String(m).padStart(2, "0")}` : m}:${s}`;
+}
+
 function rawMessageText(data: { msgType?: string; content: Content }): string {
   const { content, msgType = "" } = data;
   if (typeof content === "string") return content;
+  const call = callText(content);
+  if (call) return call;
   const label = LABELS[msgType] ?? (msgType.replace(/^chat\./, "") || "message");
   if (!content || typeof content !== "object") return `[${label}]`;
   const title = str(content.title);
@@ -41,7 +62,7 @@ function webUrl(value: unknown): string | undefined {
 }
 
 export function attachmentUrl(content: Content): string | undefined {
-  if (!content || typeof content !== "object") return undefined;
+  if (!content || typeof content !== "object" || callText(content)) return undefined;
   return webUrl(content.href) ?? webUrl(content.thumb);
 }
 

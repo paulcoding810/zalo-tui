@@ -18,6 +18,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Fixed
 
+- Calls showed as `[link] sendBubbleMessage`; they now show as `[incoming call] 3:05`, `[outgoing call]` or `[missed call]`.
 - Group chats were missing their latest messages and reactions after a restart. Zalo's startup history starts days back; the app now pages forward through it (messages and reactions) until it reaches the present. Opening a group also loads its newest messages from Zalo's cloud message service, since the old group history endpoint is gone.
 
 ## [0.2.0] - 2026-11-28

@@ -1,4 +1,4 @@
-import { cleanText } from "./format.ts";
+import { attachmentUrl, cleanText, messageText } from "./format.ts";
 import { fold, matchesFolded } from "./search.ts";
 import type { GroupNotify, NotifyMode } from "./notify.ts";
 
@@ -352,6 +352,13 @@ export function cacheSnapshot(state: State, perChat = 200, chats = 100): Message
   return { version: 1, messages, reactions, people: state.people };
 }
 
+function rerender(m: ChatMessage): ChatMessage {
+  const content = m.source?.content;
+  if (m.recalled || !content || typeof content !== "object") return m;
+  const data = { msgType: m.source!.msgType, content: content as Record<string, unknown> };
+  return { ...m, text: messageText(data), url: attachmentUrl(data.content) };
+}
+
 function validMessage(m: unknown, key: string): m is ChatMessage {
   if (!m || typeof m !== "object") return false;
   const x = m as Record<string, unknown>;
@@ -365,7 +372,7 @@ export function applyCache(state: State, cache: unknown): State {
   for (const [key, list] of Object.entries(data.messages ?? {})) {
     const { kind } = parseKey(key);
     if ((kind !== "user" && kind !== "group") || !Array.isArray(list)) continue;
-    for (const m of list) if (validMessage(m, key)) incoming.push(m);
+    for (const m of list) if (validMessage(m, key)) incoming.push(rerender(m));
   }
   let next = addMessages(state, incoming);
   const reactions = { ...next.reactions };
