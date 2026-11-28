@@ -10,11 +10,13 @@ const EMOJI: Record<string, string> = {
   SILENT: "🤐", SURPRISE: "😲", EMBARRASSED: "😳", AFRAID: "😨", SAD2: "😞", BIG_LAUGH: "🤣", RICH: "🤑", BEER: "🍺",
 };
 
+const NAMES: Record<string, string> = { SHIT: "poop" };
+
 export type ReactionOption = { code: string; name: string; emoji: string };
 
 export const REACTIONS: ReactionOption[] = Object.entries(Reactions)
   .filter(([key, code]) => key !== "NONE" && typeof code === "string" && code)
-  .map(([key, code]) => ({ code: code as string, name: key.toLowerCase().replace(/_/g, " "), emoji: EMOJI[key] ?? code }));
+  .map(([key, code]) => ({ code: code as string, name: NAMES[key] ?? key.toLowerCase().replace(/_/g, " "), emoji: EMOJI[key] ?? code }));
 
 const BY_CODE = new Map(REACTIONS.map((r) => [r.code, r]));
 
