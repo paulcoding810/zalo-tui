@@ -205,9 +205,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter, filter.trim() ? state.messages : null]);
   const found = threads.findIndex((t) => t.key === selectedKey);
+  const activeListed = !!state.activeKey && threads.some((t) => t.key === state.activeKey);
   const selected = found === -1 ? 0 : found;
-  const active = state.activeKey ? state.threads[state.activeKey] ?? null : null;
-  const messages = state.activeKey ? state.messages[state.activeKey] ?? [] : [];
+  const shownKey = activeListed || !filter.trim() ? state.activeKey : null;
+  const active = shownKey ? state.threads[shownKey] ?? null : null;
+  const messages = shownKey ? state.messages[shownKey] ?? [] : [];
 
   const [composerRows, setComposerRows] = useState(1);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -362,7 +364,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setFollowing(true);
       setSelectedMsgId(hit.msgId);
       setFocus("messages");
-    } else if (state.activeKey) {
+    } else if (active) {
       setFocus("input");
     }
   };
@@ -566,8 +568,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (key.pageDown) return scrollBy(-pageSize);
     if (focus === "input" && mentionOpen && (key.tab || key.escape)) return;
     if (key.tab) {
-      setFocus(focus === "list" && state.activeKey ? "messages" : "list");
-      return;
+      if (focus !== "list") return setFocus("list");
+      if (!activeListed) return flash(filter.trim() ? "no chat open · Esc clears the filter" : "open a chat first");
+      return setFocus("messages");
     }
     if (focus === "input") {
       if (key.escape) {
@@ -658,7 +661,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     const next = navStep(input, key, selected, threads.length, half);
     if (next !== null) return setSelectedKey(threads[next]?.key ?? null);
     if (input === "i" || input === "l") {
-      if (!state.activeKey) flash("open a chat first");
+      if (!activeListed) flash(filter.trim() ? "no chat open · Esc clears the filter" : "open a chat first");
       else setFocus(input === "i" ? "input" : "messages");
       return;
     }
