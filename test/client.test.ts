@@ -91,3 +91,19 @@ test("group history comes from the cloud message service, once per connection", 
   assert.deepEqual(calls, ["9"]);
   assert.equal(store.getState().messages[key]![0]!.text, "latest");
 });
+
+import { newestId } from "../src/zalo/client.ts";
+
+test("history pages forward from the newest id until a short page", () => {
+  assert.equal(newestId(["9", "10", "x", "8"]), "10");
+  assert.equal(newestId(["7349999999999999999", "7350000000000000001"]), "7350000000000000001");
+  assert.equal(newestId([]), null);
+  const client = new ZaloClient({} as never, new Store()) as unknown as { nextPage: (s: string, items: { data: { msgId: string } }[]) => string | null };
+  const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => ({ data: { msgId: String(from + i) } }));
+  assert.equal(client.nextPage("m", page(1, 50)), "50");
+  assert.equal(client.nextPage("m", page(51, 50)), "100");
+  assert.equal(client.nextPage("m", page(51, 50)), null);
+  assert.equal(client.nextPage("r", page(1, 49)), null);
+  for (let i = 0; i < 40; i++) client.nextPage("cap", page(i * 50, 50));
+  assert.equal(client.nextPage("cap", page(9999, 50)), null);
+});

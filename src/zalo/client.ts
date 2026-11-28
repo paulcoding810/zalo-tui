@@ -27,8 +27,19 @@ import {
 } from "../store.ts";
 
 const ATTACHMENT_TIMEOUT_MS = 90_000;
-const PREFETCH_GROUPS = 10;
+const HISTORY_PAGE = 50;
+const MAX_HISTORY_PAGES = 30;
 const REACTION_FALLBACK_MS = 3000;
+
+export function newestId(ids: string[]): string | null {
+  let best: bigint | null = null;
+  for (const id of ids) {
+    if (!/^\d+$/.test(id)) continue;
+    const value = BigInt(id);
+    if (best === null || value > best) best = value;
+  }
+  return best === null ? null : String(best);
+}
 
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
@@ -58,6 +69,7 @@ export class ZaloClient {
   private recalledIds = new Set<string>();
   private stopping = false;
   private historyPending = new Set<ThreadType>();
+  private pages = new Map<string, { count: number; last: string }>();
   private reactionTimer: NodeJS.Timeout | null = null;
   private savedActivity = "";
   private savedRead = "";
@@ -205,6 +217,7 @@ export class ZaloClient {
       this.store.update((s) => setConnection(s, { state: "connected" }));
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.historyLoaded.clear();
+      this.pages.clear();
       listener.requestOldMessages(ThreadType.User);
       listener.requestOldMessages(ThreadType.Group);
       if (this.reactionTimer) clearTimeout(this.reactionTimer);
@@ -221,16 +234,37 @@ export class ZaloClient {
     listener.on("old_messages", (ms, type) => {
       debugLog(`history ${type === ThreadType.Group ? "group" : "user"}: ${ms.length} messages in ${new Set(ms.map((m) => m.threadId)).size} chats`);
       this.ingest(ms, false);
+      const next = this.nextPage(`messages:${type}`, ms);
+      if (next) {
+        if (this.reactionTimer) this.reactionTimer.refresh();
+        return listener.requestOldMessages(type, next);
+      }
       this.historyPending.delete(type);
       if (this.historyPending.size === 0) this.requestReactions();
     });
     listener.on("reaction", (r) => this.ingestReactions([r]));
-    listener.on("old_reactions", (rs) => this.ingestReactions(rs));
+    listener.on("old_reactions", (rs, isGroup) => {
+      debugLog(`reactions ${isGroup ? "group" : "user"}: ${rs.length}`);
+      this.ingestReactions(rs);
+      const next = this.nextPage(`reactions:${isGroup}`, rs);
+      if (next) listener.requestOldReactions(isGroup ? ThreadType.Group : ThreadType.User, next);
+    });
     listener.on("undo", (u: Undo) => {
       const key = threadKey(u.isGroup ? "group" : "user", u.threadId);
       this.recalledIds.add(String(u.data.content.globalMsgId));
       this.store.update((s) => markRecalled(s, key, String(u.data.content.globalMsgId)));
     });
+  }
+
+  private nextPage(stream: string, items: { data: { msgId: string } }[]): string | null {
+    const page = this.pages.get(stream) ?? { count: 0, last: "" };
+    page.count++;
+    this.pages.set(stream, page);
+    if (items.length < HISTORY_PAGE || page.count >= MAX_HISTORY_PAGES) return null;
+    const newest = newestId(items.map((x) => String(x.data.msgId)));
+    if (!newest || newest === page.last) return null;
+    page.last = newest;
+    return newest;
   }
 
   private requestReactions(): void {
@@ -239,7 +273,6 @@ export class ZaloClient {
     this.reactionTimer = null;
     this.api.listener.requestOldReactions(ThreadType.User);
     this.api.listener.requestOldReactions(ThreadType.Group);
-    void this.prefetchGroups();
   }
 
   private ingestReactions(reactions: Reaction[]): void {
@@ -350,18 +383,6 @@ export class ZaloClient {
       this.historyLoaded.delete(key);
     }
   }
-
-  private async prefetchGroups(): Promise<void> {
-    const groups = Object.values(this.store.getState().threads)
-      .filter((t) => t.kind === "group" && t.lastTs > 0)
-      .sort((a, b) => b.lastTs - a.lastTs)
-      .slice(0, PREFETCH_GROUPS);
-    for (const t of groups) {
-      if (this.stopping) return;
-      await this.loadHistory(t.key);
-    }
-  }
-
 
   groupMembers(key: string): Promise<string[]> {
     const cached = this.members.get(key);
