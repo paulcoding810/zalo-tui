@@ -12,6 +12,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Changed
 
+- Startup takes about half a second instead of two and a half: the Zalo Web API version that zca-js looks up at every login is remembered for a day.
 - Browsing the chat list no longer fetches every group you pass; a group is fetched when you open it or rest on it for a second.
 - Updated zca-js to 2.4.0, which detects Zalo Web's current API version at login instead of using a fixed, older one.
 

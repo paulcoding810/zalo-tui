@@ -78,6 +78,7 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you:
 | `credentials.json` | your logged-in session. Anyone with this file can use your account. Delete it to log out. |
 | `settings.json` | notification preferences |
 | `messages.json` | recent messages (the last 200 in each of your 100 most active chats), their reactions and people's names, so chats show their history right away and direct chats keep it across restarts. Turn it off with `/cache off` (this also deletes the file) or `ZALO_TUI_NO_CACHE=1`. |
+| `api-version.json` | the Zalo Web API version, checked at most once a day so most logins skip downloading Zalo Web |
 | `read.json` | how far you've read in each chat, so unread counts survive restarts |
 | `activity.json` | each chat's last activity time and name, used to keep the list order |
 | `open-<pid>` | briefly, while a notification click asks the running app to open a chat |

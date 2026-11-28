@@ -116,15 +116,54 @@ async function imageMetadataGetter(filePath: string) {
   }
 }
 
-function createZalo(): Zalo {
-  return new Zalo({ selfListen: true, checkUpdate: false, logging: false, imageMetadataGetter });
+const apiVersionPath = join(stateDir, "api-version.json");
+const API_VERSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+export type ApiVersion = { apiType: number; apiVersion: number; checkedAt: number };
+
+export function freshApiVersion(saved: unknown, now: number = Date.now()): { apiType: number; apiVersion: number } | null {
+  if (!saved || typeof saved !== "object") return null;
+  const { apiType, apiVersion, checkedAt } = saved as Partial<ApiVersion>;
+  const valid = (n: unknown): n is number => Number.isInteger(n) && (n as number) > 0;
+  if (!valid(apiType) || !valid(apiVersion) || typeof checkedAt !== "number") return null;
+  if (now - checkedAt > API_VERSION_MAX_AGE_MS || checkedAt > now) return null;
+  return { apiType, apiVersion };
 }
 
-export function restore(credentials: Credentials): Promise<API> {
-  return createZalo().login(credentials);
+function loadApiVersion(): { apiType: number; apiVersion: number } | null {
+  try {
+    return freshApiVersion(JSON.parse(readFileSync(apiVersionPath, "utf8")));
+  } catch {
+    return null;
+  }
 }
 
-export function loginWithQR(callback: LoginQRCallback): Promise<API> {
+function rememberApiVersion(api: API, reused: boolean): void {
+  if (reused) return;
+  const ctx = api.getContext() as { API_TYPE?: number; API_VERSION?: number };
+  if (!ctx.API_TYPE || !ctx.API_VERSION) return;
+  try {
+    ensureStateDir();
+    const saved: ApiVersion = { apiType: ctx.API_TYPE, apiVersion: ctx.API_VERSION, checkedAt: Date.now() };
+    writeFileSync(apiVersionPath, JSON.stringify(saved), { mode: 0o600 });
+  } catch {}
+}
+
+function createZalo(version: { apiType: number; apiVersion: number } | null): Zalo {
+  return new Zalo({ selfListen: true, checkUpdate: false, logging: false, imageMetadataGetter, ...version });
+}
+
+export async function restore(credentials: Credentials): Promise<API> {
+  const version = loadApiVersion();
+  const api = await createZalo(version).login(credentials);
+  rememberApiVersion(api, !!version);
+  return api;
+}
+
+export async function loginWithQR(callback: LoginQRCallback): Promise<API> {
   ensureStateDir();
-  return createZalo().loginQR({ qrPath }, callback);
+  const version = loadApiVersion();
+  const api = await createZalo(version).loginQR({ qrPath }, callback);
+  rememberApiVersion(api, !!version);
+  return api;
 }
