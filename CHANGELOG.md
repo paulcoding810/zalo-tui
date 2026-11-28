@@ -6,6 +6,10 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+### Changed
+
+- Updated zca-js to 2.4.0, which detects Zalo Web's current API version at login instead of using a fixed, older one.
+
 ### Fixed
 
 - Group chats were missing their latest messages after a restart: Zalo removed the group history endpoint the app used, and the startup batch it fell back to can be days old. Groups now load their newest messages from Zalo's cloud message service when opened, and the ten most active groups are refreshed after connecting.
