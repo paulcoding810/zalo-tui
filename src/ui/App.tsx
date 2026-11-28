@@ -444,6 +444,17 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       .catch(() => flash("couldn't load group members"));
   };
 
+  const loadOlder = (key: string) => {
+    flash("loading older messages…");
+    void client.loadOlder(key).then((result) => {
+      if (result === "loaded") flash("loaded older messages");
+      else if (result === "end") flash("this is the start of the chat history");
+      else if (result === "limit") flash("Zalo only shares about 5 days with this session; older messages are on your phone");
+      else if (result === "unavailable")
+        flash(state.threads[key]?.kind === "user" ? "older direct-chat history isn't available" : "couldn't load older messages");
+    });
+  };
+
   const react = (icon: string) => {
     const target = selectedMsg;
     setPicker(null);
@@ -606,6 +617,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (focus === "messages") {
       if (input === "/") return setSearch({ query: "", editing: true, key: state.activeKey });
       const i = msgIndex === -1 ? messages.length - 1 : msgIndex;
+      if (i <= 0 && (input === "k" || input === "g" || key.upArrow) && state.activeKey) {
+        if (messages[0]) setSelectedMsgId(messages[0].id);
+        return loadOlder(state.activeKey);
+      }
       const next = navStep(input, key, i, messages.length, half);
       if (next !== null) {
         setFollowing(true);

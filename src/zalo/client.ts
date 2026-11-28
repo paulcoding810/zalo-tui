@@ -68,6 +68,8 @@ export class ZaloClient {
   private lastNotified = new Map<string, number>();
   private lookedUp = new Set<string>();
   private members = new Map<string, Promise<string[]>>();
+  private cursors = new Map<string, { lastMsgId: string; isOld: number; hasMore: boolean; limited?: boolean }>();
+  private loadingOlder = new Set<string>();
   private selfId = "";
   private deleted = new Set<string>();
   private recalledIds = new Set<string>();
@@ -419,10 +421,40 @@ export class ZaloClient {
     try {
       const page = await this.api.getCloudMessage(id);
       debugLog(`group history fetched: ${page.groupMsgs.length} messages (had ${this.store.getState().messages[key]?.length ?? 0})`);
+      if (!this.cursors.has(key)) this.cursors.set(key, { lastMsgId: page.lastMsgId, isOld: page.isOld, hasMore: !!page.hasMore });
       this.ingest(page.groupMsgs, false);
     } catch (e) {
       debugLog(`group history failed: ${e instanceof Error ? e.message : String(e)}`);
       this.historyLoaded.delete(key);
+    }
+  }
+
+  async loadOlder(key: string): Promise<"loaded" | "end" | "limit" | "unavailable" | "busy"> {
+    const { kind, id } = parseKey(key);
+    if (kind !== "group") return "unavailable";
+    if (this.loadingOlder.has(key)) return "busy";
+    this.loadingOlder.add(key);
+    try {
+      if (!this.cursors.has(key)) {
+        this.historyLoaded.delete(key);
+        await this.loadHistory(key);
+      }
+      const cursor = this.cursors.get(key);
+      if (!cursor) return "unavailable";
+      if (cursor.limited) return "limit";
+      if (!cursor.hasMore || !cursor.lastMsgId) return "end";
+      const page = await this.api.getCloudMessage(id, cursor.lastMsgId, { isOld: cursor.isOld });
+      debugLog(`older group history: ${page.groupMsgs.length} messages, more: ${page.hasMore}`);
+      const limited = page.groupMsgs.length === 0 && !!page.isFiltered;
+      const stuck = page.groupMsgs.length === 0 && page.lastMsgId === cursor.lastMsgId;
+      this.cursors.set(key, { lastMsgId: page.lastMsgId, isOld: page.isOld, hasMore: !!page.hasMore && !stuck && !limited, limited });
+      this.ingest(page.groupMsgs, false);
+      return page.groupMsgs.length > 0 ? "loaded" : limited ? "limit" : "end";
+    } catch (e) {
+      debugLog(`older group history failed: ${e instanceof Error ? e.message : String(e)}`);
+      return "unavailable";
+    } finally {
+      this.loadingOlder.delete(key);
     }
   }
 

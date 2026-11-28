@@ -28,6 +28,7 @@ const SECTIONS: [string, [string, string][]][] = [
     "Messages",
     [
       ["j/k g/G Ctrl+d/u", "select, ends, half page"],
+      ["k or g at the top", "load older group messages"],
       ["/ · n · N", "search chat · older · newer"],
       ["r", "reply (Esc in the box cancels)"],
       ["e", "react: 1-6, 0 off, search"],

@@ -189,7 +189,7 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
 
   for (const key of touched) {
     messages[key]!.sort((a, b) => a.ts - b.ts);
-    if (messages[key]!.length > MAX_MESSAGES_PER_CHAT) messages[key] = messages[key]!.slice(-MAX_MESSAGES_PER_CHAT);
+    if (key !== state.activeKey && messages[key]!.length > MAX_MESSAGES_PER_CHAT) messages[key] = messages[key]!.slice(-MAX_MESSAGES_PER_CHAT);
   }
   let next: State = { ...state, messages, threads };
   if (state.activeKey && state.activeRead && state.terminalFocused && touched.has(state.activeKey)) next = markRead(next, state.activeKey, 0);

@@ -107,3 +107,24 @@ test("history pages forward from the newest id until a short page", () => {
   for (let i = 0; i < 40; i++) client.nextPage("cap", page(i * 50, 50));
   assert.equal(client.nextPage("cap", page(9999, 50)), null);
 });
+
+test("older group history pages back with the cloud cursor until the start", async () => {
+  const calls: unknown[][] = [];
+  const msgAt = (id: string, ts: number) => ({ type: ThreadType.Group, threadId: "9", isSelf: false, data: { msgId: id, cliMsgId: "c" + id, uidFrom: "5", dName: "Chi", ts: String(ts), msgType: "webchat", content: "m" + id, ttl: 0 } });
+  const pages: Record<string, unknown> = {
+    first: { groupMsgs: [msgAt("30", 3000)], lastMsgId: "30", isOld: 0, hasMore: 1 },
+    "30": { groupMsgs: [msgAt("20", 2000)], lastMsgId: "20", isOld: 1, hasMore: 1 },
+    "20": { groupMsgs: [], lastMsgId: "20", isOld: 1, hasMore: 1, isFiltered: 1 },
+  };
+  const api = { getCloudMessage: async (id: string, last?: string, opts?: unknown) => (calls.push([id, last, opts]), pages[last ?? "first"]) };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  const key = threadKey("group", "9");
+  assert.equal(await client.loadOlder(threadKey("user", "9")), "unavailable");
+  assert.equal(await client.loadOlder(key), "loaded");
+  assert.deepEqual(store.getState().messages[key]!.map((m) => m.id), ["20", "30"]);
+  assert.deepEqual(calls[1], ["9", "30", { isOld: 0 }]);
+  assert.equal(await client.loadOlder(key), "limit");
+  assert.equal(await client.loadOlder(key), "limit");
+  assert.equal(calls.length, 3);
+});
