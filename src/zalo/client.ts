@@ -458,6 +458,15 @@ export class ZaloClient {
     }
   }
 
+  async findByPhone(phone: string): Promise<string | null> {
+    const user = await this.api.findUser(phone);
+    const uid = user?.uid ? String(user.uid) : "";
+    if (!uid) return null;
+    const name = user.display_name || user.zalo_name || phone;
+    this.store.update((s) => upsertThreads(s, [{ id: uid, kind: "user", name }]));
+    return threadKey("user", uid);
+  }
+
   groupMembers(key: string): Promise<string[]> {
     const cached = this.members.get(key);
     if (cached) return cached;

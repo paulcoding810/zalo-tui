@@ -128,3 +128,12 @@ test("older group history pages back with the cloud cursor until the start", asy
   assert.equal(await client.loadOlder(key), "limit");
   assert.equal(calls.length, 3);
 });
+
+test("a phone number lookup adds and returns a chat for that user", async () => {
+  const api = { findUser: async (phone: string) => (phone === "84903212345" ? { uid: "777", display_name: "New Person", zalo_name: "np" } : {}) };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  assert.equal(await client.findByPhone("84903212345"), "user:777");
+  assert.equal(store.getState().threads["user:777"]!.name, "New Person");
+  assert.equal(await client.findByPhone("84900000000"), null);
+});

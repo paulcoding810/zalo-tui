@@ -20,6 +20,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ["", "highlighting only previews"],
       ["Enter/i · l/Tab", "open and type · messages"],
       ["/ · Esc", "filter by name or text · clear"],
+      ["/<phone>, Enter", "find someone new on Zalo"],
       ["n", "notify: on, sender only, off"],
       ["m · r", "group alerts · reconnect"],
     ],

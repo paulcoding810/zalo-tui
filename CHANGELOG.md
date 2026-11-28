@@ -8,6 +8,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Added
 
+- Start a chat with someone who isn't in your list: type their phone number in the chat filter and press Enter to look them up on Zalo.
 - Going past the top of a group (`k` or `g` on the oldest message) loads older messages, as far back as Zalo shares with a web session (about 5 days). Direct chats say that older history isn't available.
 - `y` copies the selected message's text (`Y` its link) without the wrapping and borders a mouse selection picks up. It uses the system clipboard, or the terminal's (OSC 52) over SSH.
 - Local message cache (`messages.json`): chats show their recent messages at startup, and direct chats keep history across restarts. On by default; `/cache off` turns it off and deletes it, `ZALO_TUI_NO_CACHE=1` disables it for one run.

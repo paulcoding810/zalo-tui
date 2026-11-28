@@ -11,6 +11,7 @@ import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
+import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
 import { dividerTs, openThread, personName, reactionKey, reactionOwners, sortedThreads, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
@@ -455,6 +456,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     });
   };
 
+  const lookUpPhone = (phone: string) => {
+    flash("looking up the number on Zalo…");
+    client
+      .findByPhone(phone)
+      .then((key) => {
+        if (!key) return flash("no Zalo account uses that number");
+        setFilter("");
+        open(key, true);
+      })
+      .catch((e) => flash(`lookup failed: ${errorMessage(e)}`));
+  };
+
   const react = (icon: string) => {
     const target = selectedMsg;
     setPicker(null);
@@ -678,6 +691,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setFiltering(false);
         const t = threads[selected];
         if (t) openFromList(t.key);
+        else if (phoneQuery(filter)) lookUpPhone(phoneQuery(filter)!);
       } else if (key.backspace || key.delete) {
         setFilter((f) => Array.from(f).slice(0, -1).join(""));
       } else if (input && !key.ctrl && !key.meta && !key.upArrow && !key.downArrow) {
@@ -695,6 +709,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (key.return) {
       const t = threads[selected];
       if (t) openFromList(t.key);
+      else if (phoneQuery(filter)) lookUpPhone(phoneQuery(filter)!);
       return;
     }
     if (input === "?") return setShowHelp(true);

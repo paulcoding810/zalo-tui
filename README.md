@@ -49,7 +49,7 @@ Type `/help` or press `?` inside the app to see all keys. `zalo-tui --version` p
 
 | Where | Keys |
 |---|---|
-| Chat list | `j`/`k` or `↑`/`↓` move · `g`/`G` top/bottom · `Ctrl+d`/`Ctrl+u` half page · `/` filter by name or message text (`↑`/`↓` move while typing, `Enter` opens at the match, `Esc` clears) · `Enter` or `i` open and type · `l` or `Tab` messages · `n` notifications: on, sender only (no message text) or off · `m` group alerts: all or @mentions · `r` reconnect |
+| Chat list | `j`/`k` or `↑`/`↓` move · `g`/`G` top/bottom · `Ctrl+d`/`Ctrl+u` half page · `/` filter by name or message text (`↑`/`↓` move while typing, `Enter` opens at the match, `Esc` clears; a phone number with no match is looked up on Zalo to start a new chat) · `Enter` or `i` open and type · `l` or `Tab` messages · `n` notifications: on, sender only (no message text) or off · `m` group alerts: all or @mentions · `r` reconnect |
 | Messages | `j`/`k` select · `g`/`G` top/bottom · `Ctrl+d`/`Ctrl+u` half page · `/` search this chat, then `n`/`N` older/newer match · `k` or `g` at the top loads older group messages · `r` reply · `e` react · `y` copy text (`Y` copies the link) · `w` who reacted · `d` recall or delete · `o` open photo, file or link · `Enter` or `i` type · `h`, `Esc` or `Tab` chats |
 | Popups | who reacted: `↑`/`↓` scroll, `Esc` or `q` close · help: `j`/`k` or `PgUp`/`PgDn` scroll |
 | React popup | `1`–`6` quick reactions (or click them) · type to search all · `↑`/`↓` `Enter` pick · `0` remove yours · `Esc` close |

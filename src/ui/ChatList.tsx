@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { phoneQuery } from "../phone.ts";
 import type { Thread } from "../store.ts";
 
 type Props = {
@@ -38,7 +39,12 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
           {filtering ? "▏" : ""}
         </Text>
       ) : null}
-      {visible.length === 0 ? <Text dimColor>No chats</Text> : null}
+      {visible.length === 0 ? <Text dimColor wrap="truncate-end">No chats</Text> : null}
+      {visible.length === 0 && phoneQuery(filter) ? (
+        <Text color="cyan" wrap="truncate-end">
+          Enter: find this number on Zalo
+        </Text>
+      ) : null}
       {visible.map((t, i) => {
         const index = start + i;
         const count = unread[t.key] ?? 0;
