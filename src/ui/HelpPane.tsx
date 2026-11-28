@@ -20,7 +20,8 @@ const SECTIONS: [string, [string, string][]][] = [
       ["", "highlighting only previews"],
       ["Enter/i · l/Tab", "open and type · messages"],
       ["/ · Esc", "filter by name or text · clear"],
-      ["n · m · r", "notify · groups · reconnect"],
+      ["n", "notify: on, sender only, off"],
+      ["m · r", "group alerts · reconnect"],
     ],
   ],
   [
@@ -39,10 +40,11 @@ const SECTIONS: [string, [string, string][]][] = [
   [
     "Message box",
     [
-      ["Enter · Alt+Enter", "send · new line"],
+      ["Enter · Alt+Enter", "send · new line (or Shift+Enter)"],
+      ["", "pasted text keeps its line breaks"],
       ["←→↑↓ Ctrl+a/e", "move, start/end"],
-      ["Ctrl+w · Ctrl+u", "delete word · to start"],
-      ["@ in a group", "mention: ↑↓, Enter or Tab picks"],
+      ["Ctrl+w · Ctrl+u", "delete word (Alt+⌫) · to start"],
+      ["@ in a group", "mention; @All for everyone"],
       ["Esc", "back (drafts are kept)"],
     ],
   ],
@@ -53,6 +55,14 @@ const SECTIONS: [string, [string, string][]][] = [
       ["click", "open chat, select, type"],
       ["Shift-drag", "select text"],
       ["Ctrl+C", "quit"],
+    ],
+  ],
+  [
+    "Symbols",
+    [
+      ["#Name · dimmed name", "group · muted chat"],
+      ["(↑12) in a title", "scrolled up 12 lines"],
+      ["↗ after a message", "link: o opens it"],
     ],
   ],
 ];
@@ -70,7 +80,7 @@ export function HelpPane({ width, height, offset }: { width: number; height: num
   return (
     <Box flexDirection="column" flexGrow={1} width={width} height={height + 2} borderStyle="round" borderColor="cyan">
       <Box position="absolute" marginTop={-1} marginLeft={1}>
-        <Text bold> Help · {start > 0 || more ? "j/k scroll · " : ""}any other key closes </Text>
+        <Text bold> Help · {start > 0 || more ? "j/k PgUp/PgDn scroll · " : ""}any other key closes </Text>
       </Box>
       {LINES.slice(start, start + height).map((line, i) =>
         "title" in line ? (

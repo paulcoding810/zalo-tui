@@ -6,6 +6,7 @@ type Props = {
   selected: number;
   activeKey: string | null;
   unread: Record<string, number>;
+  muted?: Record<string, number>;
   filter: string;
   filtering: boolean;
   focused: boolean;
@@ -14,13 +15,14 @@ type Props = {
   info?: { current: { start: number; filterRow: boolean } };
 };
 
-export function ChatList({ threads, selected, activeKey, unread, filter, filtering, focused, width, height, info }: Props) {
+export function ChatList({ threads, selected, activeKey, unread, muted = {}, filter, filtering, focused, width, height, info }: Props) {
   const showFilter = filtering || filter.length > 0;
   const rows = Math.max(1, height - (showFilter ? 1 : 0));
   const start = Math.min(Math.max(0, selected - Math.floor(rows / 2)), Math.max(0, threads.length - rows));
   const visible = threads.slice(start, start + rows);
   if (info) info.current = { start, filterRow: showFilter };
   const inner = width - 4;
+  const now = Date.now();
 
   return (
     <Box
@@ -45,12 +47,14 @@ export function ChatList({ threads, selected, activeKey, unread, filter, filteri
         const room = Math.max(1, inner - 1 - badge.length);
         const name = Array.from(label).length > room ? Array.from(label).slice(0, room - 1).join("") + "…" : label;
         const isSelected = index === selected;
+        const isMuted = (muted[t.key] ?? 0) > now;
         return (
           <Box key={t.key}>
             <Text color={isSelected ? "cyan" : undefined}>{isSelected ? "▶" : " "}</Text>
             <Text
               bold={count > 0 || t.key === activeKey}
               inverse={isSelected && focused}
+              dimColor={isMuted && !(isSelected && focused)}
               wrap="truncate-end"
             >
               {name}

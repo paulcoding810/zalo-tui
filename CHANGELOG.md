@@ -13,6 +13,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Changed
 
+- Help, the README and popups now cover keys that worked but weren't listed (sender-only notifications, `Alt+Backspace`, `Shift+Enter`, help paging, `q` to close, `@All`, pasting multi-line text), and help explains the symbols used on screen. Muted chats are dimmed in the chat list.
 - Startup takes about half a second instead of two and a half: the Zalo Web API version that zca-js looks up at every login is remembered for a day.
 - Browsing the chat list no longer fetches every group you pass; a group is fetched when you open it or rest on it for a second.
 - Updated zca-js to 2.4.0, which detects Zalo Web's current API version at login instead of using a fixed, older one.

@@ -56,6 +56,7 @@ export type State = {
   messages: Record<string, ChatMessage[]>;
   reactions: Record<string, Record<string, ReactionEntry>>;
   people: Record<string, string>;
+  muted: Record<string, number>;
   unread: Record<string, number>;
   read: ReadState;
   divider: { key: string; ts: number } | null;
@@ -87,6 +88,7 @@ export function initialState(): State {
     messages: {},
     reactions: {},
     people: {},
+    muted: {},
     unread: {},
     read: { since: Infinity, chats: {} },
     divider: null,

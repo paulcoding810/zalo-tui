@@ -740,6 +740,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           selected={selected}
           activeKey={state.activeKey}
           unread={state.unread}
+          muted={state.muted}
           filter={filter}
           filtering={filtering}
           focused={focus === "list"}
@@ -785,7 +786,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
               label: `${o.name ?? `… ${o.uid.slice(-4)}`}  ${o.icons.map(reactionIcon).join(" ")}`,
               color: o.mine ? "cyan" : undefined,
             }))}
-            footer="↑↓ scroll · Esc close"
+            footer="↑↓ scroll · Esc or q close"
           />
         ) : null}
         {picker && reactionFrame ? (

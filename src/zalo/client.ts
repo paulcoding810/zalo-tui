@@ -232,6 +232,8 @@ export class ZaloClient {
       const r = await this.api.getMute();
       for (const e of r.chatEntries ?? []) this.muted.set(threadKey("user", String(e.id)), mutedUntil(e));
       for (const e of r.groupChatEntries ?? []) this.muted.set(threadKey("group", String(e.id)), mutedUntil(e));
+      const muted = Object.fromEntries(this.muted);
+      this.store.update((s) => ({ ...s, muted }));
     } catch {}
   }
 

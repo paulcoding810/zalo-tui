@@ -13,7 +13,7 @@ type Props = {
   toast?: string;
 };
 
-const NOTIFY_LABEL: Record<NotifyMode, string> = { full: "notify on", sender: "notify sender", off: "notify off" };
+const NOTIFY_LABEL: Record<NotifyMode, string> = { full: "notify on", sender: "notify sender only", off: "notify off" };
 
 export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast }: Props) {
   const label = connection.state === "closed" ? `disconnected: ${connection.reason ?? ""} · r reconnect` : connection.state;
