@@ -11,11 +11,12 @@ type Props = {
   notify: NotifyMode;
   notifyGroups: GroupNotify;
   toast?: string;
+  update?: string | null;
 };
 
 const NOTIFY_LABEL: Record<NotifyMode, string> = { full: "notify on", sender: "notify sender only", off: "notify off" };
 
-export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast }: Props) {
+export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update }: Props) {
   const label = connection.state === "closed" ? `disconnected: ${connection.reason ?? ""} · r reconnect` : connection.state;
   const hints =
     focus === "list"
@@ -27,6 +28,7 @@ export function StatusBar({ connection, selfName, focus, notify, notifyGroups, t
     <Text wrap="truncate-end">
       <Text color={COLORS[connection.state]}>● {label}</Text>
       {toast ? <Text color="yellow"> · {toast}</Text> : null}
+      {update && !toast ? <Text color="yellow"> · {update} available: npm i -g zalo-tui</Text> : null}
       <Text dimColor> · {selfName} · {NOTIFY_LABEL[notify]}{notify !== "off" && notifyGroups === "mentions" ? " (groups: @me)" : ""} · {hints}</Text>
     </Text>
   );

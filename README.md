@@ -82,6 +82,7 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you:
 | `settings.json` | notification preferences |
 | `messages.json` | recent messages (the last 200 in each of your 100 most active chats), their reactions and people's names, so chats show their history right away and direct chats keep it across restarts. Turn it off with `/cache off` (this also deletes the file) or `ZALO_TUI_NO_CACHE=1`. |
 | `api-version.json` | the Zalo Web API version, checked at most once a day so most logins skip downloading Zalo Web |
+| `update-check.json` | the newest version on npm, checked at most once a day (see below) |
 | `read.json` | how far you've read in each chat, so unread counts survive restarts |
 | `activity.json` | each chat's last activity time and name, used to keep the list order |
 | `open-<pid>` | briefly, while a notification click asks the running app to open a chat |
@@ -90,6 +91,10 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you:
 The message cache stores message text unencrypted, in the same folder as your session. Backups and anything else that copies `~/.config` will include it.
 
 Set `ZALO_TUI_HOME` to use a different folder.
+
+### Updates
+
+Installed from npm, the app asks `registry.npmjs.org` for the newest version at most once a day and, if there is one, says so in the status bar and in `zalo-tui --version`. It never updates itself; run `npm i -g zalo-tui` when you want to. The request sends nothing but the package name (npm sees your IP address, as with any install). Set `ZALO_TUI_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` to turn it off. Running from a git checkout never checks.
 
 ## Limitations
 

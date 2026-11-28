@@ -7,10 +7,14 @@ import { trackTerminalFocus } from "./terminalFocus.ts";
 import { trackMouseWheel } from "./terminalMouse.ts";
 import { App } from "./ui/App.tsx";
 import type { ZaloClient } from "./zalo/client.ts";
+import { cachedUpdate, checkForUpdate, packageRoot, updateChecksDisabled } from "./update.ts";
 import { ensureStateDir, loadSettings, stateDir } from "./zalo/session.ts";
 
+const updatesOff = updateChecksDisabled(process.env, packageRoot());
+
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
-  console.log(pkg.version);
+  const newer = updatesOff ? null : cachedUpdate(stateDir, pkg.version);
+  console.log(newer ? `${pkg.version} (${newer} available: npm i -g zalo-tui)` : pkg.version);
   process.exit(0);
 }
 
@@ -29,6 +33,13 @@ setNotificationClick((key) => openChatCommand(key, stateDir));
 const stopOpenRequests = listenForOpenRequests(stateDir, (key) =>
   store.update((s) => ({ ...s, openRequest: { key, seq: (s.openRequest?.seq ?? 0) + 1 } })),
 );
+if (!updatesOff) {
+  setTimeout(() => {
+    void checkForUpdate(stateDir, pkg.version).then((update) => {
+      if (update) store.update((s) => ({ ...s, update }));
+    });
+  }, 3000).unref();
+}
 process.on("exit", () => {
   stopFocus();
   stopMouse();

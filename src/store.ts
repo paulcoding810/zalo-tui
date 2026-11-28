@@ -67,6 +67,7 @@ export type State = {
   notifyGroups: GroupNotify;
   terminalFocused: boolean;
   openRequest: { key: string; seq: number } | null;
+  update: string | null;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
@@ -99,6 +100,7 @@ export function initialState(): State {
     notifyGroups: "all",
     terminalFocused: true,
     openRequest: null,
+    update: null,
   };
 }
 

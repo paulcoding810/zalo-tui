@@ -8,6 +8,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Added
 
+- New versions are announced in the status bar and `--version`, checked against npm at most once a day. Nothing is installed automatically; `ZALO_TUI_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` turns the check off, and source checkouts never check.
 - Start a chat with someone who isn't in your list: type their phone number in the chat filter and press Enter to look them up on Zalo.
 - Going past the top of a group (`k` or `g` on the oldest message) loads older messages, as far back as Zalo shares with a web session (about 5 days). Direct chats say that older history isn't available.
 - `y` copies the selected message's text (`Y` its link) without the wrapping and borders a mouse selection picks up. It uses the system clipboard, or the terminal's (OSC 52) over SSH.
