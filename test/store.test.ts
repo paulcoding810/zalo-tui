@@ -17,6 +17,7 @@ import {
   threadKey,
   applyReadState,
   markRead,
+  MAX_MESSAGES_PER_CHAT,
   dividerTs,
   upsertThreads,
   type ChatMessage,
@@ -201,4 +202,14 @@ test("read points come from server times, so a fast local clock can't hide new m
   s = addMessages(s, [msg("me", A, 1600, { isSelf: true, source: { content: "", msgType: "webchat", propertyExt: undefined, uidFrom: "0", msgId: "me", cliMsgId: "c", ts: "1600", ttl: 0 } })]);
   s = addMessages(s, [msg("3", A, 1700)]);
   assert.equal(s.unread[A], 1);
+});
+
+test("each chat keeps only its newest messages", () => {
+  let s = base();
+  s = addMessages(s, Array.from({ length: MAX_MESSAGES_PER_CHAT + 20 }, (_, i) => msg(`m${i}`, A, i + 1)));
+  const list = s.messages[A]!;
+  assert.equal(list.length, MAX_MESSAGES_PER_CHAT);
+  assert.equal(list[0]!.id, "m20");
+  s = addMessages(s, [msg("old", A, 0)]);
+  assert.equal(s.messages[A]![0]!.id, "m20");
 });

@@ -2,6 +2,8 @@ import { cleanText } from "./format.ts";
 import { fold, matchesFolded } from "./search.ts";
 import type { GroupNotify, NotifyMode } from "./notify.ts";
 
+export const MAX_MESSAGES_PER_CHAT = 500;
+
 export type ThreadKind = "user" | "group";
 
 export type Thread = {
@@ -183,7 +185,10 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
     }
   }
 
-  for (const key of touched) messages[key]!.sort((a, b) => a.ts - b.ts);
+  for (const key of touched) {
+    messages[key]!.sort((a, b) => a.ts - b.ts);
+    if (messages[key]!.length > MAX_MESSAGES_PER_CHAT) messages[key] = messages[key]!.slice(-MAX_MESSAGES_PER_CHAT);
+  }
   let next: State = { ...state, messages, threads };
   if (state.activeKey && state.activeRead && state.terminalFocused && touched.has(state.activeKey)) next = markRead(next, state.activeKey, 0);
   return recount(next, touched);
