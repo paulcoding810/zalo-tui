@@ -10,6 +10,7 @@ import { messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
+import { copyToClipboard } from "../clipboard.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
 import { dividerTs, openThread, personName, reactionKey, reactionOwners, sortedThreads, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
@@ -618,6 +619,13 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         if (!selectedMsg.source?.cliMsgId) return flash("this message can't be replied to yet");
         setReplyTo(selectedMsg);
         return setFocus("input");
+      }
+      if ((input === "y" || input === "Y") && selectedMsg) {
+        if (selectedMsg.recalled) return flash("nothing to copy from a recalled message");
+        const value = input === "y" ? selectedMsg.text : messageLinks(selectedMsg)[0];
+        if (!value) return flash("no link in this message");
+        void copyToClipboard(value).then((how) => flash(how === "clipboard" ? `copied ${input === "y" ? "message" : "link"}` : "sent to the terminal's clipboard"));
+        return;
       }
       if (input === "w" && selectedMsg) {
         if (owners.length === 0) return flash("no reactions on this message");

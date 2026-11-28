@@ -32,6 +32,7 @@ const SECTIONS: [string, [string, string][]][] = [
       ["e", "react: 1-6, 0 off, search"],
       ["w", "who reacted"],
       ["d · o", "recall or delete · open"],
+      ["y · Y", "copy text · copy link"],
       ["Enter/i · h/Esc/Tab", "type · back to chats"],
     ],
   ],
