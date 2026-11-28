@@ -4,10 +4,23 @@ export function fold(text: string): string {
   return text.normalize("NFD").replace(/\p{M}/gu, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
 }
 
+const folded = new WeakMap<ChatMessage, string>();
+
+function searchable(m: ChatMessage): string {
+  let text = folded.get(m);
+  if (text === undefined) {
+    text = fold(m.url ? `${m.text}\n${m.url}` : m.text);
+    folded.set(m, text);
+  }
+  return text;
+}
+
+export function matchesFolded(m: ChatMessage, foldedQuery: string): boolean {
+  return !!foldedQuery && !m.recalled && searchable(m).includes(foldedQuery);
+}
+
 export function messageMatches(m: ChatMessage, query: string): boolean {
-  const q = fold(query.trim());
-  if (!q || m.recalled) return false;
-  return fold(m.text).includes(q) || (!!m.url && fold(m.url).includes(q));
+  return matchesFolded(m, fold(query.trim()));
 }
 
 export function searchMessages(messages: ChatMessage[], query: string): string[] {

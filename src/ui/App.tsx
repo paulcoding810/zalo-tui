@@ -203,7 +203,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [sendError, setSendError] = useState<string>();
 
-  const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter]);
+  const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter, filter.trim() ? state.messages : null]);
   const found = threads.findIndex((t) => t.key === selectedKey);
   const selected = found === -1 ? 0 : found;
   const active = state.activeKey ? state.threads[state.activeKey] ?? null : null;

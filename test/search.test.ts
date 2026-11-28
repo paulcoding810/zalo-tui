@@ -34,3 +34,11 @@ test("the chat filter also finds chats by message text", () => {
   assert.deepEqual(sortedThreads(s, "4471").map((t) => t.name), ["An"]);
   assert.deepEqual(sortedThreads(s, "binh").map((t) => t.name), ["Bình"]);
 });
+
+test("the chat list filter sees new matching messages", () => {
+  let s = upsertThreads(initialState(), [{ id: "1", kind: "user", name: "An" }]);
+  s = applyReadState(s, { since: 0, chats: {} });
+  assert.deepEqual(sortedThreads(s, "invoice"), []);
+  s = addMessages(s, [m("m1", "the invoice")]);
+  assert.equal(sortedThreads(s, "invoice").length, 1);
+});
