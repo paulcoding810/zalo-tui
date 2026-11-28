@@ -73,3 +73,21 @@ test("group members load once, with names looked up", async () => {
   assert.equal(infoCalls, 1);
   assert.deepEqual(store.getState().people, { "202": "N202", "303": "N303" });
 });
+
+test("group history comes from the cloud message service, once per connection", async () => {
+  const calls: string[] = [];
+  const api = {
+    getCloudMessage: async (id: string) => {
+      calls.push(id);
+      return { groupMsgs: [{ type: ThreadType.Group, threadId: id, isSelf: false, data: { msgId: "g1", cliMsgId: "c1", uidFrom: "5", dName: "Chi", ts: "5000", msgType: "webchat", content: "latest", ttl: 0 } }], hasMore: 1 };
+    },
+  };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  const key = threadKey("group", "9");
+  await client.loadHistory(key);
+  await client.loadHistory(key);
+  await client.loadHistory(threadKey("user", "9"));
+  assert.deepEqual(calls, ["9"]);
+  assert.equal(store.getState().messages[key]![0]!.text, "latest");
+});

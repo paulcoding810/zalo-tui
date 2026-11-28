@@ -6,6 +6,10 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+### Fixed
+
+- Group chats were missing their latest messages after a restart: Zalo removed the group history endpoint the app used, and the startup batch it fell back to can be days old. Groups now load their newest messages from Zalo's cloud message service when opened, and the ten most active groups are refreshed after connecting.
+
 ## [0.2.0] - 2026-11-28
 
 Unread tracking starts when you first run this version: messages from before the upgrade aren't counted as unread.

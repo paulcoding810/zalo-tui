@@ -27,6 +27,7 @@ import {
 } from "../store.ts";
 
 const ATTACHMENT_TIMEOUT_MS = 90_000;
+const PREFETCH_GROUPS = 10;
 const REACTION_FALLBACK_MS = 3000;
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -203,6 +204,7 @@ export class ZaloClient {
     listener.on("connected", () => {
       this.store.update((s) => setConnection(s, { state: "connected" }));
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
+      this.historyLoaded.clear();
       listener.requestOldMessages(ThreadType.User);
       listener.requestOldMessages(ThreadType.Group);
       if (this.reactionTimer) clearTimeout(this.reactionTimer);
@@ -237,6 +239,7 @@ export class ZaloClient {
     this.reactionTimer = null;
     this.api.listener.requestOldReactions(ThreadType.User);
     this.api.listener.requestOldReactions(ThreadType.Group);
+    void this.prefetchGroups();
   }
 
   private ingestReactions(reactions: Reaction[]): void {
@@ -338,16 +341,27 @@ export class ZaloClient {
     const { kind, id } = parseKey(key);
     if (kind !== "group" || this.historyLoaded.has(key)) return;
     this.historyLoaded.add(key);
-    if ((this.store.getState().messages[key]?.length ?? 0) >= 20) return;
     try {
-      const history = await this.api.getGroupChatHistory(id, 50);
-      debugLog(`group history fetched: ${history.groupMsgs.length} messages (had ${this.store.getState().messages[key]?.length ?? 0})`);
-      this.ingest(history.groupMsgs, false);
+      const page = await this.api.getCloudMessage(id);
+      debugLog(`group history fetched: ${page.groupMsgs.length} messages (had ${this.store.getState().messages[key]?.length ?? 0})`);
+      this.ingest(page.groupMsgs, false);
     } catch (e) {
       debugLog(`group history failed: ${e instanceof Error ? e.message : String(e)}`);
       this.historyLoaded.delete(key);
     }
   }
+
+  private async prefetchGroups(): Promise<void> {
+    const groups = Object.values(this.store.getState().threads)
+      .filter((t) => t.kind === "group" && t.lastTs > 0)
+      .sort((a, b) => b.lastTs - a.lastTs)
+      .slice(0, PREFETCH_GROUPS);
+    for (const t of groups) {
+      if (this.stopping) return;
+      await this.loadHistory(t.key);
+    }
+  }
+
 
   groupMembers(key: string): Promise<string[]> {
     const cached = this.members.get(key);

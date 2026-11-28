@@ -86,7 +86,7 @@ Set `ZALO_TUI_HOME` to use a different folder.
 ## Limitations
 
 - Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` in the chat list to reconnect.
-- On connect, Zalo returns only recent messages (usually the last few days). Older history isn't available.
+- Only recent history is loaded: the newest 50 messages of each group you open (and of your ten most active groups), and whatever Zalo sends at startup for direct chats. Older history isn't available yet.
 - Stickers show as `[sticker]` and can't be sent. Voice, video and polls show as placeholders.
 - Clipboard images can't be pasted; save them as a file first.
 - Search only covers messages the app has loaded; Zalo has no message search API.
