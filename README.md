@@ -2,34 +2,46 @@
 
 A terminal client for Zalo personal accounts, built on [zca-js](https://github.com/RFS-ADRENO/zca-js) and [Ink](https://github.com/vadimdemedes/ink).
 
+**English** · [Tiếng Việt](https://github.com/paulcoding810/zalo-tui/blob/main/README.vi.md)
+
+<img width="1280" height="620" alt="zalo-tui demo: browsing chats, reacting and replying with a quote" src="https://github.com/user-attachments/assets/e11a8648-87b1-4b6a-8277-1130b70128f9" />
+
 > [!WARNING]
 > This uses an **unofficial** Zalo API. Zalo does not support it, and using it may get your account locked or banned. Use it at your own risk, and don't use it for bulk or automated messaging.
 
 ## Features
 
-- Log in by scanning a QR code; the session is remembered.
-- Chat list with friends and groups, recent chats first, unread counts and a name filter.
-- Read and send messages; links are clickable and open with `o`.
-- Send photos and files (drag a file into the terminal, paste an image with `Ctrl+V`, or `/photo` and `/file`).
-- Quote replies, @mentions in groups, and search through loaded messages.
-- Reactions (all of Zalo's built-in ones), recall, and delete for yourself.
-- Desktop notifications, respecting muted chats; groups can be limited to @mentions.
+- Chat list of friends and groups, recent chats first, with unread counts that survive restarts.
+- Read and send messages, multi-line messages, quote replies and @mentions.
+- Photos and files: drag a file in, paste an image with `Ctrl+V`, or use `/photo` and `/file`.
+- Reactions, recall and delete for yourself; copy a message with `y`.
+- Search messages, and find someone new by phone number.
+- Desktop notifications that respect muted chats; click one to open the chat.
 - Keyboard first (vim-style keys), with mouse clicks and wheel scrolling.
 
-## Requirements
+## Getting started
 
-- Node.js 22 or newer.
-- macOS is the main target. Notifications and opening links use `osascript` and `open`; on Linux they fall back to `notify-send` and `xdg-open`, which are untested. Windows is not supported.
-- Optional on macOS: with [terminal-notifier](https://github.com/julienXX/terminal-notifier) installed (`brew install terminal-notifier`), clicking a notification brings your terminal to the front and opens that chat, and each chat keeps only its latest notification.
-- A terminal with true mouse and focus reporting works best (Ghostty, iTerm2, WezTerm, Kitty).
-
-## Install
+You need Node.js 22 or newer, on macOS or Linux. macOS is the main target; Linux works but is less tested, and Windows isn't supported.
 
 ```sh
 npm install -g zalo-tui
+zalo-tui
 ```
 
-## Install from source
+A QR code appears. Open Zalo on your phone, scan it with Zalo's QR scanner, and confirm the login on the phone. The session is remembered, so next time the app opens straight to your chats.
+
+The basics:
+
+1. Move through chats with `j`/`k` (or the arrow keys); the highlighted chat is previewed on the right.
+2. Press `Enter` to open it and type. `Enter` sends; `Esc` goes back.
+3. Press `l` to move into the messages, pick one with `j`/`k`, then `r` to reply, `e` to react or `y` to copy.
+4. Press `?` at any time for every key. `Ctrl+C` quits.
+
+<img width="1280" height="620" alt="zalo-tui with a group chat open: reactions, a quote reply and the new-messages line" src="https://github.com/user-attachments/assets/5bfa00b0-1f41-49b9-91f1-82765dd44314" />
+
+A terminal with mouse and focus reporting works best: Ghostty, iTerm2, WezTerm or Kitty.
+
+### From source
 
 ```sh
 git clone https://github.com/paulcoding810/zalo-tui.git
@@ -41,77 +53,79 @@ ln -s "$PWD/bin/zalo-tui.js" ~/.local/bin/zalo-tui
 
 Run `pnpm build` again after pulling changes.
 
-## Usage
+## Keys
 
-Run `zalo-tui`, then open Zalo on your phone, use its QR scanner on the code shown, and confirm the login on the phone.
-
-Type `/help` or press `?` inside the app to see all keys. `zalo-tui --version` prints the installed version.
+The everyday ones; `?` in the app lists them all.
 
 | Where | Keys |
 |---|---|
-| Chat list | `j`/`k` or `↑`/`↓` move · `g`/`G` top/bottom · `Ctrl+d`/`Ctrl+u` half page · `/` filter by name or message text (`↑`/`↓` move while typing, `Enter` opens at the match, `Esc` clears; a phone number with no match is looked up on Zalo to start a new chat) · `Enter` or `i` open and type · `l` or `Tab` messages · `n` notifications: on, sender only (no message text) or off · `m` group alerts: all or @mentions · `r` reconnect |
-| Messages | `j`/`k` select · `g`/`G` top/bottom · `Ctrl+d`/`Ctrl+u` half page · `/` search this chat, then `n`/`N` older/newer match · `k` or `g` at the top loads older group messages · `r` reply · `e` react · `y` copy text (`Y` copies the link) · `w` who reacted · `d` recall or delete · `o` open photo, file or link · `Enter` or `i` type · `h`, `Esc` or `Tab` chats |
-| Popups | who reacted: `↑`/`↓` scroll, `Esc` or `q` close · help: `j`/`k` or `PgUp`/`PgDn` scroll |
-| React popup | `1`–`6` quick reactions (or click them) · type to search all · `↑`/`↓` `Enter` pick · `0` remove yours · `Esc` close |
-| Message box | `Enter` send · `Alt+Enter` (or `Shift+Enter` where the terminal reports it) new line; pasted text keeps its line breaks · `Esc` back · arrows move · `Ctrl+a`/`Ctrl+e` or `Home`/`End` start/end · `Ctrl+w` or `Alt+Backspace` delete word · `Ctrl+u` delete to start · `@` in a group suggests members to mention, `@All` for everyone (`↑`/`↓`, `Enter` or `Tab` picks, `Esc` dismisses) |
-| Anywhere | `PgUp`/`PgDn` or wheel scroll messages (the wheel over the chat list moves the selection) · click to open a chat, select a message or type · `Shift`-drag selects text · `Ctrl+C` quit |
+| Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (a phone number with no match is looked up on Zalo) · `n` notifications · `m` group alerts · `r` reconnect |
+| Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
+| Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste an image · `@` mention someone in a group · `Ctrl+W` delete a word · `Esc` back (the draft is kept) |
+| Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` quit |
 
-In the chat list, `#` marks a group and a dimmed name a muted chat. `(↑12)` in a pane title means you've scrolled up 12 lines, and `↗` after a message marks a link that `o` opens.
+In the chat list, `#` marks a group and a dimmed name a muted chat. Moving through the list only previews a chat; it counts as read once you open it.
 
-Commands in the message box:
+## Commands
+
+Type these in the message box:
 
 | Command | |
 |---|---|
 | `/photo <path> [caption]` | send a photo (jpg, png, webp) |
 | `/file <path> [caption]` | send any other file |
-| `/paste [caption]` | send the image on the clipboard (`Ctrl+V` in the message box does the same, using what you've typed as the caption); macOS, or Linux with `wl-paste` or `xclip`, not over SSH |
+| `/paste [caption]` | send the image on the clipboard, like `Ctrl+V` (macOS, or Linux with `wl-paste` or `xclip`; not over SSH) |
+| `/cache on` · `/cache off` | keep or stop keeping the local message cache (off deletes it) |
 | `//text` | send text that starts with `/` |
-| `/cache on` · `/cache off` | keep or stop keeping a local message cache (off deletes it) |
 | `/help` | show help |
 
-Paths can start with `~/`, be quoted, or use `\ ` for spaces. A path on its own, for example from dragging a file into the terminal, asks before sending it.
+Paths can start with `~/`, be quoted, or use `\ ` for spaces. Dragging a file into the terminal pastes its path, and the app asks before sending it.
 
-Moving through the chat list previews the highlighted chat; it only counts as read once you open it (`Enter`, `l`, a click, or typing). Each chat keeps its own unsent draft.
+## Notifications
+
+New messages raise a desktop notification unless the chat is open and the terminal is focused, or the chat is muted in Zalo.
+
+- `n` cycles notifications between on, sender only (no message text) and off.
+- `m` switches groups between every message and only when you're @mentioned.
+- On macOS, install [terminal-notifier](https://github.com/julienXX/terminal-notifier) (`brew install terminal-notifier`) and clicking a notification brings your terminal to the front and opens that chat. Without it, notifications use `osascript`; on Linux, `notify-send`.
 
 ## Your data
 
-Everything is stored in `~/.config/zalo-tui/`, readable only by you:
+Everything is stored in `~/.config/zalo-tui/`, readable only by you. Set `ZALO_TUI_HOME` to use a different folder.
 
 | File | Contents |
 |---|---|
 | `credentials.json` | your logged-in session. Anyone with this file can use your account. Delete it to log out. |
-| `settings.json` | notification preferences |
-| `messages.json` | recent messages (the last 200 in each of your 100 most active chats), their reactions and people's names, so chats show their history right away and direct chats keep it across restarts. Turn it off with `/cache off` (this also deletes the file) or `ZALO_TUI_NO_CACHE=1`. |
-| `api-version.json` | the Zalo Web API version, checked at most once a day so most logins skip downloading Zalo Web |
-| `update-check.json` | the newest version on npm, checked at most once a day (see below) |
-| `read.json` | how far you've read in each chat, so unread counts survive restarts |
-| `activity.json` | each chat's last activity time and name, used to keep the list order |
-| `open-<pid>` | briefly, while a notification click asks the running app to open a chat |
-| `debug.log` | only with `ZALO_TUI_DEBUG=1`: why each message did or didn't notify (no names or text) |
+| `messages.json` | recent messages, reactions and names (the last 200 messages in each of your 100 most active chats), so chats open with their history. Turn it off with `/cache off`, which deletes it, or `ZALO_TUI_NO_CACHE=1`. |
+| `read.json` | how far you've read in each chat |
+| `activity.json` | each chat's name and last activity, for the list order |
+| `settings.json` | notification and cache preferences |
+| `api-version.json` | the Zalo Web API version, rechecked once a day |
+| `update-check.json` | the newest version on npm, rechecked once a day |
+| `debug.log` | only with `ZALO_TUI_DEBUG=1`: counts and notification decisions, no names or text |
 
-The message cache stores message text unencrypted, in the same folder as your session. Backups and anything else that copies `~/.config` will include it.
+The message cache stores message text unencrypted, next to your session. Backups and anything else that copies `~/.config` will include it.
 
-Set `ZALO_TUI_HOME` to use a different folder.
-
-### Updates
-
-Installed from npm, the app asks `registry.npmjs.org` for the newest version at most once a day and, if there is one, says so in the status bar and in `zalo-tui --version`. It never updates itself; run `npm i -g zalo-tui` when you want to. The request sends nothing but the package name (npm sees your IP address, as with any install). Set `ZALO_TUI_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` to turn it off. Running from a git checkout never checks.
+**Updates.** Installed from npm, the app asks `registry.npmjs.org` for the newest version at most once a day, and if there is one, says so in the status bar and in `zalo-tui --version`. It never updates itself. The request sends nothing but the package name. Set `ZALO_TUI_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` to turn it off; running from a git checkout never checks.
 
 ## Limitations
 
-- Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` in the chat list to reconnect.
-- History reaches back about 5 days. Groups load older pages when you go past the top, until Zalo stops sharing them with a web session (about 5 days); direct chats only have what Zalo sends at startup plus the local cache. Older messages are on your phone.
-- Stickers show as `[sticker]` and can't be sent. Voice, video and polls show as placeholders.
-- Search only covers messages the app has loaded; Zalo has no message search API.
+- Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` to reconnect.
+- History reaches back about 5 days, as far as Zalo shares with a web session. Older messages are on your phone.
+- Stickers show as `[sticker]` and can't be sent. Voice and video messages show as placeholders.
+- Search only covers loaded messages; Zalo has no message search API.
 
 ## Development
 
 ```sh
 pnpm start       # run from source
+pnpm demo        # run the UI with made-up chats, no Zalo account needed
 pnpm test        # unit tests
 pnpm typecheck
 pnpm build       # bundle to dist/
 ```
+
+The images above are recorded from `pnpm demo` with [vhs](https://github.com/charmbracelet/vhs): `vhs docs/demo.tape` writes `docs/demo.gif` and `docs/screenshot.png` (not committed). To update them, upload the new files to a GitHub issue or comment and replace the image links.
 
 ### Releasing
 

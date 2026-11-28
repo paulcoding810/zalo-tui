@@ -30,6 +30,7 @@
   ],
   "scripts": {
     "start": "tsx src/index.tsx",
+    "demo": "tsx scripts/demo.tsx",
     "build": "esbuild src/index.tsx --bundle --platform=node --format=esm --target=node22 --packages=external --outfile=dist/zalo-tui.js",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts",
