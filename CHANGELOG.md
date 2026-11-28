@@ -20,6 +20,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Fixed
 
+- `r` reconnects from the messages pane too, as the status bar says. Polls show as `[poll]` and contact cards as `[contact]` instead of their raw type, and an empty direct chat explains that only recent history is available.
 - After a chat filter that matched nothing, `i` or `Tab` still opened the chat previewed before it, so a message meant for someone new could go to that chat. The message pane now clears while the filter hides the open chat, and `i`, `l` and `Tab` say so instead.
 - Calls showed as `[link] sendBubbleMessage`; they now show as `[incoming call] 3:05`, `[outgoing call]` or `[missed call]`.
 - Group chats were missing their latest messages and reactions after a restart. Zalo's startup history starts days back; the app now pages forward through it (messages and reactions) until it reaches the present. Opening a group also loads its newest messages from Zalo's cloud message service, since the old group history endpoint is gone.

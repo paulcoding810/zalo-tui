@@ -95,3 +95,8 @@ test("calls show direction and duration instead of a link", () => {
   assert.equal(attachmentUrl(call({ isCaller: 1, duration: 5 }).content), undefined);
   assert.equal(messageText({ msgType: "chat.recommended", content: { action: "recommened.calltime", title: "sendBubbleMessage", params: "{bad" } }), "[call]");
 });
+
+test("polls and contact cards get readable labels", () => {
+  assert.equal(messageText({ msgType: "group.poll", content: { title: "Dinner Friday?" } }), "[poll] Dinner Friday?");
+  assert.equal(messageText({ msgType: "chat.recommended", content: { action: "recommened.user", title: "Lan Anh" } }), "[contact] Lan Anh");
+});

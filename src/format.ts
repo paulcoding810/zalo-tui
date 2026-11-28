@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   "share.file": "file",
   "chat.webcontent": "card",
   "chat.todo": "todo",
+  "group.poll": "poll",
 };
 
 function str(value: unknown): string {
@@ -47,6 +48,10 @@ function rawMessageText(data: { msgType?: string; content: Content }): string {
   if (typeof content === "string") return content;
   const call = callText(content);
   if (call) return call;
+  if (content && typeof content === "object" && str(content.action) === "recommened.user") {
+    const name = str(content.title);
+    return name ? `[contact] ${name}` : "[contact]";
+  }
   const label = LABELS[msgType] ?? (msgType.replace(/^chat\./, "") || "message");
   if (!content || typeof content !== "object") return `[${label}]`;
   const title = str(content.title);

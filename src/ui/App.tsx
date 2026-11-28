@@ -599,6 +599,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         return jumpTo(stepMatch(matches, messages, selectedMsg?.id ?? null, input === "n" ? -1 : 1));
       }
     }
+    if (focus === "messages" && input === "r" && state.connection.state === "closed") {
+      client.connect();
+      return;
+    }
     if (focus === "messages") {
       if (input === "/") return setSearch({ query: "", editing: true, key: state.activeKey });
       const i = msgIndex === -1 ? messages.length - 1 : msgIndex;

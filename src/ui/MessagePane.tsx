@@ -138,7 +138,12 @@ export function MessagePane({ thread, layout, selectedId, focused, height }: Pro
       </Box>
       <Box flexDirection="column" flexGrow={1} justifyContent="flex-end">
         {!thread ? <Text dimColor>Pick a chat on the left and press Enter.</Text> : null}
-        {thread && lines.length === 0 ? <Text dimColor>No messages loaded yet.</Text> : null}
+        {thread && lines.length === 0 ? (
+          <>
+            <Text dimColor>{thread.kind === "user" ? "No recent messages." : "No messages loaded yet."}</Text>
+            {thread.kind === "user" ? <Text dimColor>Zalo only sends the last few days of direct-chat history.</Text> : null}
+          </>
+        ) : null}
         {visible.map((l) => (
           <Text key={l.key} wrap="truncate-end" dimColor={l.dim} color={l.divider ? "red" : undefined} inverse={!!l.msgId && l.msgId === selectedId}>
             {l.time ? <Text dimColor>{l.time} </Text> : null}
