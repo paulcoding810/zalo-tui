@@ -28,7 +28,7 @@ export function StatusBar({ connection, selfName, focus, notify, notifyGroups, t
     <Text wrap="truncate-end">
       <Text color={COLORS[connection.state]}>● {label}</Text>
       {toast ? <Text color="yellow"> · {toast}</Text> : null}
-      {update && !toast ? <Text color="yellow"> · {update} available: npm i -g zalo-tui</Text> : null}
+      {update && !toast ? <Text color="yellow"> · {update}</Text> : null}
       <Text dimColor> · {selfName} · {NOTIFY_LABEL[notify]}{notify !== "off" && notifyGroups === "mentions" ? " (groups: @me)" : ""} · {hints}</Text>
     </Text>
   );

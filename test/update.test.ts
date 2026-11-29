@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { cachedUpdate, checkForUpdate, newerVersion, updateChecksDisabled } from "../src/update.ts";
+import { cachedUpdate, checkForUpdate, newerVersion, updateChecksDisabled, upgradeCommand } from "../src/update.ts";
 
 test("versions compare numerically and ignore prereleases on npm", () => {
   assert.equal(newerVersion("0.10.0", "0.9.9"), true);
@@ -39,4 +39,10 @@ test("npm is asked at most once a day and failures stay quiet", async () => {
   assert.deepEqual(JSON.parse(readFileSync(join(dir, "update-check.json"), "utf8")), { checkedAt: now + 2 * 86400_000, latest: "0.3.0" });
   const failing = (async () => { throw new Error("offline"); }) as unknown as typeof fetch;
   assert.equal(await checkForUpdate(dir, "0.3.0", failing, now + 5 * 86400_000), null);
+});
+
+test("Homebrew installs are told to use brew", () => {
+  assert.equal(upgradeCommand("/opt/homebrew/Cellar/zalo-tui/0.3.0/libexec/lib/node_modules/zalo-tui/"), "brew upgrade zalo-tui");
+  assert.equal(upgradeCommand("/usr/local/Cellar/zalo-tui/0.4.0/libexec/lib/node_modules/zalo-tui"), "brew upgrade zalo-tui");
+  assert.equal(upgradeCommand("/opt/homebrew/lib/node_modules/zalo-tui/"), "npm i -g zalo-tui");
 });

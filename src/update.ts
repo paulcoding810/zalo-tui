@@ -23,6 +23,10 @@ export function updateChecksDisabled(env: Record<string, string | undefined>, pa
   return !!(env.ZALO_TUI_NO_UPDATE_CHECK || env.NO_UPDATE_NOTIFIER || env.CI) || existsSync(join(packageRoot, ".git"));
 }
 
+export function upgradeCommand(root: string): string {
+  return /[\\/]Cellar[\\/]zalo-tui[\\/]/.test(root) ? "brew upgrade zalo-tui" : "npm i -g zalo-tui";
+}
+
 export function packageRoot(): string {
   return fileURLToPath(new URL("..", import.meta.url));
 }

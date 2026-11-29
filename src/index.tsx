@@ -8,14 +8,14 @@ import { trackTerminalFocus } from "./terminalFocus.ts";
 import { trackMouseWheel } from "./terminalMouse.ts";
 import { App } from "./ui/App.tsx";
 import type { ZaloClient } from "./zalo/client.ts";
-import { cachedUpdate, checkForUpdate, packageRoot, updateChecksDisabled } from "./update.ts";
+import { cachedUpdate, checkForUpdate, packageRoot, updateChecksDisabled, upgradeCommand } from "./update.ts";
 import { ensureStateDir, loadSettings, stateDir } from "./zalo/session.ts";
 
 const updatesOff = updateChecksDisabled(process.env, packageRoot());
 
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
   const newer = updatesOff ? null : cachedUpdate(stateDir, pkg.version);
-  console.log(newer ? `${pkg.version} (${newer} available: npm i -g zalo-tui)` : pkg.version);
+  console.log(newer ? `${pkg.version} (${newer} available: ${upgradeCommand(packageRoot())})` : pkg.version);
   process.exit(0);
 }
 
@@ -37,7 +37,7 @@ const stopOpenRequests = listenForOpenRequests(stateDir, (key) =>
 if (!updatesOff) {
   setTimeout(() => {
     void checkForUpdate(stateDir, pkg.version).then((update) => {
-      if (update) store.update((s) => ({ ...s, update }));
+      if (update) store.update((s) => ({ ...s, update: `${update} available: ${upgradeCommand(packageRoot())}` }));
     });
   }, 3000).unref();
 }
