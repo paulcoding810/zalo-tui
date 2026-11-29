@@ -16,6 +16,7 @@ import {
   cacheSnapshot,
   applyReadState,
   applyReaction,
+  asRecalled,
   markRecalled,
   removeMessage,
   parseKey,
@@ -346,7 +347,7 @@ export class ZaloClient {
     const converted = regular
       .map((m) => this.toChatMessage(m))
       .filter((m) => !this.deleted.has(m.id))
-      .map((m) => (this.recalledIds.has(m.id) ? { ...m, recalled: true } : m));
+      .map((m) => (this.recalledIds.has(m.id) ? asRecalled(m) : m));
     const dropped = regular.length - converted.length;
     if (actions.length || dropped) {
       const ids = actions.reduce((n, a) => n + a.action.ids.length, 0);

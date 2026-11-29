@@ -80,3 +80,7 @@ test("terminal-notifier is preferred on macOS and groups by chat", () => {
   assert.equal(notificationCommand("An", "hi", "user:1", { platform: "linux", terminalNotifier: null })![0], "notify-send");
   assert.equal(notificationCommand("An", "hi", "user:1", { platform: "win32", terminalNotifier: null }), null);
 });
+
+test("recalled messages never notify", () => {
+  assert.equal(notifySkipReason(msg(DM, { recalled: true }), state({ terminalFocused: false }), new Map()), "recalled");
+});

@@ -246,3 +246,17 @@ test("cached non-text messages are re-rendered from their saved content", () => 
   assert.equal(s.messages[A]![0]!.text, "[incoming call] 1:05");
   assert.equal(s.messages[A]![0]!.url, undefined);
 });
+
+test("recalling a message drops its text everywhere, including the cache", () => {
+  const source = { content: "my pin is 1234", msgType: "webchat", propertyExt: undefined, uidFrom: "1", msgId: "p", cliMsgId: "cp", ts: "1", ttl: 0 };
+  let s = applyReadState(base(), { since: 0, chats: {} });
+  s = addMessages(s, [msg("p", A, 1, { text: "my pin is 1234", source, url: "https://x", quote: { from: "An", text: "q" } })]);
+  s = markRecalled(s, A, "p");
+  const m = s.messages[A]![0]!;
+  assert.deepEqual([m.recalled, m.text, m.source, m.url, m.quote], [true, "", undefined, undefined, undefined]);
+  assert.equal(JSON.stringify(cacheSnapshot(s)).includes("1234"), false);
+  const old = { version: 1, messages: { [A]: [{ ...msg("q", A, 1, { text: "secret 99", source: { ...source, content: "secret 99" } }), recalled: true }] }, reactions: {}, people: {} };
+  const loaded = applyCache(base(), old);
+  assert.equal(loaded.messages[A]![0]!.text, "");
+  assert.equal(JSON.stringify(cacheSnapshot(loaded)).includes("secret"), false);
+});

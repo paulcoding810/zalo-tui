@@ -198,12 +198,17 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
   return recount(next, touched);
 }
 
+export function asRecalled(m: ChatMessage): ChatMessage {
+  const { source: _source, url: _url, quote: _quote, ...rest } = m;
+  return { ...rest, text: "", recalled: true };
+}
+
 export function markRecalled(state: State, key: string, msgId: string): State {
   const list = state.messages[key];
   if (!list || !list.some((m) => m.id === msgId)) return state;
   return recount({
     ...state,
-    messages: { ...state.messages, [key]: list.map((m) => (m.id === msgId ? { ...m, recalled: true } : m)) },
+    messages: { ...state.messages, [key]: list.map((m) => (m.id === msgId ? asRecalled(m) : m)) },
   }, [key]);
 }
 
@@ -357,8 +362,9 @@ export function cacheSnapshot(state: State, perChat = 200, chats = 100): Message
 }
 
 function rerender(m: ChatMessage): ChatMessage {
+  if (m.recalled) return asRecalled(m);
   const content = m.source?.content;
-  if (m.recalled || !content || typeof content !== "object") return m;
+  if (!content || typeof content !== "object") return m;
   const data = { msgType: m.source!.msgType, content: content as Record<string, unknown> };
   return { ...m, text: messageText(data), url: attachmentUrl(data.content) };
 }

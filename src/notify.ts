@@ -29,6 +29,7 @@ export function notifySkipReason(
 ): string | null {
   if (state.notify === "off") return "notifications off";
   if (m.isSelf) return "own message";
+  if (m.recalled) return "recalled";
   if (m.threadKey === state.activeKey && state.terminalFocused) return "chat open and terminal focused";
   const isGroup = state.threads[m.threadKey]?.kind === "group";
   if (isGroup && state.notifyGroups === "mentions") return m.mentionsMe ? null : "group message without mention";

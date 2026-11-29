@@ -26,6 +26,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Fixed
 
+- Recalled messages no longer keep their text in memory or in the message cache, and never notify. Recalled messages already in the cache are cleaned when it next loads.
 - `r` reconnects from the messages pane too, as the status bar says. Polls show as `[poll]` and contact cards as `[contact]` instead of their raw type, and an empty direct chat explains that only recent history is available.
 - After a chat filter that matched nothing, `i` or `Tab` still opened the chat previewed before it, so a message meant for someone new could go to that chat. The message pane now clears while the filter hides the open chat, and `i`, `l` and `Tab` say so instead.
 - Calls showed as `[link] sendBubbleMessage`; they now show as `[incoming call] 3:05`, `[outgoing call]` or `[missed call]`.
