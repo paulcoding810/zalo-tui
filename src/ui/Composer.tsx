@@ -1,6 +1,7 @@
 import { Box, Text, useInput, usePaste } from "ink";
 import { T } from "../i18n.ts";
 import { useEffect, useRef, useState } from "react";
+import { commandSuggestions, type CommandSuggestion } from "../commands.ts";
 import { EVERYONE, filterMembers, mentionQuery, type Member } from "../mentions.ts";
 import { composerLines, composerWindow, cursorLine, verticalMove, wordStart } from "./composerLayout.ts";
 
@@ -27,6 +28,7 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
   const [picks, setPicks] = useState<Member[]>([]);
   const [suggestion, setSuggestion] = useState(0);
   const [dismissed, setDismissed] = useState<number | null>(null);
+  const [commandDismissed, setCommandDismissed] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const drafts = useRef(new Map<string, Draft>());
   const currentKey = useRef(draftKey);
@@ -54,8 +56,14 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
   const lines = composerLines(chars, width - 3);
   const cursorRow = cursorLine(lines, cursor);
 
-  const query = members && active ? mentionQuery(chars, cursor) : null;
-  const suggestions = query && dismissed !== query.start ? filterMembers([...members!, EVERYONE], query.query) : [];
+  const draft = chars.join("");
+  const commands = active && commandDismissed !== draft ? commandSuggestions(draft) : [];
+  const query = members && active && commands.length === 0 ? mentionQuery(chars, cursor) : null;
+  const mentions = query && dismissed !== query.start ? filterMembers([...members!, EVERYONE], query.query) : [];
+  const suggestions: { key: string; label: string; detail: string }[] =
+    commands.length > 0
+      ? commands.map((c) => ({ key: c.text, label: `/${c.text}${c.args ? ` ${c.args}` : ""}`, detail: c.desc }))
+      : mentions.map((m) => ({ key: m.uid, label: `@${m.name}`, detail: "" }));
   const chosen = Math.min(suggestion, Math.max(0, suggestions.length - 1));
   const status = sending ? ` ${T.sending}` : error ? ` ${error}` : "";
   const budget = Math.max(1, maxHeight - (status ? 1 : 0));
@@ -71,8 +79,14 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
   }, [query?.start]);
   useEffect(() => {
     setSuggestion(0);
-  }, [query?.start, query?.query]);
+  }, [query?.start, query?.query, commands.length > 0 ? draft : ""]);
   useEffect(() => onSuggesting?.(suggesting), [suggesting]);
+
+  const completeCommand = (command: CommandSuggestion) => {
+    const add = Array.from(`/${command.text}${command.takesArg ? " " : ""}`);
+    setChars(add);
+    setCursor(add.length);
+  };
 
   const accept = (member: Member) => {
     if (!query) return;
@@ -89,8 +103,15 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
       if (suggesting) {
         if (key.upArrow) return setSuggestion(Math.max(0, chosen - 1));
         if (key.downArrow) return setSuggestion(Math.min(suggestions.length - 1, chosen + 1));
-        if ((key.return && !key.shift && !key.meta) || key.tab) return accept(suggestions[chosen]!);
-        if (key.escape) return setDismissed(query!.start);
+        if (commands.length > 0) {
+          const command = commands[chosen]!;
+          const complete = draft.trim() === `/${command.text}`;
+          if (key.tab || (key.return && !key.shift && !key.meta && !complete)) return completeCommand(command);
+          if (key.escape) return setCommandDismissed(draft);
+        } else {
+          if ((key.return && !key.shift && !key.meta) || key.tab) return accept(mentions[chosen]!);
+          if (key.escape) return setDismissed(query!.start);
+        }
       }
       if (key.return && (key.shift || key.meta)) return insert("\n");
       if (key.return || (key.ctrl && input === "v")) {
@@ -149,13 +170,14 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
 
   return (
     <Box flexDirection="column">
-      {suggestions.slice(suggestionTop, suggestionTop + suggestionRows).map((m, j) => {
+      {suggestions.slice(suggestionTop, suggestionTop + suggestionRows).map((item, j) => {
         const i = suggestionTop + j;
         return (
-          <Text key={m.uid} wrap="truncate-end">
+          <Text key={item.key} wrap="truncate-end">
             <Text color="cyan">{i === chosen ? "▶ " : "  "}</Text>
-            <Text inverse={i === chosen}>@{m.name}</Text>
-            {j === 0 ? <Text dimColor>{`  ${T.mentionHint}`}</Text> : null}
+            <Text inverse={i === chosen}>{item.label}</Text>
+            {item.detail ? <Text dimColor>{`  ${item.detail}`}</Text> : null}
+            {j === 0 ? <Text dimColor>{`  · ${commands.length > 0 ? T.commandHint : T.mentionHint}`}</Text> : null}
           </Text>
         );
       })}

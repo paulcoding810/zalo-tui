@@ -72,7 +72,7 @@ Trong danh sách, `#` đánh dấu nhóm và tên mờ là cuộc trò chuyện 
 
 ## Lệnh
 
-Gõ trong ô soạn tin:
+Gõ trong ô soạn tin; gõ `/` sẽ hiện danh sách lệnh, `Tab` để chọn:
 
 | Lệnh | |
 |---|---|

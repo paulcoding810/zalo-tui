@@ -72,7 +72,7 @@ In the chat list, `#` marks a group and a dimmed name a muted chat. Moving throu
 
 ## Commands
 
-Type these in the message box:
+Type these in the message box; typing `/` lists them, and `Tab` completes the highlighted one:
 
 | Command | |
 |---|---|

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { classifyInput } from "../src/commands.ts";
+import { classifyInput, commandSuggestions } from "../src/commands.ts";
 
 const isFile = (p: string) => p === "/Users/me/a.jpg";
 const classify = (t: string) => classifyInput(t, isFile, "/Users/me");
@@ -36,4 +36,17 @@ test("/cache turns the message cache on or off", () => {
 test("/paste sends the clipboard image with an optional caption", () => {
   assert.deepEqual(classifyInput("/paste", () => false), { kind: "paste", caption: "" });
   assert.deepEqual(classifyInput("/paste look at this", () => false), { kind: "paste", caption: "look at this" });
+});
+
+test("typing / suggests matching commands, not for // or paths", () => {
+  const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "help"]);
+  assert.deepEqual(texts("/p"), ["photo", "paste"]);
+  assert.deepEqual(texts("/cache "), ["cache on", "cache off"]);
+  assert.deepEqual(texts("/LANG v"), ["lang vi"]);
+  assert.deepEqual(texts("/help"), ["help"]);
+  assert.deepEqual(texts("/photo ~/a.png"), []);
+  assert.deepEqual(texts("//p"), []);
+  assert.deepEqual(texts("/Users/me/a.png"), []);
+  assert.deepEqual(texts("hi /p"), []);
 });

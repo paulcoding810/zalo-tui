@@ -31,3 +31,27 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   }
   return { kind: "error", message: T.unknownCommand(command[1]!) };
 }
+
+export type CommandSuggestion = { text: string; args: string; desc: string; takesArg: boolean };
+
+const SUGGESTIONS: { text: string; args: string; desc: keyof typeof T.commandDesc; takesArg: boolean }[] = [
+  { text: "photo", args: "<path> [caption]", desc: "photo", takesArg: true },
+  { text: "file", args: "<path> [caption]", desc: "file", takesArg: true },
+  { text: "paste", args: "[caption]", desc: "paste", takesArg: true },
+  { text: "cache on", args: "", desc: "cacheOn", takesArg: false },
+  { text: "cache off", args: "", desc: "cacheOff", takesArg: false },
+  { text: "lang vi", args: "", desc: "langVi", takesArg: false },
+  { text: "lang en", args: "", desc: "langEn", takesArg: false },
+  { text: "help", args: "", desc: "help", takesArg: false },
+];
+
+export function commandSuggestions(draft: string): CommandSuggestion[] {
+  if (!draft.startsWith("/") || draft.startsWith("//") || draft.includes("\n")) return [];
+  const typed = draft.slice(1).toLowerCase();
+  return SUGGESTIONS.filter((c) => c.text.startsWith(typed) && !(c.takesArg && typed.length > c.text.length)).map((c) => ({
+    text: c.text,
+    args: c.args,
+    desc: T.commandDesc[c.desc],
+    takesArg: c.takesArg,
+  }));
+}

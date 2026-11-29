@@ -160,6 +160,17 @@ const en = {
   noClipboardImage: "no image on the clipboard",
   clipboardFailed: (command: string) => `couldn't read the clipboard (${command})`,
 
+  commandHint: "↑↓ Tab complete · Esc",
+  commandDesc: {
+    photo: "send a photo",
+    file: "send a file",
+    paste: "send the clipboard image",
+    cacheOn: "keep a local message cache",
+    cacheOff: "stop the cache and delete it",
+    langVi: "Vietnamese interface",
+    langEn: "English interface",
+    help: "show help",
+  },
   helpTitle: (scrollable: boolean) => ` Help · ${scrollable ? "j/k PgUp/PgDn scroll · " : ""}any other key closes `,
   help: [
     [
@@ -389,6 +400,17 @@ const vi: Strings = {
   noClipboardImage: "clipboard không có ảnh",
   clipboardFailed: (command) => `không đọc được clipboard (${command})`,
 
+  commandHint: "↑↓ Tab chọn · Esc",
+  commandDesc: {
+    photo: "gửi ảnh",
+    file: "gửi tệp",
+    paste: "gửi ảnh trong clipboard",
+    cacheOn: "bật bộ nhớ đệm tin nhắn",
+    cacheOff: "tắt và xóa bộ nhớ đệm",
+    langVi: "giao diện tiếng Việt",
+    langEn: "giao diện tiếng Anh",
+    help: "xem trợ giúp",
+  },
   helpTitle: (scrollable) => ` Trợ giúp · ${scrollable ? "j/k PgUp/PgDn cuộn · " : ""}phím khác để đóng `,
   help: [
     [
