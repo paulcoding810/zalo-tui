@@ -81,6 +81,7 @@ Gõ trong ô soạn tin; gõ `/` sẽ hiện danh sách lệnh, `Tab` để ch�
 | `/paste [chú thích]` | gửi ảnh trong clipboard, giống `Ctrl+V` (macOS, hoặc Linux có `wl-paste` hay `xclip`; không dùng được qua SSH) |
 | `/cache on` · `/cache off` | bật hoặc tắt bộ nhớ đệm tin nhắn (tắt sẽ xóa nó) |
 | `/lang vi` · `/lang en` | ngôn ngữ giao diện |
+| `/logout` | đăng xuất Zalo (kết thúc cả phiên phía Zalo) và xóa dữ liệu của ứng dụng, trừ phần cài đặt |
 | `//nội dung` | gửi tin bắt đầu bằng `/` |
 | `/help` | xem trợ giúp |
 
@@ -100,7 +101,7 @@ Mọi thứ được lưu trong `~/.config/zalo-tui/`, chỉ bạn đọc đư�
 
 | Tệp | Nội dung |
 |---|---|
-| `credentials.json` | phiên đăng nhập của bạn. Ai có tệp này đều dùng được tài khoản của bạn. Xóa tệp này để đăng xuất. |
+| `credentials.json` | phiên đăng nhập của bạn. Ai có tệp này đều dùng được tài khoản của bạn. Dùng `/logout` để đăng xuất; chỉ xóa tệp thì phiên vẫn còn hiệu lực phía Zalo cho đến khi bạn đăng xuất thiết bị trên điện thoại. |
 | `messages.json` | tin nhắn gần đây, cảm xúc và tên (200 tin gần nhất trong 100 cuộc trò chuyện hoạt động nhiều nhất), để mở cuộc trò chuyện là thấy ngay lịch sử. Tắt bằng `/cache off` (sẽ xóa tệp) hoặc `ZALO_TUI_NO_CACHE=1`. |
 | `drafts.json` | bản nháp chưa gửi, để không mất khi thoát |
 | `read.json` | bạn đã đọc đến đâu trong từng cuộc trò chuyện |

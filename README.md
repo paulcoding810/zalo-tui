@@ -81,6 +81,7 @@ Type these in the message box; typing `/` lists them, and `Tab` completes the hi
 | `/paste [caption]` | send the image on the clipboard, like `Ctrl+V` (macOS, or Linux with `wl-paste` or `xclip`; not over SSH) |
 | `/cache on` · `/cache off` | keep or stop keeping the local message cache (off deletes it) |
 | `/lang en` · `/lang vi` | interface language |
+| `/logout` | log out of Zalo (ending the session on Zalo's side) and delete this app's data except settings |
 | `//text` | send text that starts with `/` |
 | `/help` | show help |
 
@@ -100,7 +101,7 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you. Set `ZALO_T
 
 | File | Contents |
 |---|---|
-| `credentials.json` | your logged-in session. Anyone with this file can use your account. Delete it to log out. |
+| `credentials.json` | your logged-in session. Anyone with this file can use your account. Use `/logout` to sign out; deleting the file only removes the local copy, and the session stays valid on Zalo's side until you sign the device out from your phone. |
 | `messages.json` | recent messages, reactions and names (the last 200 messages in each of your 100 most active chats), so chats open with their history. Turn it off with `/cache off`, which deletes it, or `ZALO_TUI_NO_CACHE=1`. |
 | `drafts.json` | unsent drafts, so they survive quitting |
 | `read.json` | how far you've read in each chat |

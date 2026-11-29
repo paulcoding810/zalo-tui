@@ -187,3 +187,19 @@ export async function loginWithQR(callback: LoginQRCallback): Promise<API> {
   rememberApiVersion(api, !!version);
   return api;
 }
+
+const LOCAL_DATA = [
+  "credentials.json",
+  "messages.json",
+  "read.json",
+  "activity.json",
+  "drafts.json",
+  "api-version.json",
+  "update-check.json",
+  "debug.log",
+  "qr.png",
+];
+
+export function wipeLocalData(): void {
+  for (const name of LOCAL_DATA) rmSync(join(stateDir, name), { force: true });
+}

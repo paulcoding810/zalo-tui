@@ -171,8 +171,15 @@ const en = {
     cacheOff: "stop the cache and delete it",
     langVi: "Vietnamese interface",
     langEn: "English interface",
+    logout: "log out and delete local data",
     help: "show help",
   },
+  logoutConfirm: "Log out of Zalo and delete this app's data (session, messages, drafts)?",
+  logoutHint: "Enter log out · Esc cancel",
+  loggingOut: "logging out…",
+  loggedOutDone: "Logged out of Zalo, and local data deleted.",
+  loggedOutLocalOnly:
+    "Local data deleted, but Zalo couldn't be reached to end the session. Sign this device out from Zalo on your phone, in its list of logged-in devices.",
   helpTitle: (scrollable: boolean) => ` Help · ${scrollable ? "j/k PgUp/PgDn scroll · " : ""}any other key closes `,
   help: [
     [
@@ -186,6 +193,7 @@ const en = {
         ["//text", "text starting with /"],
         ["/cache on|off", "keep a local message cache"],
         ["/lang en|vi", "language"],
+        ["/logout", "log out, delete local data"],
         ["/help or ?", "this help"],
       ],
     ],
@@ -413,8 +421,15 @@ const vi: Strings = {
     cacheOff: "tắt và xóa bộ nhớ đệm",
     langVi: "giao diện tiếng Việt",
     langEn: "giao diện tiếng Anh",
+    logout: "đăng xuất và xóa dữ liệu",
     help: "xem trợ giúp",
   },
+  logoutConfirm: "Đăng xuất Zalo và xóa dữ liệu của ứng dụng (phiên, tin nhắn, bản nháp)?",
+  logoutHint: "Enter đăng xuất · Esc hủy",
+  loggingOut: "đang đăng xuất…",
+  loggedOutDone: "Đã đăng xuất Zalo và xóa dữ liệu trên máy.",
+  loggedOutLocalOnly:
+    "Đã xóa dữ liệu trên máy, nhưng không liên lạc được Zalo để kết thúc phiên. Hãy đăng xuất thiết bị này trong danh sách thiết bị đã đăng nhập của Zalo trên điện thoại.",
   helpTitle: (scrollable) => ` Trợ giúp · ${scrollable ? "j/k PgUp/PgDn cuộn · " : ""}phím khác để đóng `,
   help: [
     [
@@ -428,6 +443,7 @@ const vi: Strings = {
         ["//nội dung", "gửi chữ bắt đầu bằng /"],
         ["/cache on|off", "bộ nhớ đệm tin nhắn"],
         ["/lang en|vi", "ngôn ngữ"],
+        ["/logout", "đăng xuất, xóa dữ liệu"],
         ["/help hoặc ?", "trợ giúp này"],
       ],
     ],

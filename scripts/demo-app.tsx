@@ -83,6 +83,7 @@ const client = {
   deleteForMe: async () => {},
   sendAttachment: async () => {},
   findByPhone: async () => null,
+  logout: async () => true,
 };
 
 store.update((s) => openThread(s, team, false));

@@ -241,13 +241,24 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     },
     [],
   );
+  const [confirmLogout, setConfirmLogout] = useState(false);
+  const logOut = async () => {
+    flash(T.loggingOut);
+    if (draftsTimer.current) clearTimeout(draftsTimer.current);
+    draftsTimer.current = null;
+    draftsRef.current = {};
+    const endedOnServer = await client.logout();
+    draftsRef.current = {};
+    store.update((s) => ({ ...s, exitMessage: endedOnServer ? T.loggedOutDone : T.loggedOutLocalOnly }));
+    exit();
+  };
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
-  const paneHeight = Math.max(3, rows - 3 - (pending ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
+  const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
   const sidebarWidth = Math.max(18, Math.min(32, Math.floor(columns / 3)));
   const pageSize = Math.max(1, paneHeight - 2);
 
@@ -564,6 +575,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       quitArmedUntil.current = Date.now() + 2000;
       return flash(T.quitAgain(count));
     }
+    if (confirmLogout) {
+      if (key.escape) return setConfirmLogout(false);
+      if (key.return) {
+        setConfirmLogout(false);
+        void logOut();
+      }
+      return;
+    }
     if (showHelp) {
       const maxOffset = Math.max(0, helpLineCount() - paneHeight);
       const step = key.pageDown || (key.ctrl && input === "d") ? paneHeight : key.pageUp || (key.ctrl && input === "u") ? -paneHeight : 0;
@@ -786,6 +805,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSendError(action.message);
       return false;
     }
+    if (action.kind === "logout") {
+      setSendError(undefined);
+      setConfirmLogout(true);
+      return true;
+    }
     if (action.kind === "lang") {
       saveSettings({ lang: action.lang });
       setLanguage(action.lang);
@@ -913,6 +937,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           <Text dimColor>{replyTo!.text.replace(/\s+/g, " ")}</Text>
         </Text>
       ) : null}
+      {confirmLogout ? (
+        <Text wrap="truncate-end">
+          <Text color="red">{T.logoutConfirm} </Text>
+          <Text dimColor>{T.logoutHint}</Text>
+        </Text>
+      ) : null}
       {pending ? (
         <Text wrap="truncate-end">
           {pending.request.paths.length === 1 ? (
@@ -927,7 +957,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           <Text dimColor>{T.pendingHint(!!pending.text.trim())}</Text>
         </Text>
       ) : null}
-      <Box display={pending ? "none" : "flex"}>
+      <Box display={pending || confirmLogout ? "none" : "flex"}>
         <Composer
           draftKey={state.activeKey}
           active={focus === "input" && !showHelp}

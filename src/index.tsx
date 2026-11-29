@@ -59,4 +59,6 @@ await app.waitUntilExit();
 stopFocus();
 stopMouse();
 session.client?.stop();
+const { exitMessage } = store.getState();
+if (exitMessage) console.log(exitMessage);
 process.exit(0);

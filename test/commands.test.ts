@@ -40,7 +40,7 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "logout", "help"]);
   assert.deepEqual(texts("/p"), ["photo", "paste"]);
   assert.deepEqual(texts("/cache "), ["cache on", "cache off"]);
   assert.deepEqual(texts("/LANG v"), ["lang vi"]);
@@ -49,4 +49,9 @@ test("typing / suggests matching commands, not for // or paths", () => {
   assert.deepEqual(texts("//p"), []);
   assert.deepEqual(texts("/Users/me/a.png"), []);
   assert.deepEqual(texts("hi /p"), []);
+});
+
+test("/logout is a command and is suggested", () => {
+  assert.deepEqual(classifyInput("/logout", () => false), { kind: "logout" });
+  assert.ok(commandSuggestions("/lo").some((c) => c.text === "logout"));
 });

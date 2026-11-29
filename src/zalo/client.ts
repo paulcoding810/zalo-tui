@@ -5,7 +5,7 @@ import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
 import { parseReactionContent } from "../reactions.ts";
 import { metaAction, type MetaAction } from "./meta.ts";
-import { cacheEnabled, deleteCache, loadActivity, loadCache, loadReadState, saveActivity, saveCache, saveReadState } from "./session.ts";
+import { cacheEnabled, deleteCache, loadActivity, loadCache, loadReadState, saveActivity, saveCache, saveReadState, wipeLocalData } from "./session.ts";
 import { mutedUntil, notificationContent, notifySkipReason, showNotification } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
@@ -86,6 +86,7 @@ export class ZaloClient {
   private savedActivity = "";
   private savedRead = "";
   private cacheOn = cacheEnabled();
+  private loggedOut = false;
   private cacheTimer: NodeJS.Timeout | null = null;
   private cachedFrom: Pick<State, "messages" | "reactions" | "people"> | null = null;
   private saveTimer: NodeJS.Timeout | null = null;
@@ -595,10 +596,26 @@ export class ZaloClient {
     if (this.cacheTimer) clearTimeout(this.cacheTimer);
     this.cacheTimer = null;
     this.unsubscribe?.();
-    this.saveNow();
-    this.saveCacheNow();
+    if (!this.loggedOut) {
+      this.saveNow();
+      this.saveCacheNow();
+    }
     try {
       this.api.listener.stop();
     } catch {}
+  }
+
+  async logout(): Promise<boolean> {
+    let endedOnServer = false;
+    try {
+      await this.api.logout();
+      endedOnServer = true;
+    } catch (e) {
+      debugLog(`logout failed: ${e instanceof Error ? e.message : String(e)}`);
+    }
+    this.loggedOut = true;
+    this.stop();
+    wipeLocalData();
+    return endedOnServer;
   }
 }

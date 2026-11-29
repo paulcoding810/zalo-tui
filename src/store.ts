@@ -70,6 +70,7 @@ export type State = {
   openRequest: { key: string; seq: number } | null;
   update: string | null;
   lang: Lang;
+  exitMessage: string | null;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
@@ -104,6 +105,7 @@ export function initialState(): State {
     openRequest: null,
     update: null,
     lang: "en",
+    exitMessage: null,
   };
 }
 
