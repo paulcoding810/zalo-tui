@@ -42,3 +42,14 @@ test("the chat list filter sees new matching messages", () => {
   s = addMessages(s, [m("m1", "the invoice")]);
   assert.equal(sortedThreads(s, "invoice").length, 1);
 });
+
+test("chats whose name matches come before chats that only match in messages", () => {
+  let s = upsertThreads(initialState(), [{ id: "1", kind: "user", name: "Tuấn Nguyễn" }, { id: "9", kind: "group", name: "Gia đình" }]);
+  s = applyReadState(s, { since: 0, chats: {} });
+  s = addMessages(s, [
+    { id: "a", threadKey: "user:1", senderName: "Tuấn", isSelf: false, ts: 1, text: "hi" },
+    { id: "b", threadKey: "group:9", senderName: "Lan", isSelf: false, ts: 99, text: "Cuối tuần về ăn cơm nhé" },
+  ]);
+  assert.deepEqual(sortedThreads(s, "tuan").map((t) => t.name), ["Tuấn Nguyễn", "Gia đình"]);
+  assert.deepEqual(sortedThreads(s).map((t) => t.name), ["Gia đình", "Tuấn Nguyễn"]);
+});

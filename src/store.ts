@@ -408,7 +408,9 @@ export function sortedThreads(state: State, filter = ""): Thread[] {
   const list = Object.values(state.threads).filter(
     (t) => !q || fold(t.name).includes(q) || (state.messages[t.key] ?? []).some((m) => matchesFolded(m, q)),
   );
+  const byName = new Set(q ? list.filter((t) => fold(t.name).includes(q)).map((t) => t.key) : []);
   return list.sort((a, b) => {
+    if (byName.has(a.key) !== byName.has(b.key)) return byName.has(a.key) ? -1 : 1;
     if (a.lastTs !== b.lastTs) return b.lastTs - a.lastTs;
     return a.name.localeCompare(b.name);
   });
