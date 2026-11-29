@@ -6,6 +6,19 @@ type Kind = "photo" | "file";
 
 const en = {
   appTitle: "Zalo TUI · log in",
+  alreadyRunning: (pid: number) =>
+    `zalo-tui is already running (pid ${pid}). Zalo allows one web session, so starting another copy would disconnect it.`,
+  usage: [
+    "Usage: zalo-tui [--version | --help]",
+    "",
+    "A terminal client for Zalo personal accounts. Run it, scan the QR code with Zalo on your phone,",
+    "and press ? inside the app for every key. Type / in the message box for commands.",
+    "",
+    "  -v, --version   print the version",
+    "  -h, --help      show this help",
+    "",
+    "Data lives in ~/.config/zalo-tui (or $ZALO_TUI_HOME). /logout signs out and deletes it.",
+  ].join("\n"),
   restoring: "Restoring saved session…",
   loadingChats: "Loading friends and groups…",
   sessionExpired: "Saved session is no longer valid. Log in again.",
@@ -258,6 +271,19 @@ export type Strings = typeof en;
 
 const vi: Strings = {
   appTitle: "Zalo TUI · đăng nhập",
+  alreadyRunning: (pid) =>
+    `zalo-tui đang chạy (pid ${pid}). Zalo chỉ cho phép một phiên web, nên mở thêm một bản sẽ làm bản kia mất kết nối.`,
+  usage: [
+    "Cách dùng: zalo-tui [--version | --help]",
+    "",
+    "Ứng dụng Zalo cho tài khoản cá nhân, chạy trong terminal. Chạy lệnh, quét mã QR bằng Zalo trên điện thoại,",
+    "rồi nhấn ? trong ứng dụng để xem các phím. Gõ / trong ô soạn tin để xem các lệnh.",
+    "",
+    "  -v, --version   in phiên bản",
+    "  -h, --help      xem trợ giúp này",
+    "",
+    "Dữ liệu nằm trong ~/.config/zalo-tui (hoặc $ZALO_TUI_HOME). /logout để đăng xuất và xóa dữ liệu.",
+  ].join("\n"),
   restoring: "Đang khôi phục phiên đăng nhập…",
   loadingChats: "Đang tải bạn bè và nhóm…",
   sessionExpired: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",

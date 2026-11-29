@@ -3,7 +3,7 @@ import pkg from "../package.json" with { type: "json" };
 import { removePastedImages } from "./clipboardImage.ts";
 import { detectLanguage, isLang, language, setLanguage, T } from "./i18n.ts";
 import { GROUP_NOTIFY_MODES, NOTIFY_MODES, setNotificationClick } from "./notify.ts";
-import { listenForOpenRequests, openChatCommand } from "./openRequest.ts";
+import { listenForOpenRequests, openChatCommand, runningInstance } from "./openRequest.ts";
 import { Store } from "./store.ts";
 import { trackTerminalFocus } from "./terminalFocus.ts";
 import { trackMouseWheel } from "./terminalMouse.ts";
@@ -20,6 +20,17 @@ if (process.argv.includes("--version") || process.argv.includes("-v")) {
   const newer = updatesOff ? null : cachedUpdate(stateDir, pkg.version);
   console.log(newer ? `${pkg.version} (${T.updateAvailable(newer, upgradeCommand(packageRoot()))})` : pkg.version);
   process.exit(0);
+}
+
+if (process.argv.includes("--help") || process.argv.includes("-h")) {
+  console.log(T.usage);
+  process.exit(0);
+}
+
+const other = runningInstance(stateDir);
+if (other) {
+  console.error(T.alreadyRunning(other));
+  process.exit(1);
 }
 
 const store = new Store();

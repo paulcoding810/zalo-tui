@@ -28,7 +28,7 @@ npm install -g zalo-tui
 zalo-tui
 ```
 
-Or with Homebrew: `brew install paulcoding810/tap/zalo-tui`.
+Or with Homebrew: `brew install paulcoding810/tap/zalo-tui`. `zalo-tui --help` lists the options.
 
 A QR code appears. Open Zalo on your phone, scan it with Zalo's QR scanner, and confirm the login on the phone. The session is remembered, so next time the app opens straight to your chats.
 
@@ -117,7 +117,7 @@ The message cache stores message text unencrypted, next to your session. Backups
 
 ## Limitations
 
-- Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` to reconnect.
+- Zalo allows one web session at a time. Opening Zalo Web or PC elsewhere disconnects the app; press `r` to reconnect. For the same reason, a second copy of zalo-tui refuses to start while one is running.
 - History reaches back about 5 days, as far as Zalo shares with a web session. Older messages are on your phone.
 - Stickers show as `[sticker]` and can't be sent. Voice and video messages show as placeholders.
 - Search only covers loaded messages; Zalo has no message search API.

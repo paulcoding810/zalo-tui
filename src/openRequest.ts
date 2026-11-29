@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -39,6 +40,29 @@ function isAlive(pid: number): boolean {
   } catch (error) {
     return (error as NodeJS.ErrnoException).code === "EPERM";
   }
+}
+
+function isNode(pid: number): boolean {
+  try {
+    return /node/i.test(execFileSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" }));
+  } catch {
+    return true;
+  }
+}
+
+export function runningInstance(dir: string, alive: (pid: number) => boolean = (pid) => isAlive(pid) && isNode(pid)): number | null {
+  let names: string[];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return null;
+  }
+  for (const name of names) {
+    const match = /^running-(\d+)$/.exec(name);
+    const pid = match ? Number(match[1]) : 0;
+    if (pid && pid !== process.pid && alive(pid)) return pid;
+  }
+  return null;
 }
 
 export function removeStaleRequests(dir: string): void {

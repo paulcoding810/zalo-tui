@@ -11,6 +11,7 @@ import {
   readOpenRequest,
   removeStaleRequests,
   runningMarker,
+  runningInstance,
 } from "../src/openRequest.ts";
 
 test("only chat keys become click commands", () => {
@@ -66,4 +67,14 @@ test("bad request files are ignored and removed", () => {
   assert.equal(readOpenRequest(file), null);
   assert.equal(existsSync(file), false);
   assert.equal(readOpenRequest(file), null);
+});
+
+test("a live marker from another process means the app is already running", () => {
+  const dir = mkdtempSync(join(tmpdir(), "zalo-tui-"));
+  assert.equal(runningInstance(dir), null);
+  writeFileSync(runningMarker(dir, process.pid), "");
+  assert.equal(runningInstance(dir), null);
+  writeFileSync(runningMarker(dir, 4242), "");
+  assert.equal(runningInstance(dir, () => false), null);
+  assert.equal(runningInstance(dir, (pid) => pid === 4242), 4242);
 });

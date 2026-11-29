@@ -117,7 +117,7 @@ Bộ nhớ đệm lưu nội dung tin nhắn không mã hóa, cạnh phiên đă
 
 ## Giới hạn
 
-- Zalo chỉ cho phép một phiên web cùng lúc. Mở Zalo Web hoặc Zalo PC ở nơi khác sẽ làm ứng dụng mất kết nối; nhấn `r` để kết nối lại.
+- Zalo chỉ cho phép một phiên web cùng lúc. Mở Zalo Web hoặc Zalo PC ở nơi khác sẽ làm ứng dụng mất kết nối; nhấn `r` để kết nối lại. Cũng vì vậy, bản zalo-tui thứ hai sẽ không chạy khi đã có một bản đang chạy.
 - Lịch sử chỉ có khoảng 5 ngày gần đây, mức Zalo chia sẻ với một phiên web. Tin cũ hơn nằm trên điện thoại của bạn.
 - Sticker hiện thành `[sticker]` và chưa gửi được. Tin nhắn thoại và video hiện dưới dạng nhãn.
 - Tìm kiếm chỉ trong các tin đã tải; Zalo không có API tìm kiếm tin nhắn.
