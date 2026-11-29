@@ -36,6 +36,10 @@ const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
 const REACTION_FALLBACK_MS = 3000;
 
+export function isOlderId(a: string, b: string): boolean {
+  return /^\d+$/.test(a) && /^\d+$/.test(b) && BigInt(a) < BigInt(b);
+}
+
 export function newestId(ids: string[]): string | null {
   let best: bigint | null = null;
   for (const id of ids) {
@@ -440,8 +444,13 @@ export class ZaloClient {
         this.historyLoaded.delete(key);
         await this.loadHistory(key);
       }
-      const cursor = this.cursors.get(key);
+      let cursor = this.cursors.get(key);
       if (!cursor) return "unavailable";
+      const oldestHeld = this.store.getState().messages[key]?.[0]?.id;
+      if (oldestHeld && isOlderId(cursor.lastMsgId, oldestHeld)) {
+        cursor = { lastMsgId: oldestHeld, isOld: 0, hasMore: true };
+        this.cursors.set(key, cursor);
+      }
       if (cursor.limited) return "limit";
       if (!cursor.hasMore || !cursor.lastMsgId) return "end";
       const page = await this.api.getCloudMessage(id, cursor.lastMsgId, { isOld: cursor.isOld });

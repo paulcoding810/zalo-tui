@@ -10,7 +10,7 @@ test("disconnect reasons explain sessions opened elsewhere", () => {
 });
 
 import { ThreadType } from "zca-js";
-import { Store, rememberPeople, threadKey } from "../src/store.ts";
+import { Store, addMessages, rememberPeople, threadKey } from "../src/store.ts";
 import { ZaloClient } from "../src/zalo/client.ts";
 
 function raw(extra: Record<string, unknown> = {}) {
@@ -92,7 +92,7 @@ test("group history comes from the cloud message service, once per connection", 
   assert.equal(store.getState().messages[key]![0]!.text, "latest");
 });
 
-import { newestId } from "../src/zalo/client.ts";
+import { isOlderId, newestId } from "../src/zalo/client.ts";
 
 test("history pages forward from the newest id until a short page", () => {
   assert.equal(newestId(["9", "10", "x", "8"]), "10");
@@ -136,4 +136,35 @@ test("a phone number lookup adds and returns a chat for that user", async () => 
   assert.equal(await client.findByPhone("84903212345"), "user:777");
   assert.equal(store.getState().threads["user:777"]!.name, "New Person");
   assert.equal(await client.findByPhone("84900000000"), null);
+});
+
+test("older history resumes from the oldest message still held after a trim", async () => {
+  const calls: (string | undefined)[] = [];
+  const page = (from: number) => ({
+    groupMsgs: Array.from({ length: 50 }, (_, i) => {
+      const id = String(from - i);
+      return { type: ThreadType.Group, threadId: "9", isSelf: false, data: { msgId: id, cliMsgId: "c" + id, uidFrom: "5", dName: "Chi", ts: id, msgType: "webchat", content: "m" + id, ttl: 0 } };
+    }),
+    lastMsgId: String(from - 49),
+    isOld: 0,
+    hasMore: from - 49 > 1 ? 1 : 0,
+  });
+  const api = { getCloudMessage: async (_id: string, last?: string) => (calls.push(last), page(last ? Number(last) - 1 : 1000)) };
+  const store = new Store();
+  const key = threadKey("group", "9");
+  store.update((s) => ({ ...s, activeKey: key }));
+  const client = new ZaloClient(api as never, store);
+  await client.loadHistory(key);
+  for (let i = 0; i < 11; i++) await client.loadOlder(key);
+  assert.equal(store.getState().messages[key]!.length, 600);
+  store.update((s) => ({ ...s, activeKey: "user:1" }));
+  store.update((s) => addMessages(s, [{ id: "1001", threadKey: key, senderName: "Chi", isSelf: false, ts: 1001, text: "new" }]));
+  assert.equal(store.getState().messages[key]![0]!.id, "502");
+  store.update((s) => ({ ...s, activeKey: key }));
+  await client.loadOlder(key);
+  assert.equal(calls.at(-1), "502");
+  const ids = store.getState().messages[key]!.map((m) => Number(m.id));
+  for (let i = 1; i < ids.length - 1; i++) assert.equal(ids[i]! - ids[i - 1]!, 1, `gap before ${ids[i]}`);
+  assert.equal(isOlderId("401", "502"), true);
+  assert.equal(isOlderId("x", "502"), false);
 });
