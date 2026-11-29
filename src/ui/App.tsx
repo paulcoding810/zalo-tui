@@ -194,7 +194,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [follow, setFollow] = useState(true);
   const followRef = useRef(true);
   const paneInfo = useRef<{ offset: number; max: number; rows: (string | null)[] }>({ offset: 0, max: 0, rows: [] });
-  const listInfo = useRef({ start: 0, filterRow: false });
+  const listInfo = useRef({ start: 0, headerRows: 0 });
   const setFollowing = (value: boolean) => {
     followRef.current = value;
     setFollow(value);
@@ -208,7 +208,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter, filter.trim() ? state.messages : null]);
   const found = threads.findIndex((t) => t.key === selectedKey);
-  const activeListed = !!state.activeKey && threads.some((t) => t.key === state.activeKey);
+  const [filterPicked, setFilterPicked] = useState(false);
+  useEffect(() => setFilterPicked(false), [filter]);
+  const lookupMode = !!phoneQuery(filter) && (!filterPicked || threads.length === 0);
+  const activeListed = !lookupMode && !!state.activeKey && threads.some((t) => t.key === state.activeKey);
   const selected = found === -1 ? 0 : found;
   const shownKey = activeListed || !filter.trim() ? state.activeKey : null;
   const active = shownKey ? state.threads[shownKey] ?? null : null;
@@ -351,7 +354,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         sidebarWidth,
         paneHeight,
         listStart: listInfo.current.start,
-        listFilterRow: listInfo.current.filterRow,
+        listHeaderRows: listInfo.current.headerRows,
         threadCount: threads.length,
         paneRows: paneInfo.current.rows,
       },
@@ -394,7 +397,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     return () => clearTimeout(timer);
   }, [state.activeKey, state.activeRead]);
 
-  const highlighted = threads[selected]?.key ?? null;
+  const highlighted = lookupMode ? null : threads[selected]?.key ?? null;
   useEffect(() => {
     if (!highlighted || highlighted === store.getState().activeKey) return;
     const timer = setTimeout(() => open(highlighted, false, false), PREVIEW_DELAY_MS);
@@ -691,8 +694,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       } else if (key.return) {
         setFiltering(false);
         const t = threads[selected];
-        if (t) openFromList(t.key);
-        else if (phoneQuery(filter)) lookUpPhone(phoneQuery(filter)!);
+        if (lookupMode) lookUpPhone(phoneQuery(filter)!);
+        else if (t) openFromList(t.key);
       } else if (key.backspace || key.delete) {
         setFilter((f) => Array.from(f).slice(0, -1).join(""));
       } else if (input && !key.ctrl && !key.meta && !key.upArrow && !key.downArrow) {
@@ -701,7 +704,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (!key.upArrow && !key.downArrow) return;
     }
     const next = navStep(input, key, selected, threads.length, half);
-    if (next !== null) return setSelectedKey(threads[next]?.key ?? null);
+    if (next !== null) {
+      if (lookupMode) {
+        setFilterPicked(true);
+        return setSelectedKey(threads[0]?.key ?? null);
+      }
+      if (filter.trim()) setFilterPicked(true);
+      return setSelectedKey(threads[next]?.key ?? null);
+    }
     if (input === "i" || input === "l") {
       if (!activeListed) flash(filter.trim() ? "no chat open · Esc clears the filter" : "open a chat first");
       else setFocus(input === "i" ? "input" : "messages");
@@ -709,8 +719,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     }
     if (key.return) {
       const t = threads[selected];
-      if (t) openFromList(t.key);
-      else if (phoneQuery(filter)) lookUpPhone(phoneQuery(filter)!);
+      if (lookupMode) lookUpPhone(phoneQuery(filter)!);
+      else if (t) openFromList(t.key);
       return;
     }
     if (input === "?") return setShowHelp(true);
@@ -795,6 +805,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           focused={focus === "list"}
           width={sidebarWidth}
           height={paneHeight}
+          lookup={lookupMode}
           info={listInfo}
         />
         {showHelp ? (

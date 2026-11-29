@@ -59,7 +59,7 @@ The everyday ones; `?` in the app lists them all.
 
 | Where | Keys |
 |---|---|
-| Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (a phone number with no match is looked up on Zalo) · `n` notifications · `m` group alerts · `r` reconnect |
+| Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (for a phone number, `Enter` looks it up on Zalo; `↓` picks a matching chat instead) · `n` notifications · `m` group alerts · `r` reconnect |
 | Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
 | Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste an image · `@` mention someone in a group · `Ctrl+W` delete a word · `Esc` back (the draft is kept) |
 | Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` quit |

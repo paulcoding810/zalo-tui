@@ -6,7 +6,7 @@ const layout: Layout = {
   sidebarWidth: 30,
   paneHeight: 6,
   listStart: 2,
-  listFilterRow: false,
+  listHeaderRows: 0,
   threadCount: 5,
   paneRows: [null, null, "m1", "m1", "m2", "m3"],
 };
@@ -17,8 +17,8 @@ test("clicks in the chat list map to visible chats", () => {
   assert.equal(hitTest(layout, 5, 5), null);
   assert.equal(hitTest(layout, 5, 1), null);
   assert.equal(hitTest(layout, 1, 3), null);
-  assert.deepEqual(hitTest({ ...layout, listFilterRow: true }, 5, 3), { kind: "chat", index: 2 });
-  assert.equal(hitTest({ ...layout, listFilterRow: true }, 5, 2), null);
+  assert.deepEqual(hitTest({ ...layout, listHeaderRows: 1 }, 5, 3), { kind: "chat", index: 2 });
+  assert.equal(hitTest({ ...layout, listHeaderRows: 1 }, 5, 2), null);
 });
 
 test("clicks in the message pane map to the message on that row", () => {

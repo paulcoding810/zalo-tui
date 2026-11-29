@@ -26,6 +26,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Fixed
 
+- A phone number that appeared in a message couldn't be looked up, because the filter matched that chat instead. For a phone number, `Enter` now always offers the lookup, and `↓` picks a matching chat.
 - Loading older group messages could skip a block of messages after a long session trimmed the chat; it now continues from the oldest message shown.
 - Recalled messages no longer keep their text in memory or in the message cache, and never notify. Recalled messages already in the cache are cleaned when it next loads.
 - `r` reconnects from the messages pane too, as the status bar says. Polls show as `[poll]` and contact cards as `[contact]` instead of their raw type, and an empty direct chat explains that only recent history is available.

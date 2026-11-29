@@ -2,7 +2,7 @@ export type Layout = {
   sidebarWidth: number;
   paneHeight: number;
   listStart: number;
-  listFilterRow: boolean;
+  listHeaderRows: number;
   threadCount: number;
   paneRows: (string | null)[];
 };
@@ -15,7 +15,7 @@ export function hitTest(layout: Layout, x: number, y: number): Hit {
   if (contentRow < 0 || contentRow >= layout.paneHeight) return null;
   if (x <= layout.sidebarWidth) {
     if (x <= 1 || x >= layout.sidebarWidth) return null;
-    const row = contentRow - (layout.listFilterRow ? 1 : 0);
+    const row = contentRow - layout.listHeaderRows;
     const index = layout.listStart + row;
     return row >= 0 && index < layout.threadCount ? { kind: "chat", index } : null;
   }

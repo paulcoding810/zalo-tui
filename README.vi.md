@@ -59,7 +59,7 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 
 | Ở đâu | Phím |
 |---|---|
-| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (gõ số điện thoại không khớp ai thì ứng dụng tìm trên Zalo) · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
+| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (với số điện thoại, `Enter` tìm số đó trên Zalo; `↓` để chọn cuộc trò chuyện khớp) · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
 | Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `y` sao chép (`Y` sao chép liên kết) · `w` xem ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở ảnh, tệp hoặc liên kết · `/` tìm kiếm, rồi `n`/`N` · `h` hoặc `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên thành viên trong nhóm · `Ctrl+W` xóa một từ · `Esc` quay lại (bản nháp được giữ) |
 | Mọi nơi | `PgUp`/`PgDn` hoặc con lăn chuột để cuộn · bấm chuột để mở, chọn hoặc soạn tin · giữ `Shift` và kéo chuột để bôi đen chữ · `?` trợ giúp · `Ctrl+C` thoát |

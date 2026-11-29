@@ -1,5 +1,4 @@
 import { Box, Text } from "ink";
-import { phoneQuery } from "../phone.ts";
 import type { Thread } from "../store.ts";
 
 type Props = {
@@ -13,15 +12,17 @@ type Props = {
   focused: boolean;
   width: number;
   height: number;
-  info?: { current: { start: number; filterRow: boolean } };
+  lookup?: boolean;
+  info?: { current: { start: number; headerRows: number } };
 };
 
-export function ChatList({ threads, selected, activeKey, unread, muted = {}, filter, filtering, focused, width, height, info }: Props) {
+export function ChatList({ threads, selected, activeKey, unread, muted = {}, filter, filtering, focused, width, height, lookup = false, info }: Props) {
   const showFilter = filtering || filter.length > 0;
-  const rows = Math.max(1, height - (showFilter ? 1 : 0));
+  const headerRows = (showFilter ? 1 : 0) + (lookup ? 1 : 0);
+  const rows = Math.max(1, height - headerRows);
   const start = Math.min(Math.max(0, selected - Math.floor(rows / 2)), Math.max(0, threads.length - rows));
   const visible = threads.slice(start, start + rows);
-  if (info) info.current = { start, filterRow: showFilter };
+  if (info) info.current = { start, headerRows };
   const inner = width - 4;
   const now = Date.now();
 
@@ -39,12 +40,12 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
           {filtering ? "▏" : ""}
         </Text>
       ) : null}
-      {visible.length === 0 ? <Text dimColor wrap="truncate-end">No chats</Text> : null}
-      {visible.length === 0 && phoneQuery(filter) ? (
+      {lookup ? (
         <Text color="cyan" wrap="truncate-end">
-          Enter: find this number on Zalo
+          {visible.length ? "Enter: find on Zalo · ↓ pick a chat" : "Enter: find this number on Zalo"}
         </Text>
       ) : null}
+      {visible.length === 0 && !lookup ? <Text dimColor wrap="truncate-end">No chats</Text> : null}
       {visible.map((t, i) => {
         const index = start + i;
         const count = unread[t.key] ?? 0;
@@ -52,7 +53,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
         const label = `${t.kind === "group" ? "#" : " "}${t.name}`;
         const room = Math.max(1, inner - 1 - badge.length);
         const name = Array.from(label).length > room ? Array.from(label).slice(0, room - 1).join("") + "…" : label;
-        const isSelected = index === selected;
+        const isSelected = index === selected && !lookup;
         const isMuted = (muted[t.key] ?? 0) > now;
         return (
           <Box key={t.key}>
