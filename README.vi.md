@@ -37,7 +37,7 @@ Thao tác cơ bản:
 1. Di chuyển giữa các cuộc trò chuyện bằng `j`/`k` (hoặc phím mũi tên); cuộc trò chuyện đang chọn được xem trước ở bên phải.
 2. Nhấn `Enter` để mở và soạn tin. `Enter` để gửi; `Esc` để quay lại.
 3. Nhấn `l` để vào khung tin nhắn, chọn tin bằng `j`/`k`, rồi `r` để trả lời, `e` để thả cảm xúc hoặc `y` để sao chép.
-4. Nhấn `?` bất cứ lúc nào để xem tất cả các phím. `Ctrl+C` để thoát.
+4. Nhấn `?` bất cứ lúc nào để xem tất cả các phím. `Ctrl+C` xóa ô soạn tin, và thoát khi ô trống; bản nháp chưa gửi được giữ cho lần sau.
 
 <img width="1280" height="620" alt="zalo-tui đang mở một nhóm: cảm xúc, trả lời trích dẫn và dòng tin nhắn mới" src="https://github.com/user-attachments/assets/5bfa00b0-1f41-49b9-91f1-82765dd44314" />
 
@@ -66,7 +66,7 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 | Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (với số điện thoại, `Enter` tìm số đó trên Zalo; `↓` để chọn cuộc trò chuyện khớp) · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
 | Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `y` sao chép (`Y` sao chép liên kết) · `w` xem ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở ảnh, tệp hoặc liên kết · `/` tìm kiếm, rồi `n`/`N` · `h` hoặc `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên thành viên trong nhóm · `Ctrl+W` xóa một từ · `Esc` quay lại (bản nháp được giữ) |
-| Mọi nơi | `PgUp`/`PgDn` hoặc con lăn chuột để cuộn · bấm chuột để mở, chọn hoặc soạn tin · giữ `Shift` và kéo chuột để bôi đen chữ · `?` trợ giúp · `Ctrl+C` thoát |
+| Mọi nơi | `PgUp`/`PgDn` hoặc con lăn chuột để cuộn · bấm chuột để mở, chọn hoặc soạn tin · giữ `Shift` và kéo chuột để bôi đen chữ · `?` trợ giúp · `Ctrl+C` xóa ô soạn, rồi thoát |
 
 Trong danh sách, `#` đánh dấu nhóm và tên mờ là cuộc trò chuyện đã tắt thông báo. Di chuyển qua danh sách chỉ xem trước; cuộc trò chuyện được tính là đã đọc khi bạn mở nó.
 
@@ -102,6 +102,7 @@ Mọi thứ được lưu trong `~/.config/zalo-tui/`, chỉ bạn đọc đư�
 |---|---|
 | `credentials.json` | phiên đăng nhập của bạn. Ai có tệp này đều dùng được tài khoản của bạn. Xóa tệp này để đăng xuất. |
 | `messages.json` | tin nhắn gần đây, cảm xúc và tên (200 tin gần nhất trong 100 cuộc trò chuyện hoạt động nhiều nhất), để mở cuộc trò chuyện là thấy ngay lịch sử. Tắt bằng `/cache off` (sẽ xóa tệp) hoặc `ZALO_TUI_NO_CACHE=1`. |
+| `drafts.json` | bản nháp chưa gửi, để không mất khi thoát |
 | `read.json` | bạn đã đọc đến đâu trong từng cuộc trò chuyện |
 | `activity.json` | tên và thời điểm hoạt động gần nhất của từng cuộc trò chuyện, để sắp xếp danh sách |
 | `settings.json` | tùy chọn thông báo, bộ nhớ đệm và ngôn ngữ |

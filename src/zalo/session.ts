@@ -66,6 +66,25 @@ export function deleteCache(): void {
   rmSync(cachePath, { force: true });
 }
 
+const draftsPath = join(stateDir, "drafts.json");
+
+export function loadDrafts(): Record<string, string> {
+  try {
+    const value = JSON.parse(readFileSync(draftsPath, "utf8")) as Record<string, unknown>;
+    return Object.fromEntries(Object.entries(value).filter(([key, text]) => key.includes(":") && typeof text === "string" && text)) as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export function saveDrafts(drafts: Record<string, string>): void {
+  try {
+    if (Object.keys(drafts).length === 0) return rmSync(draftsPath, { force: true });
+    ensureStateDir();
+    writeFileSync(draftsPath, JSON.stringify(drafts), { mode: 0o600 });
+  } catch {}
+}
+
 const readPath = join(stateDir, "read.json");
 
 export function loadReadState(): ReadState | null {

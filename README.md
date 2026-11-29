@@ -37,7 +37,7 @@ The basics:
 1. Move through chats with `j`/`k` (or the arrow keys); the highlighted chat is previewed on the right.
 2. Press `Enter` to open it and type. `Enter` sends; `Esc` goes back.
 3. Press `l` to move into the messages, pick one with `j`/`k`, then `r` to reply, `e` to react or `y` to copy.
-4. Press `?` at any time for every key. `Ctrl+C` quits.
+4. Press `?` at any time for every key. `Ctrl+C` clears the message box, and quits when it's empty; unsent drafts are kept for next time.
 
 <img width="1280" height="620" alt="zalo-tui with a group chat open: reactions, a quote reply and the new-messages line" src="https://github.com/user-attachments/assets/5bfa00b0-1f41-49b9-91f1-82765dd44314" />
 
@@ -66,7 +66,7 @@ The everyday ones; `?` in the app lists them all.
 | Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (for a phone number, `Enter` looks it up on Zalo; `↓` picks a matching chat instead) · `n` notifications · `m` group alerts · `r` reconnect |
 | Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
 | Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste an image · `@` mention someone in a group · `Ctrl+W` delete a word · `Esc` back (the draft is kept) |
-| Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` quit |
+| Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` clear the box, then quit |
 
 In the chat list, `#` marks a group and a dimmed name a muted chat. Moving through the list only previews a chat; it counts as read once you open it.
 
@@ -102,6 +102,7 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you. Set `ZALO_T
 |---|---|
 | `credentials.json` | your logged-in session. Anyone with this file can use your account. Delete it to log out. |
 | `messages.json` | recent messages, reactions and names (the last 200 messages in each of your 100 most active chats), so chats open with their history. Turn it off with `/cache off`, which deletes it, or `ZALO_TUI_NO_CACHE=1`. |
+| `drafts.json` | unsent drafts, so they survive quitting |
 | `read.json` | how far you've read in each chat |
 | `activity.json` | each chat's name and last activity, for the list order |
 | `settings.json` | notification, cache and language preferences |

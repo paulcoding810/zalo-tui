@@ -13,5 +13,5 @@
     "verbatimModuleSyntax": false,
     "types": ["node"]
   },
-  "include": ["src", "test", "scripts/demo.tsx"]
+  "include": ["src", "test", "scripts/demo.tsx", "scripts/demo-app.tsx"]
 }

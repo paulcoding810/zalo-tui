@@ -1,4 +1,4 @@
-import { Box, Text, useInput, useWindowSize } from "ink";
+import { Box, Text, useApp, useInput, useWindowSize } from "ink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoginQRCallbackEventType } from "zca-js";
 import { statSync } from "node:fs";
@@ -18,7 +18,7 @@ import { fold, searchMessages, stepMatch } from "../search.ts";
 import { dividerTs, openThread, personName, reactionKey, reactionOwners, sortedThreads, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
-import { loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings } from "../zalo/session.ts";
+import { loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
 import { ChatList } from "./ChatList.tsx";
 import { Composer } from "./Composer.tsx";
 import { LoginScreen } from "./LoginScreen.tsx";
@@ -134,7 +134,9 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
     };
   }, [attempt]);
 
-  useInput((input) => {
+  const { exit } = useApp();
+  useInput((input, key) => {
+    if (key.ctrl && input === "c" && phase !== "chat") return exit();
     if (phase === "error" && input === "r") {
       setError("");
       setAttempt((a) => a + 1);
@@ -219,6 +221,26 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const messages = shownKey ? state.messages[shownKey] ?? [] : [];
 
   const [composerRows, setComposerRows] = useState(1);
+  const { exit } = useApp();
+  const initialDrafts = useMemo(() => loadDrafts(), []);
+  const draftsRef = useRef<Record<string, string>>(initialDrafts);
+  const draftsTimer = useRef<NodeJS.Timeout | null>(null);
+  const quitArmedUntil = useRef(0);
+  const onDraftsChange = (drafts: Record<string, string>) => {
+    draftsRef.current = drafts;
+    if (draftsTimer.current) return;
+    draftsTimer.current = setTimeout(() => {
+      draftsTimer.current = null;
+      saveDrafts(draftsRef.current);
+    }, 1000);
+  };
+  useEffect(
+    () => () => {
+      if (draftsTimer.current) clearTimeout(draftsTimer.current);
+      saveDrafts(draftsRef.current);
+    },
+    [],
+  );
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionOpen, setMentionOpen] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
@@ -534,6 +556,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
 
   useInput((input, key) => {
+    if (key.ctrl && input === "c") {
+      const drafts = draftsRef.current;
+      if (focus === "input" && state.activeKey && drafts[state.activeKey]) return;
+      const count = Object.keys(drafts).length;
+      if (count === 0 || quitArmedUntil.current > Date.now()) return exit();
+      quitArmedUntil.current = Date.now() + 2000;
+      return flash(T.quitAgain(count));
+    }
     if (showHelp) {
       const maxOffset = Math.max(0, helpLineCount() - paneHeight);
       const step = key.pageDown || (key.ctrl && input === "d") ? paneHeight : key.pageUp || (key.ctrl && input === "u") ? -paneHeight : 0;
@@ -907,6 +937,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           maxRows={5}
           maxHeight={Math.max(1, rows - 6 - (replyBar ? 1 : 0) - (searchBar ? 1 : 0))}
           onHeight={setComposerRows}
+          initialDrafts={initialDrafts}
+          onDraftsChange={onDraftsChange}
           members={members}
           onMentionStart={loadMembers}
           onSuggesting={setMentionOpen}

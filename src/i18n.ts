@@ -105,6 +105,7 @@ const en = {
   copied: (link: boolean): string => (link ? "copied link" : "copied message"),
   copiedToTerminal: "sent to the terminal's clipboard",
   noReactions: "no reactions on this message",
+  quitAgain: (drafts: number) => `Ctrl+C again to quit · ${drafts} unsent ${drafts === 1 ? "draft" : "drafts"}`,
   nothingToOpen: "nothing to open in this message",
   notifications: (mode: "full" | "sender" | "off") =>
     `notifications: ${mode === "full" ? "on" : mode === "sender" ? "sender only" : "off"}`,
@@ -231,7 +232,7 @@ const en = {
         ["PgUp/PgDn · wheel", "scroll"],
         ["click", "open chat, select, type"],
         ["Shift-drag", "select text"],
-        ["Ctrl+C", "quit"],
+        ["Ctrl+C", "clear the box, then quit"],
       ],
     ],
     [
@@ -347,6 +348,7 @@ const vi: Strings = {
   copied: (link) => (link ? "đã sao chép liên kết" : "đã sao chép tin nhắn"),
   copiedToTerminal: "đã gửi vào clipboard của terminal",
   noReactions: "tin nhắn này chưa có cảm xúc",
+  quitAgain: (drafts) => `Ctrl+C lần nữa để thoát · ${drafts} bản nháp chưa gửi`,
   nothingToOpen: "tin nhắn này không có gì để mở",
   notifications: (mode) => `thông báo: ${mode === "full" ? "bật" : mode === "sender" ? "chỉ người gửi" : "tắt"}`,
   groupsAll: "nhóm: thông báo mọi tin nhắn",
@@ -472,7 +474,7 @@ const vi: Strings = {
         ["PgUp/PgDn · con lăn", "cuộn"],
         ["bấm chuột", "mở, chọn, soạn tin"],
         ["Shift + kéo chuột", "bôi đen chữ"],
-        ["Ctrl+C", "thoát"],
+        ["Ctrl+C", "xóa ô soạn, rồi thoát"],
       ],
     ],
     [

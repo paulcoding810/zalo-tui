@@ -20,17 +20,40 @@ type Props = {
   onMentionStart?: () => void;
   onSuggesting?: (open: boolean) => void;
   onSubmit: (text: string, picks: Member[]) => Promise<boolean>;
+  initialDrafts?: Record<string, string>;
+  onDraftsChange?: (drafts: Record<string, string>) => void;
 };
 
-export function Composer({ draftKey, active, enabled, error, width, maxRows, maxHeight, onHeight, members, onMentionStart, onSuggesting, onSubmit }: Props) {
-  const [chars, setChars] = useState<string[]>([]);
-  const [cursor, setCursor] = useState(0);
+export function Composer({
+  draftKey,
+  active,
+  enabled,
+  error,
+  width,
+  maxRows,
+  maxHeight,
+  onHeight,
+  members,
+  onMentionStart,
+  onSuggesting,
+  onSubmit,
+  initialDrafts = {},
+  onDraftsChange,
+}: Props) {
+  const [chars, setChars] = useState<string[]>(() => Array.from((draftKey && initialDrafts[draftKey]) || ""));
+  const [cursor, setCursor] = useState(() => Array.from((draftKey && initialDrafts[draftKey]) || "").length);
   const [picks, setPicks] = useState<Member[]>([]);
   const [suggestion, setSuggestion] = useState(0);
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [commandDismissed, setCommandDismissed] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
-  const drafts = useRef(new Map<string, Draft>());
+  const drafts = useRef(
+    new Map<string, Draft>(
+      Object.entries(initialDrafts)
+        .filter(([key, text]) => key !== draftKey && text)
+        .map(([key, text]) => [key, { chars: Array.from(text), cursor: Array.from(text).length, picks: [] }]),
+    ),
+  );
   const currentKey = useRef(draftKey);
 
   useEffect(() => {
@@ -46,6 +69,13 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
     setDismissed(null);
     currentKey.current = draftKey;
   }, [draftKey]);
+
+  useEffect(() => {
+    const all: Record<string, string> = {};
+    for (const [key, draft] of drafts.current) if (key !== currentKey.current && draft.chars.length) all[key] = draft.chars.join("");
+    if (currentKey.current && chars.length) all[currentKey.current] = chars.join("");
+    onDraftsChange?.(all);
+  }, [chars, draftKey]);
 
   const insert = (text: string) => {
     const add = Array.from(text.replace(/\r\n?/g, "\n"));
@@ -100,6 +130,13 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
 
   useInput(
     (input, key) => {
+      if (key.ctrl && input === "c") {
+        if (chars.length === 0) return;
+        setChars([]);
+        setCursor(0);
+        setPicks([]);
+        return;
+      }
       if (suggesting) {
         if (key.upArrow) return setSuggestion(Math.max(0, chosen - 1));
         if (key.downArrow) return setSuggestion(Math.min(suggestions.length - 1, chosen + 1));

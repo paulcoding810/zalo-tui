@@ -29,7 +29,7 @@ if (notify && NOTIFY_MODES.includes(notify)) store.update((s) => ({ ...s, notify
 if (notifyGroups && GROUP_NOTIFY_MODES.includes(notifyGroups)) store.update((s) => ({ ...s, notifyGroups }));
 const session: { client?: ZaloClient } = {};
 
-const app = render(<App store={store} onClient={(c) => (session.client = c)} />, { alternateScreen: true });
+const app = render(<App store={store} onClient={(c) => (session.client = c)} />, { alternateScreen: true, exitOnCtrlC: false });
 
 const stopFocus = trackTerminalFocus((terminalFocused) => store.update((s) => ({ ...s, terminalFocused })));
 const stopMouse = trackMouseWheel();
@@ -53,6 +53,7 @@ process.on("exit", () => {
 });
 process.on("SIGINT", () => app.unmount());
 process.on("SIGTERM", () => app.unmount());
+process.on("SIGHUP", () => app.unmount());
 
 await app.waitUntilExit();
 stopFocus();
