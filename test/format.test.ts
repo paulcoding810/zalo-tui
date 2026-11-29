@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { attachmentUrl, cleanText, findLinks, formatTime, hyperlink, linkSegments, messageLinks, messageText, textLinkRanges, wrapText, wrapWithOffsets } from "../src/format.ts";
+import { attachmentUrl, cleanText, fitWidth, findLinks, formatTime, hyperlink, linkSegments, messageLinks, messageText, textLinkRanges, wrapText, wrapWithOffsets } from "../src/format.ts";
 
 test("plain text is returned as is", () => {
   assert.equal(messageText({ msgType: "webchat", content: "xin chào" }), "xin chào");
@@ -99,4 +99,12 @@ test("calls show direction and duration instead of a link", () => {
 test("polls and contact cards get readable labels", () => {
   assert.equal(messageText({ msgType: "group.poll", content: { title: "Dinner Friday?" } }), "[poll] Dinner Friday?");
   assert.equal(messageText({ msgType: "chat.recommended", content: { action: "recommened.user", title: "Lan Anh" } }), "[contact] Lan Anh");
+});
+
+test("names are cut to a display width, counting wide characters and emoji as two", () => {
+  assert.equal(fitWidth("Nguyễn Văn An", 20), "Nguyễn Văn An");
+  assert.equal(fitWidth("田中さんのグループ", 9), "田中さん…");
+  assert.equal(fitWidth("🎉🎉 Họp lớp 12A", 8), "🎉🎉 Họ…");
+  assert.equal(fitWidth("👨‍👩‍👧 Family", 3), "👨‍👩‍👧…");
+  assert.equal(fitWidth("abc", 0), "");
 });

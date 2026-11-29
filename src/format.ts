@@ -1,3 +1,4 @@
+import stringWidth from "string-width";
 import { T } from "./i18n.ts";
 
 type Content = string | Record<string, unknown> | null | undefined;
@@ -173,4 +174,20 @@ export function linkSegments(line: WrappedLine, ranges: LinkRange[]): Segment[] 
 export function hyperlink(url: string, text: string): string {
   const safe = cleanText(url);
   return `\u001b]8;;${safe}\u0007${text}\u001b]8;;\u0007`;
+}
+
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+export function fitWidth(text: string, max: number): string {
+  if (stringWidth(text) <= max) return text;
+  if (max <= 0) return "";
+  let out = "";
+  let used = 0;
+  for (const { segment } of graphemes.segment(text)) {
+    const w = stringWidth(segment);
+    if (used + w > max - 1) break;
+    out += segment;
+    used += w;
+  }
+  return `${out}…`;
 }

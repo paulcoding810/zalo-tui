@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { fitWidth } from "../format.ts";
 import { T } from "../i18n.ts";
 import type { Thread } from "../store.ts";
 
@@ -53,11 +54,11 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
         const badge = count > 0 ? ` ${count > 99 ? "99+" : count}` : "";
         const label = `${t.kind === "group" ? "#" : " "}${t.name}`;
         const room = Math.max(1, inner - 1 - badge.length);
-        const name = Array.from(label).length > room ? Array.from(label).slice(0, room - 1).join("") + "…" : label;
+        const name = fitWidth(label, room);
         const isSelected = index === selected && !lookup;
         const isMuted = (muted[t.key] ?? 0) > now;
         return (
-          <Box key={t.key}>
+          <Box key={t.key} width={inner + 1} height={1} overflow="hidden">
             <Text color={isSelected ? "cyan" : undefined}>{isSelected ? "▶" : " "}</Text>
             <Text
               bold={count > 0 || t.key === activeKey}
