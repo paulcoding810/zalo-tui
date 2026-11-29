@@ -1,5 +1,6 @@
 import { render } from "ink";
 import pkg from "../package.json" with { type: "json" };
+import { removePastedImages } from "./clipboardImage.ts";
 import { GROUP_NOTIFY_MODES, NOTIFY_MODES, setNotificationClick } from "./notify.ts";
 import { listenForOpenRequests, openChatCommand } from "./openRequest.ts";
 import { Store } from "./store.ts";
@@ -41,6 +42,7 @@ if (!updatesOff) {
   }, 3000).unref();
 }
 process.on("exit", () => {
+  removePastedImages();
   stopFocus();
   stopMouse();
   stopOpenRequests();

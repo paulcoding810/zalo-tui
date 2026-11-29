@@ -26,6 +26,7 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ### Fixed
 
+- Quitting while a pasted image waited for confirmation left the image in the temp folder; it's now removed on exit.
 - A phone number that appeared in a message couldn't be looked up, because the filter matched that chat instead. For a phone number, `Enter` now always offers the lookup, and `↓` picks a matching chat.
 - Loading older group messages could skip a block of messages after a long session trimmed the chat; it now continues from the oldest message shown.
 - Recalled messages no longer keep their text in memory or in the message cache, and never notify. Recalled messages already in the cache are cleaned when it next loads.

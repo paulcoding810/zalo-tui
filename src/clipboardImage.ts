@@ -38,10 +38,21 @@ function run(reader: ImageReader): Promise<{ ok: boolean; stdout: Buffer }> {
   });
 }
 
+const pending = new Set<string>();
+
+export function removePastedImages(): void {
+  for (const dir of pending) rmSync(dir, { recursive: true, force: true });
+  pending.clear();
+}
+
 export async function readClipboardImage(): Promise<ClipboardImage> {
   const dir = mkdtempSync(join(tmpdir(), "zalo-tui-paste-"));
   const path = join(dir, "clipboard.png");
-  const cleanup = () => rmSync(dir, { recursive: true, force: true });
+  pending.add(dir);
+  const cleanup = () => {
+    rmSync(dir, { recursive: true, force: true });
+    pending.delete(dir);
+  };
   const reader = imageReader(process.platform, process.env, path);
   if (typeof reader === "string") {
     cleanup();
