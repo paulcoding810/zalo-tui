@@ -1,4 +1,5 @@
 import { attachmentUrl, cleanText, messageText } from "./format.ts";
+import { T, type Lang } from "./i18n.ts";
 import { fold, matchesFolded } from "./search.ts";
 import type { GroupNotify, NotifyMode } from "./notify.ts";
 
@@ -68,6 +69,7 @@ export type State = {
   terminalFocused: boolean;
   openRequest: { key: string; seq: number } | null;
   update: string | null;
+  lang: Lang;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
@@ -101,6 +103,7 @@ export function initialState(): State {
     terminalFocused: true,
     openRequest: null,
     update: null,
+    lang: "en",
   };
 }
 
@@ -273,7 +276,7 @@ export function reactionOwners(
     const sorted = Object.entries(icons).sort((a, b) => a[1] - b[1]);
     if (sorted.length === 0) continue;
     const mine = !!state.selfId && uid === state.selfId;
-    owners.push({ uid, name: mine ? "You" : personName(state, uid), icons: sorted.map(([icon]) => icon), ts: sorted[sorted.length - 1]![1], mine });
+    owners.push({ uid, name: mine ? T.you : personName(state, uid), icons: sorted.map(([icon]) => icon), ts: sorted[sorted.length - 1]![1], mine });
   }
   return owners.sort((a, b) => b.ts - a.ts || a.uid.localeCompare(b.uid));
 }

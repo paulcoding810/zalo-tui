@@ -1,4 +1,5 @@
 import { CloseReason, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
+import { T } from "../i18n.ts";
 import { basename } from "node:path";
 import type { AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
@@ -58,12 +59,12 @@ function chunk<T>(items: T[], size: number): T[][] {
 
 export function closeReason(code: number, reason: string, closedByUs: boolean): string {
   if (code === CloseReason.DuplicateConnection || code === CloseReason.KickConnection) {
-    return "Zalo Web opened elsewhere";
+    return T.zaloWebElsewhere;
   }
   if (code === CloseReason.ManualClosure && !closedByUs) {
-    return "Zalo closed the connection, probably because Zalo Web or PC was opened elsewhere";
+    return T.zaloClosedElsewhere;
   }
-  return reason ? `closed (${code}: ${reason})` : `closed (${code})`;
+  return T.closed(code, reason);
 }
 
 export class ZaloClient {
@@ -128,7 +129,7 @@ export class ZaloClient {
     if (!q) return undefined;
     const owner = String(q.ownerId ?? "");
     const state = this.store.getState();
-    const from = owner && owner === this.selfId ? "me" : q.fromD || (owner && personName(state, owner)) || "someone";
+    const from = owner && owner === this.selfId ? "me" : q.fromD || (owner && personName(state, owner)) || T.someone;
     const text = typeof q.msg === "string" && q.msg.trim() ? q.msg : q.attach ? "[attachment]" : "[message]";
     return { from, text };
   }
@@ -510,11 +511,11 @@ export class ZaloClient {
     const { kind, id } = parseKey(key);
     const type = kind === "group" ? ThreadType.Group : ThreadType.User;
     const quote = replyTo?.source && replyTo.source.cliMsgId ? (replyTo.source as SendMessageQuote) : undefined;
-    if (replyTo && !quote) throw new Error("this message can't be replied to yet");
+    if (replyTo && !quote) throw new Error(T.cantReplyYet);
     const mentions = kind === "group" ? mentionPositions(text, picks) : [];
     const result = await this.api.sendMessage({ msg: text, quote, mentions: mentions.length ? mentions : undefined }, id, type);
     const msgId = result.message?.msgId;
-    if (msgId === undefined) throw new Error("Zalo did not accept the message");
+    if (msgId === undefined) throw new Error(T.zaloRejectedMessage);
     const quoted = replyTo ? { from: replyTo.isSelf ? "me" : replyTo.senderName, text: replyTo.text } : undefined;
     this.store.update((s) =>
       addMessages(s, [{ id: String(msgId), threadKey: key, senderName: "me", isSelf: true, ts: Date.now(), text, quote: quoted }]),
@@ -525,18 +526,18 @@ export class ZaloClient {
     const { kind, id } = parseKey(key);
     const type = kind === "group" ? ThreadType.Group : ThreadType.User;
     if (request.kind === "file" && this.store.getState().connection.state !== "connected") {
-      throw new Error("files need the live connection; reconnect first");
+      throw new Error(T.filesNeedConnection);
     }
     let timer: NodeJS.Timeout | undefined;
     const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error("timed out after 90s")), ATTACHMENT_TIMEOUT_MS);
+      timer = setTimeout(() => reject(new Error(T.timedOut)), ATTACHMENT_TIMEOUT_MS);
     });
     const result = await Promise.race([
       this.api.sendMessage({ msg: request.caption, attachments: [request.path] }, id, type),
       timeout,
     ]).finally(() => clearTimeout(timer));
     const sent = result.attachment[0]?.msgId;
-    if (sent === undefined) throw new Error("Zalo did not accept the attachment");
+    if (sent === undefined) throw new Error(T.zaloRejectedAttachment);
     const name = basename(request.path);
     const now = Date.now();
     const local: ChatMessage[] = [];
@@ -544,18 +545,18 @@ export class ZaloClient {
       local.push({ id: String(result.message.msgId), threadKey: key, senderName: "me", isSelf: true, ts: now - 1, text: request.caption });
     }
     const caption = request.kind === "photo" && request.caption ? ` ${request.caption}` : "";
-    local.push({ id: String(sent), threadKey: key, senderName: "me", isSelf: true, ts: now, text: `[${request.kind}] ${name}${caption}` });
+    local.push({ id: String(sent), threadKey: key, senderName: "me", isSelf: true, ts: now, text: `[${T.label[request.kind]}] ${name}${caption}` });
     this.store.update((s) => addMessages(s, local));
   }
 
   private destination(message: ChatMessage) {
-    if (!message.cliMsgId) throw new Error("this message can't be changed yet");
+    if (!message.cliMsgId) throw new Error(T.cantChangeYet);
     const { kind, id } = parseKey(message.threadKey);
     return { threadId: id, type: kind === "group" ? ThreadType.Group : ThreadType.User, cliMsgId: message.cliMsgId };
   }
 
   async recall(message: ChatMessage): Promise<void> {
-    if (!message.isSelf) throw new Error("only your own messages can be recalled");
+    if (!message.isSelf) throw new Error(T.onlyOwnRecall);
     const { threadId, type, cliMsgId } = this.destination(message);
     await this.api.undo({ msgId: message.id, cliMsgId }, threadId, type);
     this.recalledIds.add(message.id);
@@ -565,14 +566,14 @@ export class ZaloClient {
   async deleteForMe(message: ChatMessage): Promise<void> {
     const { threadId, type, cliMsgId } = this.destination(message);
     const uidFrom = message.isSelf ? this.selfId : message.senderId;
-    if (!uidFrom) throw new Error("sender unknown for this message");
+    if (!uidFrom) throw new Error(T.senderUnknown);
     await this.api.deleteMessage({ data: { cliMsgId, msgId: message.id, uidFrom }, threadId, type }, true);
     this.deleted.add(message.id);
     this.store.update((s) => removeMessage(s, message.threadKey, message.id));
   }
 
   async react(message: ChatMessage, icon: string): Promise<void> {
-    if (!message.cliMsgId) throw new Error("this message can't be reacted to yet");
+    if (!message.cliMsgId) throw new Error(T.cantReactYet);
     const { kind, id } = parseKey(message.threadKey);
     await this.api.addReaction(icon as Reactions, {
       data: { msgId: message.id, cliMsgId: message.cliMsgId },

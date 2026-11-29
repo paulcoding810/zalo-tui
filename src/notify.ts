@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { T } from "./i18n.ts";
 import { accessSync, constants } from "node:fs";
 import { delimiter, join } from "node:path";
 import type { ChatMessage, State } from "./store.ts";
@@ -48,8 +49,8 @@ export function shouldNotify(
 
 export function notificationContent(m: ChatMessage, state: State): { title: string; body: string } {
   const thread = state.threads[m.threadKey];
-  const title = thread?.kind === "group" ? `${m.senderName} in ${thread.name}` : m.senderName;
-  if (state.notify === "sender") return { title, body: "New message" };
+  const title = thread?.kind === "group" ? T.notificationIn(m.senderName, thread.name) : m.senderName;
+  if (state.notify === "sender") return { title, body: T.newMessage };
   const chars = Array.from(m.text.replace(/\s+/g, " ").trim());
   return { title, body: chars.length > 120 ? chars.slice(0, 119).join("") + "…" : chars.join("") };
 }

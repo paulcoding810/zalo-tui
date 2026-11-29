@@ -1,4 +1,5 @@
 import { homedir } from "node:os";
+import { T } from "./i18n.ts";
 import { basename, extname } from "node:path";
 
 export const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
@@ -52,12 +53,12 @@ export function parseAttachment(
   const command = /^\/(photo|file)(?:\s+|$)/.exec(text);
   if (command) {
     const parsed = readPath(text.slice(command[0].length));
-    if (!parsed || !parsed.path) return { error: `usage: /${command[1]} <path> [caption]` };
+    if (!parsed || !parsed.path) return { error: T.attachmentUsage(command[1]!) };
     const path = expandHome(parsed.path, home);
-    if (!exists(path)) return { error: `file not found: ${parsed.path}` };
+    if (!exists(path)) return { error: T.fileNotFound(parsed.path) };
     const kind = command[1] === "photo" ? "photo" : "file";
     if (kind === "photo" && attachmentKind(path) !== "photo") {
-      return { error: `not a photo (${PHOTO_EXTENSIONS.join(", ")}): ${basename(path)}` };
+      return { error: T.notAPhoto(PHOTO_EXTENSIONS.join(", "), basename(path)) };
     }
     return { path, caption: parsed.rest.trim(), kind, confirm: false };
   }

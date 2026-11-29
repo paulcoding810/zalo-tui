@@ -11,6 +11,7 @@ import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
+import { setLanguage, T } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
@@ -22,7 +23,7 @@ import { ChatList } from "./ChatList.tsx";
 import { Composer } from "./Composer.tsx";
 import { LoginScreen } from "./LoginScreen.tsx";
 import { MessagePane, paneLayout } from "./MessagePane.tsx";
-import { HELP_LINES, HelpPane } from "./HelpPane.tsx";
+import { helpLineCount, HelpPane } from "./HelpPane.tsx";
 import { listWindow, placePopup, popupContentAt } from "./Popup.tsx";
 import { ChoicePopup, choicePopupHeight, visibleChoices } from "./ChoicePopup.tsx";
 import { QUICK_CELL_WIDTH, QUICK_REACTIONS, REACTION_LIST_TOP, ReactionPopup, reactionLayout } from "./ReactionPopup.tsx";
@@ -38,8 +39,8 @@ const PREVIEW_DELAY_MS = 300;
 const PREVIEW_FETCH_MS = 1200;
 
 function deleteOptions(isSelf: boolean): { key: string; label: string; mode: "recall" | "delete" }[] {
-  const forMe = { key: "d", label: "Delete for me", mode: "delete" as const };
-  return isSelf ? [{ key: "r", label: "Recall for everyone", mode: "recall" as const }, forMe] : [forMe];
+  const forMe = { key: "d", label: T.deleteForMe, mode: "delete" as const };
+  return isSelf ? [{ key: "r", label: T.recallForEveryone, mode: "recall" as const }, forMe] : [forMe];
 }
 const WHEEL_LINES = 3;
 
@@ -92,7 +93,7 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
         try {
           return await enter(await restore(saved));
         } catch {
-          setNotice("Saved session is no longer valid. Log in again.");
+          setNotice(T.sessionExpired);
         }
       }
       setPhase("login");
@@ -101,23 +102,23 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
       const api = await loginWithQR(async (event) => {
         switch (event.type) {
           case LoginQRCallbackEventType.QRCodeGenerated:
-            setStatus("Waiting for scan…");
+            setStatus(T.waitingScan);
             setQr(await renderQR(event.data.image, qrPath));
             break;
           case LoginQRCallbackEventType.QRCodeExpired:
-            setStatus("QR code expired, getting a new one…");
+            setStatus(T.qrExpired);
             setQr(null);
             event.actions.retry();
             break;
           case LoginQRCallbackEventType.QRCodeScanned:
-            setStatus(`Scanned by ${event.data.display_name}. Confirm the login on your phone.`);
+            setStatus(T.scannedBy(event.data.display_name));
             break;
           case LoginQRCallbackEventType.QRCodeDeclined:
-            setStatus("Login declined on the phone.");
+            setStatus(T.loginDeclined);
             break;
           case LoginQRCallbackEventType.GotLoginInfo:
             saveCredentials({ cookie: event.data.cookie, imei: event.data.imei, userAgent: event.data.userAgent });
-            setStatus("Logged in, loading chats…");
+            setStatus(T.loggedIn);
             break;
         }
       });
@@ -140,10 +141,10 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
     }
   });
 
-  if (phase === "restoring") return <Text dimColor>Restoring saved session…</Text>;
+  if (phase === "restoring") return <Text dimColor>{T.restoring}</Text>;
   if (phase === "login") return <LoginScreen qr={qr} status={status} notice={notice} />;
   if (phase === "error") return <ErrorScreen message={error} />;
-  if (phase === "loading" || !client) return <Text dimColor>Loading friends and groups…</Text>;
+  if (phase === "loading" || !client) return <Text dimColor>{T.loadingChats}</Text>;
   return (
     <StoreContext.Provider value={store}>
       <ChatScreen store={store} client={client} />
@@ -154,8 +155,8 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
 function ErrorScreen({ message }: { message: string }) {
   return (
     <Box flexDirection="column" paddingX={1}>
-      <Text color="red">Login failed: {message}</Text>
-      <Text dimColor>r to try again · Ctrl+C to quit</Text>
+      <Text color="red">{T.loginFailed(message)}</Text>
+      <Text dimColor>{T.retryHint}</Text>
     </Box>
   );
 }
@@ -406,7 +407,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const matches = useMemo(() => (search?.query.trim() ? searchMessages(messages, search.query) : []), [messages, search?.query]);
   const jumpTo = (id: string | null) => {
-    if (!id) return flash("no matches");
+    if (!id) return flash(T.noMatches);
     setFollowing(true);
     setSelectedMsgId(id);
   };
@@ -446,30 +447,30 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     client
       .groupMembers(key)
       .then((uids) => setMemberIds((m) => ({ ...m, [key]: uids })))
-      .catch(() => flash("couldn't load group members"));
+      .catch(() => flash(T.membersFailed));
   };
 
   const loadOlder = (key: string) => {
-    flash("loading older messages…");
+    flash(T.loadingOlder);
     void client.loadOlder(key).then((result) => {
-      if (result === "loaded") flash("loaded older messages");
-      else if (result === "end") flash("this is the start of the chat history");
-      else if (result === "limit") flash("Zalo only shares about 5 days with this session; older messages are on your phone");
+      if (result === "loaded") flash(T.loadedOlder);
+      else if (result === "end") flash(T.historyStart);
+      else if (result === "limit") flash(T.historyLimit);
       else if (result === "unavailable")
-        flash(state.threads[key]?.kind === "user" ? "older direct-chat history isn't available" : "couldn't load older messages");
+        flash(state.threads[key]?.kind === "user" ? T.olderDirectUnavailable : T.olderFailed);
     });
   };
 
   const lookUpPhone = (phone: string) => {
-    flash("looking up the number on Zalo…");
+    flash(T.lookingUp);
     client
       .findByPhone(phone)
       .then((key) => {
-        if (!key) return flash("no Zalo account uses that number");
+        if (!key) return flash(T.noAccountForNumber);
         setFilter("");
         open(key, true);
       })
-      .catch((e) => flash(`lookup failed: ${errorMessage(e)}`));
+      .catch((e) => flash(T.lookupFailed(errorMessage(e))));
   };
 
   const react = (icon: string) => {
@@ -478,8 +479,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (!target) return;
     client
       .react(target, icon)
-      .then(() => flash(icon ? `reacted ${reactionIcon(icon)}` : "reaction removed"))
-      .catch((e) => flash(`reaction failed: ${errorMessage(e)}`));
+      .then(() => flash(icon ? T.reacted(reactionIcon(icon)) : T.reactionRemoved))
+      .catch((e) => flash(T.reactionFailed(errorMessage(e))));
   };
 
   const sendAttachmentTo = async (key: string, request: AttachmentRequest): Promise<boolean> => {
@@ -489,7 +490,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setScroll(0);
       return true;
     } catch (e) {
-      setSendError(`${request.kind} not sent: ${errorMessage(e)}`);
+      setSendError(T.notSent(request.kind, errorMessage(e)));
       return false;
     }
   };
@@ -503,7 +504,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setScroll(0);
       return true;
     } catch (e) {
-      setSendError(`send failed: ${errorMessage(e)}`);
+      setSendError(T.sendFailed(errorMessage(e)));
       return false;
     }
   };
@@ -523,18 +524,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setDeleting(false);
     if (!target) return;
     (mode === "recall" ? client.recall(target) : client.deleteForMe(target))
-      .then(() => flash(mode === "recall" ? "recalled for everyone" : "deleted for you"))
-      .catch((e) => flash(`${mode === "recall" ? "recall" : "delete"} failed: ${errorMessage(e)}`));
+      .then(() => flash(mode === "recall" ? T.recalledForEveryone : T.deletedForYou))
+      .catch((e) => flash(T.removeFailed(mode === "recall", errorMessage(e))));
   };
 
   const openLink = (url: string) => {
     setLinkChoices(null);
-    flash(openUrl(url) ? "opened in browser" : "could not open link");
+    flash(openUrl(url) ? T.openedInBrowser : T.couldNotOpen);
   };
 
   useInput((input, key) => {
     if (showHelp) {
-      const maxOffset = Math.max(0, HELP_LINES - paneHeight);
+      const maxOffset = Math.max(0, helpLineCount() - paneHeight);
       const step = key.pageDown || (key.ctrl && input === "d") ? paneHeight : key.pageUp || (key.ctrl && input === "u") ? -paneHeight : 0;
       if (input === "j" || key.downArrow || input === "k" || key.upArrow || step) {
         const delta = step || (input === "j" || key.downArrow ? 1 : -1);
@@ -598,7 +599,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (focus === "input" && mentionOpen && (key.tab || key.escape)) return;
     if (key.tab) {
       if (focus !== "list") return setFocus("list");
-      if (!activeListed) return flash(filter.trim() ? "no chat open · Esc clears the filter" : "open a chat first");
+      if (!activeListed) return flash(filter.trim() ? T.noChatOpenFiltered : T.openChatFirst);
       return setFocus("messages");
     }
     if (focus === "input") {
@@ -623,7 +624,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (focus === "messages" && search) {
       if (key.escape) return setSearch(null);
       if (input === "n" || input === "N") {
-        if (matches.length === 0) return flash("no matches");
+        if (matches.length === 0) return flash(T.noMatches);
         return jumpTo(stepMatch(matches, messages, selectedMsg?.id ?? null, input === "n" ? -1 : 1));
       }
     }
@@ -651,20 +652,20 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         return setPicker({ query: "", cursor: 0 });
       }
       if (input === "r" && selectedMsg) {
-        if (selectedMsg.recalled) return flash("can't reply to a recalled message");
-        if (!selectedMsg.source?.cliMsgId) return flash("this message can't be replied to yet");
+        if (selectedMsg.recalled) return flash(T.cantReplyRecalled);
+        if (!selectedMsg.source?.cliMsgId) return flash(T.cantReplyYet);
         setReplyTo(selectedMsg);
         return setFocus("input");
       }
       if ((input === "y" || input === "Y") && selectedMsg) {
-        if (selectedMsg.recalled) return flash("nothing to copy from a recalled message");
+        if (selectedMsg.recalled) return flash(T.nothingToCopy);
         const value = input === "y" ? selectedMsg.text : messageLinks(selectedMsg)[0];
-        if (!value) return flash("no link in this message");
-        void copyToClipboard(value).then((how) => flash(how === "clipboard" ? `copied ${input === "y" ? "message" : "link"}` : "sent to the terminal's clipboard"));
+        if (!value) return flash(T.noLink);
+        void copyToClipboard(value).then((how) => flash(how === "clipboard" ? T.copied(input === "Y") : T.copiedToTerminal));
         return;
       }
       if (input === "w" && selectedMsg) {
-        if (owners.length === 0) return flash("no reactions on this message");
+        if (owners.length === 0) return flash(T.noReactions);
         setSelectedMsgId(selectedMsg.id);
         setOwnersCursor(0);
         void client.lookupPeople(owners.map((o) => o.uid));
@@ -677,7 +678,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       if (input === "o" && selectedMsg) {
         const links = messageLinks(selectedMsg);
-        if (links.length === 0) flash("nothing to open in this message");
+        if (links.length === 0) flash(T.nothingToOpen);
         else if (links.length === 1) openLink(links[0]!);
         else {
           setSelectedMsgId(selectedMsg.id);
@@ -713,7 +714,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       return setSelectedKey(threads[next]?.key ?? null);
     }
     if (input === "i" || input === "l") {
-      if (!activeListed) flash(filter.trim() ? "no chat open · Esc clears the filter" : "open a chat first");
+      if (!activeListed) flash(filter.trim() ? T.noChatOpenFiltered : T.openChatFirst);
       else setFocus(input === "i" ? "input" : "messages");
       return;
     }
@@ -730,13 +731,13 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       const notify = nextNotifyMode(state.notify);
       store.update((s) => ({ ...s, notify }));
       saveSettings({ notify });
-      return flash(`notifications: ${notify === "sender" ? "sender only" : notify}`);
+      return flash(T.notifications(notify));
     }
     if (input === "m") {
       const notifyGroups = state.notifyGroups === "all" ? "mentions" : "all";
       store.update((s) => ({ ...s, notifyGroups }));
       saveSettings({ notifyGroups });
-      return flash(notifyGroups === "all" ? "groups: notify every message" : "groups: notify only when mentioned");
+      return flash(notifyGroups === "all" ? T.groupsAll : T.groupsMentions);
     }
     if (input === "r" && state.connection.state === "closed") client.connect();
   });
@@ -755,11 +756,19 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSendError(action.message);
       return false;
     }
+    if (action.kind === "lang") {
+      saveSettings({ lang: action.lang });
+      setLanguage(action.lang);
+      store.update((s) => ({ ...s, lang: action.lang }));
+      setSendError(undefined);
+      flash(T.languageSet);
+      return true;
+    }
     if (action.kind === "cache") {
       saveSettings({ cache: action.enabled });
       client.setCacheEnabled(action.enabled);
       setSendError(undefined);
-      flash(action.enabled ? "message cache on" : "message cache off and deleted");
+      flash(action.enabled ? T.cacheOn : T.cacheOff);
       return true;
     }
     if (action.kind === "paste") {
@@ -822,31 +831,31 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         {deleting && selectedMsg && deleteFrame ? (
           <ChoicePopup
             frame={deleteFrame}
-            title="Remove message"
+            title={T.removeTitle}
             cursor={Math.min(deleteCursor, deleteOptions(selectedMsg.isSelf).length - 1)}
             choices={deleteOptions(selectedMsg.isSelf).map((o) => ({ hint: o.key, label: o.label, color: "red" }))}
-            footer="↑↓ Enter · Esc cancel"
+            footer={T.removeFooter}
           />
         ) : null}
         {linkChoices && linkFrame ? (
           <ChoicePopup
             frame={linkFrame}
-            title="Open link"
+            title={T.openLinkTitle}
             cursor={linkCursor}
             choices={linkChoices.map((url, i) => ({ hint: String(i + 1), label: url.replace(/^https?:\/\/(www\.)?/, "") }))}
-            footer="↑↓ Enter · 1-9 · Esc"
+            footer={T.openLinkFooter}
           />
         ) : null}
         {ownersOpen && ownersFrame ? (
           <ChoicePopup
             frame={ownersFrame}
-            title={`Reactions · ${owners.length}`}
+            title={T.reactionsTitle(owners.length)}
             cursor={Math.min(ownersCursor ?? 0, owners.length - 1)}
             choices={owners.map((o) => ({
               label: `${o.name ?? `… ${o.uid.slice(-4)}`}  ${o.icons.map(reactionIcon).join(" ")}`,
               color: o.mine ? "cyan" : undefined,
             }))}
-            footer="↑↓ scroll · Esc or q close"
+            footer={T.reactionsFooter}
           />
         ) : null}
         {picker && reactionFrame ? (
@@ -861,24 +870,24 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             {"  "}
             {search.query.trim()
               ? matches.length === 0
-                ? "no matches"
-                : `${selectedMsg && matches.includes(selectedMsg.id) ? `${matches.indexOf(selectedMsg.id) + 1} of ` : ""}${matches.length} ${matches.length === 1 ? "match" : "matches"}`
-              : "search this chat"}
-            {search.editing ? " · Enter find · Esc cancel" : " · n older · N newer · Esc done"}
+                ? T.searchNoMatches
+                : T.searchCount(selectedMsg && matches.includes(selectedMsg.id) ? matches.indexOf(selectedMsg.id) + 1 : null, matches.length)
+              : T.searchThisChat}
+            {search.editing ? T.searchEditingHint : T.searchHint}
           </Text>
         </Text>
       ) : null}
       {replyBar ? (
         <Text wrap="truncate-end">
-          <Text color="cyan">↳ replying to {replyTo!.isSelf ? "yourself" : replyTo!.senderName}: </Text>
+          <Text color="cyan">{T.replyingTo(replyTo!.isSelf ? T.yourself : replyTo!.senderName)}</Text>
           <Text dimColor>{replyTo!.text.replace(/\s+/g, " ")}</Text>
         </Text>
       ) : null}
       {pending ? (
         <Text wrap="truncate-end">
-          <Text color="cyan">Send {pending.request.kind} </Text>
-          {basename(pending.request.path)} ({formatSize(pending.size)}) to {state.threads[pending.key]?.name ?? "this chat"}?{" "}
-          <Text dimColor>Enter send{pending.text.trim() ? " · t send as text" : ""} · Esc cancel</Text>
+          <Text color="cyan">{T.pendingSend(pending.request.kind)}</Text>
+          {basename(pending.request.path)} ({formatSize(pending.size)}){T.pendingTo(state.threads[pending.key]?.name ?? T.thisChat)}{" "}
+          <Text dimColor>{T.pendingHint(!!pending.text.trim())}</Text>
         </Text>
       ) : null}
       <Box display={pending ? "none" : "flex"}>

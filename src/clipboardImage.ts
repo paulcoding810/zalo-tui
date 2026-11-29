@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { T } from "./i18n.ts";
 import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,11 +24,11 @@ const MAC_SCRIPT = [
 export type ImageReader = { command: string; args: string[]; stdoutIsImage: boolean };
 
 export function imageReader(platform: NodeJS.Platform, env: Record<string, string | undefined>, path: string): ImageReader | string {
-  if (env.SSH_TTY || env.SSH_CONNECTION) return "pasting images isn't available over SSH";
+  if (env.SSH_TTY || env.SSH_CONNECTION) return T.pasteOverSsh;
   if (platform === "darwin") return { command: "osascript", args: [...MAC_SCRIPT.flatMap((line) => ["-e", line]), path], stdoutIsImage: false };
   if (platform === "linux" && env.WAYLAND_DISPLAY) return { command: "wl-paste", args: ["--no-newline", "--type", "image/png"], stdoutIsImage: true };
   if (platform === "linux" && env.DISPLAY) return { command: "xclip", args: ["-selection", "clipboard", "-t", "image/png", "-o"], stdoutIsImage: true };
-  return "pasting images needs macOS, or wl-paste or xclip on Linux";
+  return T.pasteUnsupported;
 }
 
 function run(reader: ImageReader): Promise<{ ok: boolean; stdout: Buffer }> {
@@ -69,7 +70,7 @@ export async function readClipboardImage(): Promise<ClipboardImage> {
   })();
   if (!ok || !isPng || (!reader.stdoutIsImage && stdout.toString().trim() !== "ok")) {
     cleanup();
-    return { error: ok || reader.stdoutIsImage ? "no image on the clipboard" : `couldn't read the clipboard (${reader.command})` };
+    return { error: ok || reader.stdoutIsImage ? T.noClipboardImage : T.clipboardFailed(reader.command) };
   }
   return { path, cleanup };
 }

@@ -41,6 +41,8 @@ Thao tác cơ bản:
 
 <img width="1280" height="620" alt="zalo-tui đang mở một nhóm: cảm xúc, trả lời trích dẫn và dòng tin nhắn mới" src="https://github.com/user-attachments/assets/5bfa00b0-1f41-49b9-91f1-82765dd44314" />
 
+Giao diện có tiếng Việt và tiếng Anh: ứng dụng theo ngôn ngữ của hệ thống (`LANG`), và `/lang vi` hoặc `/lang en` để đổi (được ghi nhớ).
+
 Ứng dụng hoạt động tốt nhất trong terminal hỗ trợ chuột và báo trạng thái focus: Ghostty, iTerm2, WezTerm hoặc Kitty.
 
 ### Cài từ mã nguồn
@@ -78,6 +80,7 @@ Gõ trong ô soạn tin:
 | `/file <đường dẫn> [chú thích]` | gửi tệp khác |
 | `/paste [chú thích]` | gửi ảnh trong clipboard, giống `Ctrl+V` (macOS, hoặc Linux có `wl-paste` hay `xclip`; không dùng được qua SSH) |
 | `/cache on` · `/cache off` | bật hoặc tắt bộ nhớ đệm tin nhắn (tắt sẽ xóa nó) |
+| `/lang vi` · `/lang en` | ngôn ngữ giao diện |
 | `//nội dung` | gửi tin bắt đầu bằng `/` |
 | `/help` | xem trợ giúp |
 
@@ -101,7 +104,7 @@ Mọi thứ được lưu trong `~/.config/zalo-tui/`, chỉ bạn đọc đư�
 | `messages.json` | tin nhắn gần đây, cảm xúc và tên (200 tin gần nhất trong 100 cuộc trò chuyện hoạt động nhiều nhất), để mở cuộc trò chuyện là thấy ngay lịch sử. Tắt bằng `/cache off` (sẽ xóa tệp) hoặc `ZALO_TUI_NO_CACHE=1`. |
 | `read.json` | bạn đã đọc đến đâu trong từng cuộc trò chuyện |
 | `activity.json` | tên và thời điểm hoạt động gần nhất của từng cuộc trò chuyện, để sắp xếp danh sách |
-| `settings.json` | tùy chọn thông báo và bộ nhớ đệm |
+| `settings.json` | tùy chọn thông báo, bộ nhớ đệm và ngôn ngữ |
 | `api-version.json` | phiên bản API của Zalo Web, kiểm tra lại mỗi ngày một lần |
 | `update-check.json` | phiên bản mới nhất trên npm, kiểm tra lại mỗi ngày một lần |
 | `debug.log` | chỉ khi đặt `ZALO_TUI_DEBUG=1`: số liệu và quyết định thông báo, không có tên hay nội dung tin nhắn |

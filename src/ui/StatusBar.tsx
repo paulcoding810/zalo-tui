@@ -1,4 +1,6 @@
 import { Text } from "ink";
+import { T } from "../i18n.ts";
+import { packageRoot, upgradeCommand } from "../update.ts";
 import type { GroupNotify, NotifyMode } from "../notify.ts";
 import type { Connection } from "../store.ts";
 
@@ -14,22 +16,24 @@ type Props = {
   update?: string | null;
 };
 
-const NOTIFY_LABEL: Record<NotifyMode, string> = { full: "notify on", sender: "notify sender only", off: "notify off" };
 
 export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update }: Props) {
-  const label = connection.state === "closed" ? `disconnected: ${connection.reason ?? ""} · r reconnect` : connection.state;
+  const label =
+    connection.state === "closed"
+      ? `${T.connection.closed}: ${connection.reason ?? ""} · ${T.reconnectHint}`
+      : T.connection[connection.state];
   const hints =
     focus === "list"
-      ? "j/k move · Enter open · / filter · ? help"
+      ? T.hintsList
       : focus === "input"
-        ? "Enter send · Alt+Enter new line · Esc back"
-        : "r reply · e react · y copy · w who · d delete · o open · / search · ? help";
+        ? T.hintsInput
+        : T.hintsMessages;
   return (
     <Text wrap="truncate-end">
       <Text color={COLORS[connection.state]}>● {label}</Text>
       {toast ? <Text color="yellow"> · {toast}</Text> : null}
-      {update && !toast ? <Text color="yellow"> · {update}</Text> : null}
-      <Text dimColor> · {selfName} · {NOTIFY_LABEL[notify]}{notify !== "off" && notifyGroups === "mentions" ? " (groups: @me)" : ""} · {hints}</Text>
+      {update && !toast ? <Text color="yellow"> · {T.updateAvailable(update, upgradeCommand(packageRoot()))}</Text> : null}
+      <Text dimColor> · {selfName} · {T.notifyLabel[notify]}{notify !== "off" && notifyGroups === "mentions" ? T.groupsMentionsOnly : ""} · {hints}</Text>
     </Text>
   );
 }

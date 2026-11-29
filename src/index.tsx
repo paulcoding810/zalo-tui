@@ -1,6 +1,7 @@
 import { render } from "ink";
 import pkg from "../package.json" with { type: "json" };
 import { removePastedImages } from "./clipboardImage.ts";
+import { detectLanguage, isLang, language, setLanguage, T } from "./i18n.ts";
 import { GROUP_NOTIFY_MODES, NOTIFY_MODES, setNotificationClick } from "./notify.ts";
 import { listenForOpenRequests, openChatCommand } from "./openRequest.ts";
 import { Store } from "./store.ts";
@@ -11,16 +12,19 @@ import type { ZaloClient } from "./zalo/client.ts";
 import { cachedUpdate, checkForUpdate, packageRoot, updateChecksDisabled, upgradeCommand } from "./update.ts";
 import { ensureStateDir, loadSettings, stateDir } from "./zalo/session.ts";
 
+const settings = loadSettings();
+setLanguage(isLang(settings.lang) ? settings.lang : detectLanguage(process.env));
 const updatesOff = updateChecksDisabled(process.env, packageRoot());
 
 if (process.argv.includes("--version") || process.argv.includes("-v")) {
   const newer = updatesOff ? null : cachedUpdate(stateDir, pkg.version);
-  console.log(newer ? `${pkg.version} (${newer} available: ${upgradeCommand(packageRoot())})` : pkg.version);
+  console.log(newer ? `${pkg.version} (${T.updateAvailable(newer, upgradeCommand(packageRoot()))})` : pkg.version);
   process.exit(0);
 }
 
 const store = new Store();
-const { notify, notifyGroups } = loadSettings();
+const { notify, notifyGroups } = settings;
+store.update((s) => ({ ...s, lang: language() }));
 if (notify && NOTIFY_MODES.includes(notify)) store.update((s) => ({ ...s, notify }));
 if (notifyGroups && GROUP_NOTIFY_MODES.includes(notifyGroups)) store.update((s) => ({ ...s, notifyGroups }));
 const session: { client?: ZaloClient } = {};
@@ -37,7 +41,7 @@ const stopOpenRequests = listenForOpenRequests(stateDir, (key) =>
 if (!updatesOff) {
   setTimeout(() => {
     void checkForUpdate(stateDir, pkg.version).then((update) => {
-      if (update) store.update((s) => ({ ...s, update: `${update} available: ${upgradeCommand(packageRoot())}` }));
+      if (update) store.update((s) => ({ ...s, update }));
     });
   }, 3000).unref();
 }

@@ -1,3 +1,5 @@
+import { T } from "./i18n.ts";
+
 type Content = string | Record<string, unknown> | null | undefined;
 
 const LABELS: Record<string, string> = {
@@ -16,6 +18,10 @@ const LABELS: Record<string, string> = {
   "group.poll": "poll",
 };
 
+function label(key: string): string {
+  return T.label[key] ?? key;
+}
+
 function str(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -28,13 +34,13 @@ export function callText(content: Content): string | null {
   if (!content || typeof content !== "object") return null;
   const action = str(content.action);
   if (!action.startsWith("recommened.") || !/call/i.test(action)) return null;
-  if (/miss/i.test(action)) return "[missed call]";
+  if (/miss/i.test(action)) return T.missedCall;
   let params: Record<string, unknown> = {};
   try {
     const parsed = typeof content.params === "string" ? JSON.parse(content.params) : content.params;
     if (parsed && typeof parsed === "object") params = parsed as Record<string, unknown>;
   } catch {}
-  const direction = params.isCaller === 1 ? "outgoing call" : params.isCaller === 0 ? "incoming call" : "call";
+  const direction = params.isCaller === 1 ? T.outgoingCall : params.isCaller === 0 ? T.incomingCall : T.call;
   const seconds = typeof params.duration === "number" && params.duration > 0 ? Math.round(params.duration) : 0;
   if (!seconds) return `[${direction}]`;
   const h = Math.floor(seconds / 3600);
@@ -50,14 +56,15 @@ function rawMessageText(data: { msgType?: string; content: Content }): string {
   if (call) return call;
   if (content && typeof content === "object" && str(content.action) === "recommened.user") {
     const name = str(content.title);
-    return name ? `[contact] ${name}` : "[contact]";
+    return name ? `[${label("contact")}] ${name}` : `[${label("contact")}]`;
   }
-  const label = LABELS[msgType] ?? (msgType.replace(/^chat\./, "") || "message");
-  if (!content || typeof content !== "object") return `[${label}]`;
+  const kind = LABELS[msgType] ?? (msgType.replace(/^chat\./, "") || "message");
+  const name = label(kind);
+  if (!content || typeof content !== "object") return `[${name}]`;
   const title = str(content.title);
   const href = str(content.href);
-  if (label === "link") return ["[link]", title === href ? "" : title, href].filter(Boolean).join(" ");
-  return title ? `[${label}] ${title}` : `[${label}]`;
+  if (kind === "link") return [`[${name}]`, title === href ? "" : title, href].filter(Boolean).join(" ");
+  return title ? `[${name}] ${title}` : `[${name}]`;
 }
 
 function webUrl(value: unknown): string | undefined {

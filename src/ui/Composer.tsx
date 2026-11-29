@@ -1,4 +1,5 @@
 import { Box, Text, useInput, usePaste } from "ink";
+import { T } from "../i18n.ts";
 import { useEffect, useRef, useState } from "react";
 import { EVERYONE, filterMembers, mentionQuery, type Member } from "../mentions.ts";
 import { composerLines, composerWindow, cursorLine, verticalMove, wordStart } from "./composerLayout.ts";
@@ -56,7 +57,7 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
   const query = members && active ? mentionQuery(chars, cursor) : null;
   const suggestions = query && dismissed !== query.start ? filterMembers([...members!, EVERYONE], query.query) : [];
   const chosen = Math.min(suggestion, Math.max(0, suggestions.length - 1));
-  const status = sending ? " sending…" : error ? ` ${error}` : "";
+  const status = sending ? ` ${T.sending}` : error ? ` ${error}` : "";
   const budget = Math.max(1, maxHeight - (status ? 1 : 0));
   const suggestionRows = Math.min(suggestions.length, Math.max(0, budget - 1));
   const suggestionTop = Math.min(Math.max(0, chosen - suggestionRows + 1), Math.max(0, suggestions.length - suggestionRows));
@@ -154,14 +155,14 @@ export function Composer({ draftKey, active, enabled, error, width, maxRows, max
           <Text key={m.uid} wrap="truncate-end">
             <Text color="cyan">{i === chosen ? "▶ " : "  "}</Text>
             <Text inverse={i === chosen}>@{m.name}</Text>
-            {j === 0 ? <Text dimColor>{"  ↑↓ Enter/Tab pick · Esc"}</Text> : null}
+            {j === 0 ? <Text dimColor>{`  ${T.mentionHint}`}</Text> : null}
           </Text>
         );
       })}
       {placeholder ? (
         <Text wrap="truncate-end">
           <Text color="gray">{"> "}</Text>
-          <Text dimColor>{enabled ? "i or Enter to type a message" : "Open a chat to type"}</Text>
+          <Text dimColor>{enabled ? T.composerIdle : T.composerDisabled}</Text>
         </Text>
       ) : (
         lines.slice(view.top, view.top + view.rows).map((line, i) => {

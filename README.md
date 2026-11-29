@@ -41,6 +41,8 @@ The basics:
 
 <img width="1280" height="620" alt="zalo-tui with a group chat open: reactions, a quote reply and the new-messages line" src="https://github.com/user-attachments/assets/5bfa00b0-1f41-49b9-91f1-82765dd44314" />
 
+The app speaks English or Vietnamese: it follows your system language (`LANG`), and `/lang vi` or `/lang en` switches and remembers it.
+
 A terminal with mouse and focus reporting works best: Ghostty, iTerm2, WezTerm or Kitty.
 
 ### From source
@@ -78,6 +80,7 @@ Type these in the message box:
 | `/file <path> [caption]` | send any other file |
 | `/paste [caption]` | send the image on the clipboard, like `Ctrl+V` (macOS, or Linux with `wl-paste` or `xclip`; not over SSH) |
 | `/cache on` · `/cache off` | keep or stop keeping the local message cache (off deletes it) |
+| `/lang en` · `/lang vi` | interface language |
 | `//text` | send text that starts with `/` |
 | `/help` | show help |
 
@@ -101,7 +104,7 @@ Everything is stored in `~/.config/zalo-tui/`, readable only by you. Set `ZALO_T
 | `messages.json` | recent messages, reactions and names (the last 200 messages in each of your 100 most active chats), so chats open with their history. Turn it off with `/cache off`, which deletes it, or `ZALO_TUI_NO_CACHE=1`. |
 | `read.json` | how far you've read in each chat |
 | `activity.json` | each chat's name and last activity, for the list order |
-| `settings.json` | notification and cache preferences |
+| `settings.json` | notification, cache and language preferences |
 | `api-version.json` | the Zalo Web API version, rechecked once a day |
 | `update-check.json` | the newest version on npm, rechecked once a day |
 | `debug.log` | only with `ZALO_TUI_DEBUG=1`: counts and notification decisions, no names or text |

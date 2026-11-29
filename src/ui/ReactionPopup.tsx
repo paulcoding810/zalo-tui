@@ -1,5 +1,6 @@
 import { Box, Text } from "ink";
-import { reactionIcon, type ReactionOption } from "../reactions.ts";
+import { T } from "../i18n.ts";
+import { reactionIcon, type ReactionOption, reactionName } from "../reactions.ts";
 import { listWindow, Popup, type PopupFrame } from "./Popup.tsx";
 
 export const QUICK_REACTIONS = ["/-heart", "/-strong", ":>", ":o", ":-((", ":-h"];
@@ -28,25 +29,25 @@ export function ReactionPopup({
   const start = listWindow(cursor, results.length, listRows);
   const visible = results.slice(start, start + listRows);
   return (
-    <Popup frame={frame} title="React">
+    <Popup frame={frame} title={T.reactTitle}>
       <Text wrap="truncate-end">{QUICK_REACTIONS.map((code, i) => `${i + 1} ${reactionIcon(code)}`.padEnd(QUICK_CELL_WIDTH - 1)).join(" ")}</Text>
       {showQuery ? (
         <Text wrap="truncate-end">
           <Text color="yellow">/ {query}▏</Text>
-          {query ? "" : <Text dimColor> type to search</Text>}
+          {query ? "" : <Text dimColor>{T.reactSearch}</Text>}
         </Text>
       ) : null}
-      {listRows > 0 && visible.length === 0 ? <Text dimColor>no match</Text> : null}
+      {listRows > 0 && visible.length === 0 ? <Text dimColor>{T.reactNoMatch}</Text> : null}
       {visible.map((r, i) => (
         <Text key={r.code} wrap="truncate-end" inverse={start + i === cursor}>
-          {`${start + i === cursor ? "▶" : " "} ${r.emoji} ${r.name}`}
+          {`${start + i === cursor ? "▶" : " "} ${r.emoji} ${reactionName(r)}`}
         </Text>
       ))}
       {showFooter ? (
         <>
           <Box flexGrow={1} />
           <Text dimColor wrap="truncate-end">
-            1-6 quick · ↑↓ Enter · 0 remove · Esc
+            {T.reactFooter}
           </Text>
         </>
       ) : null}

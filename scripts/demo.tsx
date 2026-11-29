@@ -12,6 +12,9 @@ import {
 import { ChatScreen } from "../src/ui/App.tsx";
 import { StoreContext } from "../src/ui/useStore.ts";
 import { trackMouseWheel } from "../src/terminalMouse.ts";
+import { detectLanguage, setLanguage } from "../src/i18n.ts";
+
+setLanguage(detectLanguage(process.env));
 
 const now = Date.now();
 const min = 60_000;
@@ -32,7 +35,7 @@ const msg = (id: string, threadKey: string, senderId: string, senderName: string
 });
 
 store.update((s) => {
-  let n = upsertThreads({ ...s, selfId: "me", selfName: "Bạn", connection: { state: "connected" } }, [
+  let n = upsertThreads({ ...s, lang: detectLanguage(process.env), selfId: "me", selfName: "Bạn", connection: { state: "connected" } }, [
     { id: "1", kind: "group", name: "Dự án Mùa Thu" },
     { id: "2", kind: "group", name: "Gia đình" },
     { id: "11", kind: "user", name: "Minh Anh" },

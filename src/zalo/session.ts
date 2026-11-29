@@ -1,6 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Lang } from "../i18n.ts";
 import type { GroupNotify, NotifyMode } from "../notify.ts";
 import type { Activity, ReadState } from "../store.ts";
 import { imageSizeFromFile } from "image-size/fromFile";
@@ -12,7 +13,7 @@ const credentialsPath = join(stateDir, "credentials.json");
 export const qrPath = join(stateDir, "qr.png");
 const settingsPath = join(stateDir, "settings.json");
 
-export type Settings = { notify?: NotifyMode; notifyGroups?: GroupNotify; cache?: boolean };
+export type Settings = { notify?: NotifyMode; notifyGroups?: GroupNotify; cache?: boolean; lang?: Lang };
 
 export function loadSettings(): Settings {
   try {

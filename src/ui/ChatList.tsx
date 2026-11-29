@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { T } from "../i18n.ts";
 import type { Thread } from "../store.ts";
 
 type Props = {
@@ -42,10 +43,10 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
       ) : null}
       {lookup ? (
         <Text color="cyan" wrap="truncate-end">
-          {visible.length ? "Enter: find on Zalo · ↓ pick a chat" : "Enter: find this number on Zalo"}
+          {visible.length ? T.lookupHintWithChats : T.lookupHint}
         </Text>
       ) : null}
-      {visible.length === 0 && !lookup ? <Text dimColor wrap="truncate-end">No chats</Text> : null}
+      {visible.length === 0 && !lookup ? <Text dimColor wrap="truncate-end">{T.noChats}</Text> : null}
       {visible.map((t, i) => {
         const index = start + i;
         const count = unread[t.key] ?? 0;

@@ -1,4 +1,5 @@
 import { parseAttachment, type AttachmentRequest } from "./attachment.ts";
+import { isLang, T, type Lang } from "./i18n.ts";
 
 export type InputAction =
   | { kind: "text"; text: string }
@@ -6,9 +7,10 @@ export type InputAction =
   | { kind: "help" }
   | { kind: "cache"; enabled: boolean }
   | { kind: "paste"; caption: string }
+  | { kind: "lang"; lang: Lang }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help", "cache", "paste"];
+export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -21,7 +23,11 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   if (command[1]!.toLowerCase() === "cache") {
     const arg = text.slice(command[0].length).trim().toLowerCase();
     if (arg === "on" || arg === "off") return { kind: "cache", enabled: arg === "on" };
-    return { kind: "error", message: "use /cache on or /cache off" };
+    return { kind: "error", message: T.cacheUsage };
   }
-  return { kind: "error", message: `unknown command /${command[1]} · /help lists commands · start with // to send text beginning with /` };
+  if (command[1]!.toLowerCase() === "lang") {
+    const arg = text.slice(command[0].length).trim().toLowerCase();
+    return isLang(arg) ? { kind: "lang", lang: arg } : { kind: "error", message: T.langUsage };
+  }
+  return { kind: "error", message: T.unknownCommand(command[1]!) };
 }

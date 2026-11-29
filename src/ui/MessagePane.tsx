@@ -1,4 +1,5 @@
 import { Box, Text } from "ink";
+import { T } from "../i18n.ts";
 import { reactionIcon } from "../reactions.ts";
 import { formatTime, hyperlink, linkSegments, textLinkRanges, wrapWithOffsets, type LinkRange, type Segment } from "../format.ts";
 import { reactionKey, reactionSummary, type ChatMessage, type ReactionCount, type ReactionEntry, type Thread } from "../store.ts";
@@ -37,16 +38,16 @@ export function buildLines(
   for (const m of messages) {
     if (!dividerDone && !m.isSelf && !m.recalled && m.ts > dividerTs!) {
       dividerDone = true;
-      const label = " new messages ";
+      const label = ` ${T.newMessages} `;
       const side = Math.max(2, Math.floor((width - label.length) / 2));
       lines.push({ key: "divider", msgId: "", time: "", sender: "", isSelf: false, indent: 0, segments: [{ text: `${"─".repeat(side)}${label}${"─".repeat(side)}` }], dim: false, divider: true });
     }
     const time = formatTime(m.ts);
-    const sender = m.isSelf ? "me" : m.senderName;
+    const sender = m.isSelf ? T.me : m.senderName;
     const prefixLength = Array.from(`${time} ${sender}: `).length;
     const summary = m.recalled ? [] : reactionSummary(reactions[reactionKey(m.threadKey, m.id)], selfId);
     const labelled = !!m.url && !m.text.includes(m.url);
-    const text = m.recalled ? "[recalled]" : labelled ? `${m.text} ↗` : m.text;
+    const text = m.recalled ? T.recalled : labelled ? `${m.text} ↗` : m.text;
     const ranges: LinkRange[] = m.recalled
       ? []
       : labelled
@@ -55,7 +56,7 @@ export function buildLines(
     const quoted = !!m.quote && !m.recalled;
     if (quoted) {
       const room = Math.max(10, width - prefixLength);
-      const full = Array.from(`↳ ${m.quote!.from}: ${m.quote!.text.replace(/\s+/g, " ")}`);
+      const full = Array.from(`↳ ${m.quote!.from === "me" ? T.me : m.quote!.from}: ${m.quote!.text.replace(/\s+/g, " ")}`);
       lines.push({
         key: `${m.id}-q`,
         msgId: m.id,
@@ -129,7 +130,7 @@ export function paneLayout(options: {
 
 export function MessagePane({ thread, layout, selectedId, focused, height }: Props) {
   const { lines, visible, offset } = layout;
-  const title = thread ? `${thread.kind === "group" ? "#" : ""}${thread.name}` : "No chat open";
+  const title = thread ? `${thread.kind === "group" ? "#" : ""}${thread.name}` : T.noChatOpen;
 
   return (
     <Box flexDirection="column" flexGrow={1} height={height + 2} borderStyle="round" borderColor={focused ? "cyan" : "gray"}>
@@ -137,11 +138,11 @@ export function MessagePane({ thread, layout, selectedId, focused, height }: Pro
         <Text bold> {title} {offset > 0 ? `(↑${offset})` : ""}</Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} justifyContent="flex-end">
-        {!thread ? <Text dimColor>Pick a chat on the left and press Enter.</Text> : null}
+        {!thread ? <Text dimColor>{T.pickChat}</Text> : null}
         {thread && lines.length === 0 ? (
           <>
-            <Text dimColor>{thread.kind === "user" ? "No recent messages." : "No messages loaded yet."}</Text>
-            {thread.kind === "user" ? <Text dimColor>Zalo only sends the last few days of direct-chat history.</Text> : null}
+            <Text dimColor>{thread.kind === "user" ? T.noRecentMessages : T.noMessagesYet}</Text>
+            {thread.kind === "user" ? <Text dimColor>{T.directHistoryNote}</Text> : null}
           </>
         ) : null}
         {visible.map((l) => (
