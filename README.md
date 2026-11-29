@@ -28,6 +28,8 @@ npm install -g zalo-tui
 zalo-tui
 ```
 
+Or with Homebrew: `brew install paulcoding810/tap/zalo-tui`.
+
 A QR code appears. Open Zalo on your phone, scan it with Zalo's QR scanner, and confirm the login on the phone. The session is remembered, so next time the app opens straight to your chats.
 
 The basics:
@@ -129,7 +131,7 @@ The images above are recorded from `pnpm demo` with [vhs](https://github.com/cha
 
 ### Releasing
 
-Add a section for the new version to `CHANGELOG.md`, set the same `version` in `package.json`, and push to `main`. The Release workflow checks that the two match, runs the checks, publishes to npm with provenance, and creates a GitHub release from that changelog section. It does nothing if that version is already on npm.
+Add a section for the new version to `CHANGELOG.md`, set the same `version` in `package.json`, and push to `main`. The Release workflow checks that the two match, runs the checks, publishes to npm with provenance, and creates a GitHub release from that changelog section. It does nothing if that version is already on npm. It then updates the formula in [paulcoding810/homebrew-tap](https://github.com/paulcoding810/homebrew-tap), using the `HOMEBREW_TAP_TOKEN` secret (a token that can push to that repo); without the secret it skips that step.
 
 ## License
 

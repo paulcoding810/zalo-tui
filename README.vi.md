@@ -28,6 +28,8 @@ npm install -g zalo-tui
 zalo-tui
 ```
 
+Hoặc dùng Homebrew: `brew install paulcoding810/tap/zalo-tui`.
+
 Một mã QR sẽ hiện ra. Mở Zalo trên điện thoại, quét mã bằng trình quét QR của Zalo, rồi xác nhận đăng nhập trên điện thoại. Phiên đăng nhập được ghi nhớ, nên lần sau ứng dụng mở thẳng vào danh sách trò chuyện.
 
 Thao tác cơ bản:
