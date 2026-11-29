@@ -6,34 +6,29 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-29
+
 ### Added
 
-- Paste an image from the clipboard with `Ctrl+V` in the message box (or `/paste [caption]`); it asks before sending, like a dragged-in file. Works on macOS, and on Linux with `wl-paste` or `xclip`.
-- New versions are announced in the status bar and `--version`, checked against npm at most once a day. Nothing is installed automatically; `ZALO_TUI_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1` turns the check off, and source checkouts never check.
-- Start a chat with someone who isn't in your list: type their phone number in the chat filter and press Enter to look them up on Zalo.
-- Going past the top of a group (`k` or `g` on the oldest message) loads older messages, as far back as Zalo shares with a web session (about 5 days). Direct chats say that older history isn't available.
-- `y` copies the selected message's text (`Y` its link) without the wrapping and borders a mouse selection picks up. It uses the system clipboard, or the terminal's (OSC 52) over SSH.
-- Local message cache (`messages.json`): chats show their recent messages at startup, and direct chats keep history across restarts. On by default; `/cache off` turns it off and deletes it, `ZALO_TUI_NO_CACHE=1` disables it for one run.
+- Message cache: chats open with their recent history, and direct chats keep it across restarts. `/cache off` turns it off and deletes it.
+- Load older group messages by going past the top of a chat (Zalo shares about 5 days).
+- `y` copies a message's text, `Y` its link.
+- `Ctrl+V` (or `/paste`) sends the image on the clipboard.
+- Start a chat with someone new by typing their phone number in the chat filter.
+- The status bar mentions when a newer version is on npm (checked once a day; `NO_UPDATE_NOTIFIER=1` turns it off).
 
 ### Changed
 
-- The README has a demo recording, a shorter getting-started guide and a Vietnamese translation. `pnpm demo` runs the interface with made-up chats.
-- The 💩 reaction is listed as "poop".
-- Help, the README and popups now cover keys that worked but weren't listed (sender-only notifications, `Alt+Backspace`, `Shift+Enter`, help paging, `q` to close, `@All`, pasting multi-line text), and help explains the symbols used on screen. Muted chats are dimmed in the chat list.
-- Startup takes about half a second instead of two and a half: the Zalo Web API version that zca-js looks up at every login is remembered for a day.
-- Browsing the chat list no longer fetches every group you pass; a group is fetched when you open it or rest on it for a second.
-- Updated zca-js to 2.4.0, which detects Zalo Web's current API version at login instead of using a fixed, older one.
+- Startup takes about half a second instead of two and a half.
+- Updated zca-js to 2.4.0.
+- Muted chats are dimmed, help covers every key, and the README has a demo and a Vietnamese translation.
 
 ### Fixed
 
-- Quitting while a pasted image waited for confirmation left the image in the temp folder; it's now removed on exit.
-- A phone number that appeared in a message couldn't be looked up, because the filter matched that chat instead. For a phone number, `Enter` now always offers the lookup, and `↓` picks a matching chat.
-- Loading older group messages could skip a block of messages after a long session trimmed the chat; it now continues from the oldest message shown.
-- Recalled messages no longer keep their text in memory or in the message cache, and never notify. Recalled messages already in the cache are cleaned when it next loads.
-- `r` reconnects from the messages pane too, as the status bar says. Polls show as `[poll]` and contact cards as `[contact]` instead of their raw type, and an empty direct chat explains that only recent history is available.
-- After a chat filter that matched nothing, `i` or `Tab` still opened the chat previewed before it, so a message meant for someone new could go to that chat. The message pane now clears while the filter hides the open chat, and `i`, `l` and `Tab` say so instead.
-- Calls showed as `[link] sendBubbleMessage`; they now show as `[incoming call] 3:05`, `[outgoing call]` or `[missed call]`.
-- Group chats were missing their latest messages and reactions after a restart. Zalo's startup history starts days back; the app now pages forward through it (messages and reactions) until it reaches the present. Opening a group also loads its newest messages from Zalo's cloud message service, since the old group history endpoint is gone.
+- Group chats were missing their latest messages and reactions after a restart.
+- Calls show as `[incoming call] 3:05`, `[outgoing call]` or `[missed call]` instead of `[link] sendBubbleMessage`.
+- After a chat filter that matched nothing, typing could still go to the chat previewed before it.
+- `r` reconnects from the messages pane too; polls and contact cards get readable labels.
 
 ## [0.2.0] - 2026-11-28
 
