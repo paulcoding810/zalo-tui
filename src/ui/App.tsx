@@ -777,7 +777,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setSendError(image.error);
         return false;
       }
-      const request: AttachmentRequest = { path: image.path, caption: action.caption, kind: "photo", confirm: true };
+      const request: AttachmentRequest = { paths: [image.path], caption: action.caption, kind: "photo", confirm: true };
       return confirmAttachment(key, action.caption, picks, request).finally(image.cleanup);
     }
     const parsed = action.request;
@@ -789,7 +789,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setSendError(undefined);
     return new Promise<boolean>((resolve) => {
       resolvePending.current = resolve;
-      setPending({ key, text, picks, request, size: statSync(request.path).size });
+      setPending({ key, text, picks, request, size: request.paths.reduce((sum, p) => sum + statSync(p).size, 0) });
     });
   };
 
@@ -885,8 +885,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       ) : null}
       {pending ? (
         <Text wrap="truncate-end">
-          <Text color="cyan">{T.pendingSend(pending.request.kind)}</Text>
-          {basename(pending.request.path)} ({formatSize(pending.size)}){T.pendingTo(state.threads[pending.key]?.name ?? T.thisChat)}{" "}
+          {pending.request.paths.length === 1 ? (
+            <>
+              <Text color="cyan">{T.pendingSend(pending.request.kind)}</Text>
+              {basename(pending.request.paths[0]!)}
+            </>
+          ) : (
+            <Text color="cyan">{T.pendingSendMany(pending.request.kind, pending.request.paths.length)}</Text>
+          )}{" "}
+          ({formatSize(pending.size)}){T.pendingTo(state.threads[pending.key]?.name ?? T.thisChat)}{" "}
           <Text dimColor>{T.pendingHint(!!pending.text.trim())}</Text>
         </Text>
       ) : null}

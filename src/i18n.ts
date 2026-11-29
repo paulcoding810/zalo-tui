@@ -58,6 +58,7 @@ const en = {
   pendingSend: (kind: Kind): string => (kind === "photo" ? "Send photo " : "Send file "),
   pendingTo: (name: string) => ` to ${name}?`,
   thisChat: "this chat",
+  pendingSendMany: (kind: Kind, count: number): string => `Send ${count} ${kind === "photo" ? "photos" : "files"}`,
   pendingHint: (canText: boolean) => `Enter send${canText ? " · t send as text" : ""} · Esc cancel`,
 
   reactTitle: "React",
@@ -299,6 +300,7 @@ const vi: Strings = {
   pendingSend: (kind) => (kind === "photo" ? "Gửi ảnh " : "Gửi tệp "),
   pendingTo: (name) => ` cho ${name}?`,
   thisChat: "cuộc trò chuyện này",
+  pendingSendMany: (kind, count) => `Gửi ${count} ${kind === "photo" ? "ảnh" : "tệp"}`,
   pendingHint: (canText) => `Enter gửi${canText ? " · t gửi dạng chữ" : ""} · Esc hủy`,
 
   reactTitle: "Cảm xúc",

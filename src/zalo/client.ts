@@ -1,7 +1,7 @@
 import { CloseReason, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
 import { basename } from "node:path";
-import type { AttachmentRequest } from "../attachment.ts";
+import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
 import { parseReactionContent } from "../reactions.ts";
 import { metaAction, type MetaAction } from "./meta.ts";
@@ -533,19 +533,22 @@ export class ZaloClient {
       timer = setTimeout(() => reject(new Error(T.timedOut)), ATTACHMENT_TIMEOUT_MS);
     });
     const result = await Promise.race([
-      this.api.sendMessage({ msg: request.caption, attachments: [request.path] }, id, type),
+      this.api.sendMessage({ msg: request.caption, attachments: request.paths }, id, type),
       timeout,
     ]).finally(() => clearTimeout(timer));
-    const sent = result.attachment[0]?.msgId;
-    if (sent === undefined) throw new Error(T.zaloRejectedAttachment);
-    const name = basename(request.path);
+    const sent = result.attachment.map((a) => a?.msgId).filter((msgId) => msgId !== undefined);
+    if (sent.length === 0) throw new Error(T.zaloRejectedAttachment);
     const now = Date.now();
     const local: ChatMessage[] = [];
-    if (result.message?.msgId !== undefined && request.kind === "file") {
-      local.push({ id: String(result.message.msgId), threadKey: key, senderName: "me", isSelf: true, ts: now - 1, text: request.caption });
+    const captionSeparate = result.message?.msgId !== undefined && !!request.caption;
+    if (captionSeparate) {
+      local.push({ id: String(result.message!.msgId), threadKey: key, senderName: "me", isSelf: true, ts: now - 1, text: request.caption });
     }
-    const caption = request.kind === "photo" && request.caption ? ` ${request.caption}` : "";
-    local.push({ id: String(sent), threadKey: key, senderName: "me", isSelf: true, ts: now, text: `[${T.label[request.kind]}] ${name}${caption}` });
+    sent.forEach((msgId, i) => {
+      const path = request.paths[i] ?? request.paths[0]!;
+      const caption = !captionSeparate && i === 0 && request.caption ? ` ${request.caption}` : "";
+      local.push({ id: String(msgId), threadKey: key, senderName: "me", isSelf: true, ts: now + i, text: `[${T.label[attachmentKind(path)]}] ${basename(path)}${caption}` });
+    });
     this.store.update((s) => addMessages(s, local));
   }
 

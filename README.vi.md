@@ -84,7 +84,7 @@ Gõ trong ô soạn tin; gõ `/` sẽ hiện danh sách lệnh, `Tab` để ch�
 | `//nội dung` | gửi tin bắt đầu bằng `/` |
 | `/help` | xem trợ giúp |
 
-Đường dẫn có thể bắt đầu bằng `~/`, đặt trong ngoặc kép, hoặc dùng `\ ` cho dấu cách. Kéo tệp vào terminal sẽ dán đường dẫn của nó, và ứng dụng hỏi lại trước khi gửi.
+Đường dẫn có thể bắt đầu bằng `~/`, đặt trong ngoặc kép, hoặc dùng `\ ` cho dấu cách. Kéo tệp vào terminal sẽ dán đường dẫn; ứng dụng hỏi lại trước khi gửi, và chữ gõ sau đường dẫn sẽ thành chú thích.
 
 ## Thông báo
 

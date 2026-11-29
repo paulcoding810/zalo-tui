@@ -5,7 +5,7 @@ import { basename, extname } from "node:path";
 export const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
 
 export type AttachmentRequest = {
-  path: string;
+  paths: string[];
   caption: string;
   kind: "photo" | "file";
   confirm: boolean;
@@ -13,14 +13,14 @@ export type AttachmentRequest = {
 
 export type ParseResult = AttachmentRequest | { error: string } | null;
 
-function readPath(input: string): { path: string; rest: string } | null {
+function readPath(input: string): { path: string; rest: string; quoted: boolean } | null {
   const text = input.trimStart();
   if (!text) return null;
   const quote = text[0];
   if (quote === "'" || quote === '"') {
     const end = text.indexOf(quote, 1);
     if (end === -1) return null;
-    return { path: text.slice(1, end), rest: text.slice(end + 1) };
+    return { path: text.slice(1, end), rest: text.slice(end + 1), quoted: true };
   }
   let path = "";
   let i = 0;
@@ -33,7 +33,40 @@ function readPath(input: string): { path: string; rest: string } | null {
     if (/\s/.test(c)) break;
     path += c;
   }
-  return { path, rest: text.slice(i) };
+  return { path, rest: text.slice(i), quoted: false };
+}
+
+function readExisting(input: string, exists: (path: string) => boolean, home: string): { path: string; rest: string } | null {
+  const first = readPath(input);
+  if (!first || !first.path) return null;
+  let path = expandHome(first.path, home);
+  if (exists(path)) return { path, rest: first.rest };
+  if (first.quoted) return null;
+  let rest = first.rest;
+  for (let extra = 0; extra < 8; extra++) {
+    const next = /^(\s+)(\S+)/.exec(rest);
+    if (!next) break;
+    path = `${path}${next[1]}${next[2]}`;
+    rest = rest.slice(next[0].length);
+    if (exists(path)) return { path, rest };
+  }
+  return null;
+}
+
+function readPaths(input: string, exists: (path: string) => boolean, home: string): { paths: string[]; caption: string } | null {
+  const paths: string[] = [];
+  let rest = input;
+  while (paths.length < 20) {
+    const next = readExisting(rest, exists, home);
+    if (!next) break;
+    paths.push(next.path);
+    rest = next.rest;
+  }
+  return paths.length ? { paths, caption: rest.trim() } : null;
+}
+
+function kindOf(paths: string[]): "photo" | "file" {
+  return paths.every((p) => attachmentKind(p) === "photo") ? "photo" : "file";
 }
 
 function expandHome(path: string, home: string): string {
@@ -52,23 +85,21 @@ export function parseAttachment(
 ): ParseResult {
   const command = /^\/(photo|file)(?:\s+|$)/.exec(text);
   if (command) {
-    const parsed = readPath(text.slice(command[0].length));
-    if (!parsed || !parsed.path) return { error: T.attachmentUsage(command[1]!) };
-    const path = expandHome(parsed.path, home);
-    if (!exists(path)) return { error: T.fileNotFound(parsed.path) };
+    const args = text.slice(command[0].length);
+    const first = readPath(args);
+    if (!first || !first.path) return { error: T.attachmentUsage(command[1]!) };
+    const parsed = readPaths(args, exists, home);
+    if (!parsed) return { error: T.fileNotFound(first.path) };
     const kind = command[1] === "photo" ? "photo" : "file";
-    if (kind === "photo" && attachmentKind(path) !== "photo") {
-      return { error: T.notAPhoto(PHOTO_EXTENSIONS.join(", "), basename(path)) };
-    }
-    return { path, caption: parsed.rest.trim(), kind, confirm: false };
+    const notPhoto = parsed.paths.find((p) => attachmentKind(p) !== "photo");
+    if (kind === "photo" && notPhoto) return { error: T.notAPhoto(PHOTO_EXTENSIONS.join(", "), basename(notPhoto)) };
+    return { paths: parsed.paths, caption: parsed.caption, kind, confirm: false };
   }
   const trimmed = text.trim();
   if (!trimmed.startsWith("/") && !trimmed.startsWith("~") && !trimmed.startsWith("'/") && !trimmed.startsWith('"/')) {
     return null;
   }
-  const parsed = readPath(trimmed);
-  if (!parsed || !parsed.path || parsed.rest.trim()) return null;
-  const path = expandHome(parsed.path, home);
-  if (!exists(path)) return null;
-  return { path, caption: "", kind: attachmentKind(path), confirm: true };
+  const parsed = readPaths(trimmed, exists, home);
+  if (!parsed) return null;
+  return { paths: parsed.paths, caption: parsed.caption, kind: kindOf(parsed.paths), confirm: true };
 }

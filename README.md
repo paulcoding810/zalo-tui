@@ -84,7 +84,7 @@ Type these in the message box; typing `/` lists them, and `Tab` completes the hi
 | `//text` | send text that starts with `/` |
 | `/help` | show help |
 
-Paths can start with `~/`, be quoted, or use `\ ` for spaces. Dragging a file into the terminal pastes its path, and the app asks before sending it.
+Paths can start with `~/`, be quoted, or use `\ ` for spaces. Dragging files into the terminal pastes their paths; the app asks before sending them, and anything you type after them becomes the caption.
 
 ## Notifications
 
