@@ -1,4 +1,5 @@
 import { Text } from "ink";
+import stringWidth from "string-width";
 import { T } from "../i18n.ts";
 import { packageRoot, upgradeCommand } from "../update.ts";
 import type { GroupNotify, NotifyMode } from "../notify.ts";
@@ -14,26 +15,36 @@ type Props = {
   notifyGroups: GroupNotify;
   toast?: string;
   update?: string | null;
+  columns: number;
 };
 
+export function statusTail(options: { lead: string; selfName: string; notice: string; hints: string; columns: number }): string {
+  const { lead, selfName, columns } = options;
+  let notice: string | null = options.notice;
+  let name: string | null = selfName || null;
+  const hints = options.hints.split(" · ");
+  const tail = () => [name, notice, hints.join(" · ")].filter(Boolean).map((p) => ` · ${p}`).join("");
+  const fits = () => stringWidth(lead + tail()) <= columns;
+  if (!fits()) name = null;
+  while (!fits() && hints.length > 1) hints.splice(hints.length - 2, 1);
+  if (!fits()) notice = null;
+  return tail();
+}
 
-export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update }: Props) {
+export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update, columns }: Props) {
   const label =
     connection.state === "closed"
       ? `${T.connection.closed}: ${connection.reason ?? ""} · ${T.reconnectHint}`
       : T.connection[connection.state];
-  const hints =
-    focus === "list"
-      ? T.hintsList
-      : focus === "input"
-        ? T.hintsInput
-        : T.hintsMessages;
+  const hints = focus === "list" ? T.hintsList : focus === "input" ? T.hintsInput : T.hintsMessages;
+  const extra = toast ? ` · ${toast}` : update ? ` · ${T.updateAvailable(update, upgradeCommand(packageRoot()))}` : "";
+  const notice = `${T.notifyLabel[notify]}${notify !== "off" && notifyGroups === "mentions" ? T.groupsMentionsOnly : ""}`;
+  const tail = statusTail({ lead: `● ${label}${extra}`, selfName, notice, hints, columns });
   return (
     <Text wrap="truncate-end">
       <Text color={COLORS[connection.state]}>● {label}</Text>
-      {toast ? <Text color="yellow"> · {toast}</Text> : null}
-      {update && !toast ? <Text color="yellow"> · {T.updateAvailable(update, upgradeCommand(packageRoot()))}</Text> : null}
-      <Text dimColor> · {selfName} · {T.notifyLabel[notify]}{notify !== "off" && notifyGroups === "mentions" ? T.groupsMentionsOnly : ""} · {hints}</Text>
+      {extra ? <Text color="yellow">{extra}</Text> : null}
+      <Text dimColor>{tail}</Text>
     </Text>
   );
 }

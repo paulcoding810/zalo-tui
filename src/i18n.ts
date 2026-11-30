@@ -25,6 +25,8 @@ const en = {
   scanPrompt: "Open Zalo on your phone → QR scanner, and scan this code.",
   qrFallback: (path: string) => `Could not draw the QR here. Open the image: ${path}`,
   requestingQr: "Requesting QR code…",
+  qrTooSmall: (columns: number, rows: number, path: string) =>
+    `The terminal is too small for the QR code (it needs ${columns}×${rows}). Make the window bigger, or open the image: ${path}`,
   waitingScan: "Waiting for scan…",
   qrExpired: "QR code expired, getting a new one…",
   scannedBy: (name: string) => `Scanned by ${name}. Confirm the login on your phone.`,
@@ -297,6 +299,8 @@ const vi: Strings = {
   scanPrompt: "Mở Zalo trên điện thoại → Quét mã QR, rồi quét mã này.",
   qrFallback: (path) => `Không vẽ được mã QR ở đây. Mở ảnh: ${path}`,
   requestingQr: "Đang lấy mã QR…",
+  qrTooSmall: (columns, rows, path) =>
+    `Cửa sổ terminal quá nhỏ để hiện mã QR (cần ${columns}×${rows}). Hãy phóng to cửa sổ, hoặc mở ảnh: ${path}`,
   waitingScan: "Đang chờ quét mã…",
   qrExpired: "Mã QR đã hết hạn, đang lấy mã mới…",
   scannedBy: (name) => `${name} đã quét mã. Xác nhận đăng nhập trên điện thoại.`,

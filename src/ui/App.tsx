@@ -1013,7 +1013,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           onSubmit={submit}
         />
       </Box>
-      <StatusBar connection={state.connection} selfName={state.selfName} focus={focus} notify={state.notify} notifyGroups={state.notifyGroups} update={state.update} toast={toast} />
+      <StatusBar connection={state.connection} selfName={state.selfName} focus={focus} notify={state.notify} notifyGroups={state.notifyGroups} update={state.update} toast={toast} columns={columns} />
     </Box>
   );
 }
