@@ -136,7 +136,7 @@ pnpm typecheck
 pnpm build       # bundle to dist/
 ```
 
-The images above are recorded from `pnpm demo` with [vhs](https://github.com/charmbracelet/vhs): `vhs docs/demo.tape` writes `docs/demo.gif` and `docs/screenshot.png` (not committed). To update them, upload the new files to a GitHub issue or comment and replace the image links.
+The images above are recorded from `pnpm demo` with [vhs](https://github.com/charmbracelet/vhs): `vhs docs/demo.tape` writes `docs/demo.gif` and `docs/screenshot.png` (not committed). The tape sets `ZALO_TUI_KEYCAST=1`, which makes the demo show the keys being pressed in the top-right corner. To update them, upload the new files to a GitHub issue or comment and replace the image links.
 
 ### Releasing
 

@@ -1,4 +1,5 @@
-import { render } from "ink";
+import { Box, render } from "ink";
+import { Keycast } from "./keycast.tsx";
 import { PNG } from "pngjs";
 import {
   addMessages,
@@ -121,7 +122,10 @@ store.update((s) => openThread(s, team, false));
 trackMouseWheel();
 const app = render(
   <StoreContext.Provider value={store}>
-    <ChatScreen store={store} client={client as never} />
+    <Box>
+      <ChatScreen store={store} client={client as never} />
+      {process.env.ZALO_TUI_KEYCAST ? <Keycast /> : null}
+    </Box>
   </StoreContext.Provider>,
   { alternateScreen: true, exitOnCtrlC: false },
 );
