@@ -4,8 +4,10 @@ import {
   applyReaction,
   applyReadState,
   clearChat,
+  markSeen,
   openThread,
   rememberPeople,
+  setTyping,
   Store,
   upsertThreads,
   type ChatMessage,
@@ -64,6 +66,10 @@ store.update((s) => {
     n = applyReaction(n, team, ["t3"], uid, icon, now - ago * min);
   }
   n = applyReaction(n, team, ["t5"], "c", "/-strong", now - 10 * min);
+  n = markSeen(n, team, ["t3"], ["a", "b", "c"]);
+  n = markSeen(n, "user:12", ["u2"], ["12"]);
+  n = setTyping(n, team, "c", now + 600 * min);
+  n = setTyping(n, "user:11", "11", now + 600 * min);
   return n;
 });
 

@@ -199,3 +199,23 @@ test("a request that never answers fails with a timeout instead of hanging", asy
   await assert.rejects(pending, /30s/);
   assert.equal(await withTimeout(Promise.resolve(7), 30_000), 7);
 });
+
+import { EventEmitter } from "node:events";
+
+test("typing and seen events from the listener reach the store, and a message ends typing", () => {
+  const listener = new EventEmitter();
+  const store = new Store();
+  const client = new ZaloClient({ listener } as never, store) as unknown as { selfId: string; attachListener: () => void; stop: () => void };
+  client.selfId = "100";
+  client.attachListener();
+  const key = threadKey("user", "7");
+  store.update((s) => addMessages({ ...s, selfId: "100", notify: "off" }, [{ id: "50", cliMsgId: "c50", threadKey: key, senderName: "me", isSelf: true, ts: 5, text: "hi" }]));
+  listener.emit("typing", { type: ThreadType.User, threadId: "7", isSelf: false, data: { uid: "7", ts: "1", isPC: 0 } });
+  listener.emit("typing", { type: ThreadType.User, threadId: "7", isSelf: false, data: { uid: "100", ts: "1", isPC: 0 } });
+  assert.deepEqual(Object.keys(store.getState().typing[key] ?? {}), ["7"]);
+  listener.emit("seen_messages", [{ type: ThreadType.User, threadId: "7", isSelf: false, data: { idTo: "7", msgId: "50", realMsgId: "0" } }]);
+  assert.equal(store.getState().seen[key]?.msgId, "50");
+  listener.emit("message", raw({ msgId: "51" }));
+  assert.equal(store.getState().typing[key], undefined);
+  client.stop();
+});

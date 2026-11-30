@@ -71,9 +71,15 @@ export type State = {
   update: string | null;
   lang: Lang;
   exitMessage: string | null;
+  typing: Record<string, Record<string, number>>;
+  seen: Record<string, SeenMark>;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
+
+export type SeenMark = { msgId: string; by: string[] };
+
+export const TYPING_MS = 7000;
 
 export function threadKey(kind: ThreadKind, id: string): string {
   return `${kind}:${id}`;
@@ -106,6 +112,8 @@ export function initialState(): State {
     update: null,
     lang: "en",
     exitMessage: null,
+    typing: {},
+    seen: {},
   };
 }
 
@@ -298,7 +306,64 @@ export function clearChat(state: State, key: string): State {
   delete unread[key];
   const thread = state.threads[key];
   const threads = thread ? { ...state.threads, [key]: { ...thread, lastTs: 0 } } : state.threads;
-  return { ...state, messages, reactions, unread, threads, divider: state.divider?.key === key ? null : state.divider };
+  const seen = { ...state.seen };
+  delete seen[key];
+  return { ...state, messages, reactions, unread, threads, seen, divider: state.divider?.key === key ? null : state.divider };
+}
+
+export function setTyping(state: State, key: string, uid: string, until: number): State {
+  return { ...state, typing: { ...state.typing, [key]: { ...state.typing[key], [uid]: until } } };
+}
+
+export function stopTyping(state: State, key: string, uid: string): State {
+  if (!state.typing[key]?.[uid]) return state;
+  const forChat = { ...state.typing[key] };
+  delete forChat[uid];
+  const typing = { ...state.typing };
+  if (Object.keys(forChat).length) typing[key] = forChat;
+  else delete typing[key];
+  return { ...state, typing };
+}
+
+export function expireTyping(state: State, now: number): State {
+  let changed = false;
+  const typing: State["typing"] = {};
+  for (const [key, people] of Object.entries(state.typing)) {
+    const live = Object.fromEntries(Object.entries(people).filter(([, until]) => until > now));
+    if (Object.keys(live).length !== Object.keys(people).length) changed = true;
+    if (Object.keys(live).length) typing[key] = live;
+  }
+  return changed ? { ...state, typing } : state;
+}
+
+export function typingNames(state: Pick<State, "typing" | "people" | "threads">, key: string, now: number): string[] {
+  return Object.entries(state.typing[key] ?? {})
+    .filter(([, until]) => until > now)
+    .map(([uid]) => personName(state, uid) ?? T.someone);
+}
+
+export function markSeen(state: State, key: string, ids: string[], by: string[]): State {
+  const list = state.messages[key] ?? [];
+  const match = new Set(ids.filter(Boolean));
+  const target = [...list].reverse().find((m) => m.isSelf && (match.has(m.id) || (!!m.cliMsgId && match.has(m.cliMsgId))));
+  if (!target) return state;
+  const viewers = by.filter((uid) => uid && uid !== state.selfId);
+  if (viewers.length === 0) return state;
+  const previous = state.seen[key];
+  const merged = previous?.msgId === target.id ? [...new Set([...previous.by, ...viewers])] : viewers;
+  if (previous && previous.msgId !== target.id && list.findIndex((m) => m.id === previous.msgId) > list.indexOf(target)) return state;
+  return { ...state, seen: { ...state.seen, [key]: { msgId: target.id, by: merged } } };
+}
+
+export function seenLabel(state: Pick<State, "seen" | "messages" | "people" | "threads">, key: string): { msgId: string; text: string } | null {
+  const mark = state.seen[key];
+  if (!mark) return null;
+  const list = state.messages[key] ?? [];
+  const lastSelf = [...list].reverse().find((m) => m.isSelf && !m.recalled);
+  if (!lastSelf || lastSelf.id !== mark.msgId) return null;
+  if (state.threads[key]?.kind !== "group") return { msgId: mark.msgId, text: T.seen };
+  const names = mark.by.map((uid) => personName(state, uid) ?? T.someone);
+  return { msgId: mark.msgId, text: T.seenBy(names) };
 }
 
 export function removeMessage(state: State, key: string, msgId: string): State {

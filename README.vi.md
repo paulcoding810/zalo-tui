@@ -12,7 +12,7 @@
 ## Tính năng
 
 - Danh sách bạn bè và nhóm, trò chuyện gần đây ở trên cùng, số tin chưa đọc được giữ lại sau khi mở lại ứng dụng.
-- Đọc và gửi tin nhắn, tin nhắn nhiều dòng, trả lời trích dẫn và @nhắc tên.
+- Đọc và gửi tin nhắn, tin nhắn nhiều dòng, trả lời trích dẫn và @nhắc tên; thấy ai đang soạn tin và ai đã xem tin cuối của bạn. Ứng dụng không báo cho người khác biết bạn đã đọc hay đang soạn tin.
 - Ảnh và tệp: kéo tệp vào terminal, dán ảnh bằng `Ctrl+V`, hoặc dùng `/photo` và `/file`.
 - Thả cảm xúc, thu hồi và xóa ở phía bạn; sao chép tin nhắn bằng `y`.
 - Tìm kiếm tin nhắn, và tìm người mới bằng số điện thoại.

@@ -16,6 +16,7 @@ type Line = {
   dim: boolean;
   divider?: boolean;
   quoted?: boolean;
+  seen?: boolean;
 };
 
 type Props = {
@@ -24,6 +25,7 @@ type Props = {
   selectedId: string | null;
   focused: boolean;
   height: number;
+  typing?: string;
 };
 
 export function buildLines(
@@ -32,6 +34,7 @@ export function buildLines(
   reactions: Record<string, Record<string, ReactionEntry>> = {},
   selfId = "",
   dividerTs: number | null = null,
+  seen: { msgId: string; text: string } | null = null,
 ): Line[] {
   const lines: Line[] = [];
   let dividerDone = dividerTs === null;
@@ -94,6 +97,9 @@ export function buildLines(
         dim: false,
       });
     }
+    if (seen && seen.msgId === m.id) {
+      lines.push({ key: `${m.id}-s`, msgId: m.id, time: "", sender: "", isSelf: true, indent: prefixLength, segments: [{ text: seen.text }], dim: true, seen: true });
+    }
   }
   return lines;
 }
@@ -105,14 +111,15 @@ export function paneLayout(options: {
   reactions: Record<string, Record<string, ReactionEntry>>;
   selfId: string;
   dividerTs?: number | null;
+  seen?: { msgId: string; text: string } | null;
   scroll: number;
   selectedId: string | null;
   followSelection: boolean;
   width: number;
   height: number;
 }): PaneLayout {
-  const { messages, reactions, selfId, dividerTs = null, scroll, selectedId, followSelection, width, height } = options;
-  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs);
+  const { messages, reactions, selfId, dividerTs = null, seen = null, scroll, selectedId, followSelection, width, height } = options;
+  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs, seen);
   const max = Math.max(0, lines.length - height);
   let offset = Math.min(scroll, max);
   const first = selectedId && followSelection ? lines.findIndex((l) => l.msgId === selectedId) : -1;
@@ -128,14 +135,18 @@ export function paneLayout(options: {
   return { lines, visible, offset, max, rows };
 }
 
-export function MessagePane({ thread, layout, selectedId, focused, height }: Props) {
+export function MessagePane({ thread, layout, selectedId, focused, height, typing }: Props) {
   const { lines, visible, offset } = layout;
   const title = thread ? `${thread.kind === "group" ? "#" : ""}${thread.name}` : T.noChatOpen;
 
   return (
     <Box flexDirection="column" flexGrow={1} height={height + 2} borderStyle="round" borderColor={focused ? "cyan" : "gray"}>
       <Box position="absolute" marginTop={-1} marginLeft={1}>
-        <Text bold> {title} {offset > 0 ? `(↑${offset})` : ""}</Text>
+        <Text bold>
+          {" "}
+          {title} {offset > 0 ? `(↑${offset})` : ""}
+          {typing ? <Text color="yellow" bold={false}>{`· ${typing} `}</Text> : null}
+        </Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} justifyContent="flex-end">
         {!thread ? <Text dimColor>{T.pickChat}</Text> : null}
@@ -146,7 +157,7 @@ export function MessagePane({ thread, layout, selectedId, focused, height }: Pro
           </>
         ) : null}
         {visible.map((l) => (
-          <Text key={l.key} wrap="truncate-end" dimColor={l.dim} color={l.divider ? "red" : undefined} inverse={!!l.msgId && l.msgId === selectedId}>
+          <Text key={l.key} wrap="truncate-end" dimColor={l.dim} color={l.divider ? "red" : undefined} inverse={!!l.msgId && l.msgId === selectedId && !l.seen}>
             {l.time ? <Text dimColor>{l.time} </Text> : null}
             {l.sender ? <Text color={l.isSelf ? "green" : "cyan"}>{l.sender}: </Text> : null}
             {" ".repeat(l.indent)}

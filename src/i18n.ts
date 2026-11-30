@@ -25,6 +25,10 @@ const en = {
   scanPrompt: "Open Zalo on your phone → QR scanner, and scan this code.",
   qrFallback: (path: string) => `Could not draw the QR here. Open the image: ${path}`,
   requestingQr: "Requesting QR code…",
+  typing: (names: string[]) => (names.length === 0 ? "" : names.length === 1 ? `${names[0]} is typing…` : names.length === 2 ? `${names[0]} and ${names[1]} are typing…` : `${names[0]} and ${names.length - 1} others are typing…`),
+  typingDirect: "typing…",
+  seen: "✓ seen",
+  seenBy: (names: string[]) => `✓ seen by ${names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} +${names.length - 3}`}`,
   qrTooSmall: (columns: number, rows: number, path: string) =>
     `The terminal is too small for the QR code (it needs ${columns}×${rows}). Make the window bigger, or open the image: ${path}`,
   waitingScan: "Waiting for scan…",
@@ -299,6 +303,10 @@ const vi: Strings = {
   scanPrompt: "Mở Zalo trên điện thoại → Quét mã QR, rồi quét mã này.",
   qrFallback: (path) => `Không vẽ được mã QR ở đây. Mở ảnh: ${path}`,
   requestingQr: "Đang lấy mã QR…",
+  typing: (names) => (names.length === 0 ? "" : names.length === 1 ? `${names[0]} đang soạn tin…` : names.length === 2 ? `${names[0]} và ${names[1]} đang soạn tin…` : `${names[0]} và ${names.length - 1} người khác đang soạn tin…`),
+  typingDirect: "đang soạn tin…",
+  seen: "✓ đã xem",
+  seenBy: (names) => `✓ ${names.length <= 3 ? names.join(", ") : `${names.slice(0, 3).join(", ")} +${names.length - 3}`} đã xem`,
   qrTooSmall: (columns, rows, path) =>
     `Cửa sổ terminal quá nhỏ để hiện mã QR (cần ${columns}×${rows}). Hãy phóng to cửa sổ, hoặc mở ảnh: ${path}`,
   waitingScan: "Đang chờ quét mã…",

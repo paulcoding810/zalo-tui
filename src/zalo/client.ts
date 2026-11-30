@@ -24,7 +24,12 @@ import {
   parseKey,
   personName,
   rememberPeople,
+  expireTyping,
+  markSeen,
   setConnection,
+  setTyping,
+  stopTyping,
+  TYPING_MS,
   threadKey,
   upsertThreads,
   type ChatMessage,
@@ -93,6 +98,7 @@ export class ZaloClient {
   private historyPending = new Set<ThreadType>();
   private pages = new Map<string, { count: number; last: string }>();
   private reactionTimer: NodeJS.Timeout | null = null;
+  private typingTimer: NodeJS.Timeout | null = null;
   private savedActivity = "";
   private savedRead = "";
   private cacheOn = cacheEnabled();
@@ -310,11 +316,45 @@ export class ZaloClient {
       const next = this.nextPage(`reactions:${isGroup}`, rs);
       if (next) listener.requestOldReactions(isGroup ? ThreadType.Group : ThreadType.User, next);
     });
+    listener.on("typing", (t) => {
+      const uid = String(t.data.uid);
+      if (!uid || uid === this.selfId) return;
+      const key = threadKey(t.type === ThreadType.Group ? "group" : "user", String(t.threadId));
+      this.store.update((s) => setTyping(s, key, uid, Date.now() + TYPING_MS));
+      this.scheduleTypingExpiry();
+    });
+    listener.on("seen_messages", (seen) => {
+      this.store.update((s) => {
+        let next = s;
+        for (const e of seen) {
+          if (e.type === ThreadType.Group) {
+            next = markSeen(next, threadKey("group", String(e.threadId)), [String(e.data.msgId)], e.data.seenUids.map(String));
+            continue;
+          }
+          const ids = [String(e.data.msgId), String(e.data.realMsgId ?? "")];
+          const own = threadKey("user", String(e.threadId));
+          const key = next.messages[own]?.some((m) => ids.includes(m.id) || (!!m.cliMsgId && ids.includes(m.cliMsgId)))
+            ? own
+            : Object.keys(next.messages).find((k) => k.startsWith("user:") && next.messages[k]!.some((m) => m.isSelf && (ids.includes(m.id) || (!!m.cliMsgId && ids.includes(m.cliMsgId)))));
+          if (key) next = markSeen(next, key, ids, [key.slice(5)]);
+        }
+        return next;
+      });
+    });
     listener.on("undo", (u: Undo) => {
       const key = threadKey(u.isGroup ? "group" : "user", u.threadId);
       this.recalledIds.add(String(u.data.content.globalMsgId));
       this.store.update((s) => markRecalled(s, key, String(u.data.content.globalMsgId)));
     });
+  }
+
+  private scheduleTypingExpiry(): void {
+    if (this.typingTimer) return;
+    this.typingTimer = setTimeout(() => {
+      this.typingTimer = null;
+      this.store.update((s) => expireTyping(s, Date.now()));
+      if (Object.keys(this.store.getState().typing).length) this.scheduleTypingExpiry();
+    }, 1000);
   }
 
   private nextPage(stream: string, items: { data: { msgId: string } }[]): string | null {
@@ -380,7 +420,10 @@ export class ZaloClient {
       }
       return next;
     });
-    if (live) this.notify(fresh);
+    if (live) {
+      this.store.update((s) => fresh.reduce((next, m) => (m.senderId ? stopTyping(next, m.threadKey, m.senderId) : next), s));
+      this.notify(fresh);
+    }
     for (const key of new Set(converted.map((m) => m.threadKey))) {
       if (this.store.getState().threads[key]?.placeholder) void this.resolveName(key);
     }
@@ -597,6 +640,8 @@ export class ZaloClient {
     this.stopping = true;
     if (this.reactionTimer) clearTimeout(this.reactionTimer);
     this.reactionTimer = null;
+    if (this.typingTimer) clearTimeout(this.typingTimer);
+    this.typingTimer = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
     if (this.cacheTimer) clearTimeout(this.cacheTimer);

@@ -15,7 +15,7 @@ import { setLanguage, T } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
-import { dividerTs, openThread, personName, reactionKey, reactionOwners, sortedThreads, type ChatMessage, type Store } from "../store.ts";
+import { dividerTs, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
 import { loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
@@ -325,11 +325,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setSendError(undefined);
   };
 
+  const typers = shownKey ? typingNames(state, shownKey, Date.now()) : [];
+  const typingText = typers.length === 0 ? undefined : active?.kind === "group" ? T.typing(typers) : T.typingDirect;
   const pane = paneLayout({
     messages,
     reactions: state.reactions,
     selfId: state.selfId,
     dividerTs: dividerTs(state),
+    seen: shownKey ? seenLabel(state, shownKey) : null,
     scroll,
     selectedId: selectedMsg?.id ?? null,
     followSelection: follow,
@@ -911,6 +914,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             selectedId={selectedMsg?.id ?? null}
             focused={focus === "messages"}
             height={paneHeight}
+            typing={typingText}
           />
         )}
         {deleting && selectedMsg && deleteFrame ? (

@@ -12,7 +12,7 @@ A terminal client for Zalo personal accounts, built on [zca-js](https://github.c
 ## Features
 
 - Chat list of friends and groups, recent chats first, with unread counts that survive restarts.
-- Read and send messages, multi-line messages, quote replies and @mentions.
+- Read and send messages, multi-line messages, quote replies and @mentions; see who is typing and who has seen your last message. The app never tells others what you've read or typed.
 - Photos and files: drag a file in, paste an image with `Ctrl+V`, or use `/photo` and `/file`.
 - Reactions, recall and delete for yourself; copy a message with `y`.
 - Search messages, and find someone new by phone number.
