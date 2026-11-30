@@ -75,6 +75,37 @@ test("a live marker from another process means the app is already running", () =
   writeFileSync(runningMarker(dir, process.pid), "");
   assert.equal(runningInstance(dir), null);
   writeFileSync(runningMarker(dir, 4242), "");
-  assert.equal(runningInstance(dir, () => false), null);
   assert.equal(runningInstance(dir, (pid) => pid === 4242), 4242);
+  assert.equal(runningInstance(dir, () => false), null);
+  assert.equal(existsSync(runningMarker(dir, 4242)), false);
+});
+
+import { isInstance, parseElapsed } from "../src/openRequest.ts";
+
+test("elapsed times from ps parse in all their forms", () => {
+  assert.equal(parseElapsed("00:07"), 7000);
+  assert.equal(parseElapsed(" 01:02:03\n"), 3723000);
+  assert.equal(parseElapsed("2-00:00:01"), 172801000);
+  assert.equal(parseElapsed("soon"), null);
+});
+
+test("a marker whose process id now belongs to a different process is cleared, not obeyed", async () => {
+  const startedAt = Date.now();
+  const other = spawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { stdio: "ignore" });
+  try {
+    await new Promise((r) => setTimeout(r, 300));
+    const pid = other.pid!;
+    assert.equal(isInstance(pid, startedAt), true);
+    assert.equal(isInstance(pid, startedAt - 3_600_000), false);
+    const dir = mkdtempSync(join(tmpdir(), "zalo-tui-"));
+    writeFileSync(runningMarker(dir, pid), String(startedAt - 3_600_000));
+    assert.equal(runningInstance(dir), null);
+    assert.equal(existsSync(runningMarker(dir, pid)), false);
+    writeFileSync(runningMarker(dir, pid), String(startedAt));
+    assert.equal(runningInstance(dir), pid);
+    writeFileSync(runningMarker(dir, pid), "");
+    assert.equal(runningInstance(dir), null);
+  } finally {
+    other.kill();
+  }
 });

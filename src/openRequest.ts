@@ -42,15 +42,43 @@ function isAlive(pid: number): boolean {
   }
 }
 
-function isNode(pid: number): boolean {
+export function parseElapsed(value: string): number | null {
+  const m = /^\s*(?:(?:(\d+)-)?(\d+):)?(\d+):(\d+)\s*$/.exec(value);
+  if (!m) return null;
+  const [, days, hours, minutes, seconds] = m;
+  return (((Number(days ?? 0) * 24 + Number(hours ?? 0)) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000;
+}
+
+function ps(pid: number, field: string): string | null {
   try {
-    return /node/i.test(execFileSync("ps", ["-p", String(pid), "-o", "comm="], { encoding: "utf8" }));
+    return execFileSync("ps", ["-p", String(pid), "-o", `${field}=`], { encoding: "utf8" });
   } catch {
-    return true;
+    return null;
   }
 }
 
-export function runningInstance(dir: string, alive: (pid: number) => boolean = (pid) => isAlive(pid) && isNode(pid)): number | null {
+export function isInstance(pid: number, startedAt: number | null, now: number = Date.now()): boolean {
+  if (!isAlive(pid)) return false;
+  if (startedAt === null) {
+    const command = ps(pid, "command");
+    return command === null || /zalo-tui|src\/index\.tsx/.test(command);
+  }
+  const elapsed = ps(pid, "etime");
+  if (elapsed === null) return true;
+  const ms = parseElapsed(elapsed);
+  return ms === null || Math.abs(now - ms - startedAt) <= 3000;
+}
+
+function markerStart(file: string): number | null {
+  try {
+    const value = Number(readFileSync(file, "utf8").trim());
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function runningInstance(dir: string, alive: (pid: number, startedAt: number | null) => boolean = isInstance): number | null {
   let names: string[];
   try {
     names = readdirSync(dir);
@@ -60,7 +88,9 @@ export function runningInstance(dir: string, alive: (pid: number) => boolean = (
   for (const name of names) {
     const match = /^running-(\d+)$/.exec(name);
     const pid = match ? Number(match[1]) : 0;
-    if (pid && pid !== process.pid && alive(pid)) return pid;
+    if (!pid || pid === process.pid) continue;
+    if (alive(pid, markerStart(join(dir, name)))) return pid;
+    rmSync(join(dir, name), { force: true });
   }
   return null;
 }
@@ -88,7 +118,7 @@ export function listenForOpenRequests(dir: string, onOpen: (key: string) => void
   };
   process.on("SIGUSR2", handler);
   try {
-    writeFileSync(marker, "", { mode: 0o600 });
+    writeFileSync(marker, String(Math.round(Date.now() - process.uptime() * 1000)), { mode: 0o600 });
   } catch {}
   return () => {
     process.off("SIGUSR2", handler);
