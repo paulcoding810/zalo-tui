@@ -283,6 +283,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [mentionOpen, setMentionOpen] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
+  const overlayOpen = showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -412,7 +413,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (option) removeSelected(option.mode);
       return;
     }
-    if (pending || showHelp) return;
+    if (pending || overlayOpen) return;
     const hit = hitTest(
       {
         sidebarWidth,
@@ -1079,7 +1080,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       <Box display={pending || confirmLogout || confirmDelete ? "none" : "flex"}>
         <Composer
           draftKey={state.activeKey}
-          active={focus === "input" && !showHelp}
+          active={focus === "input" && !overlayOpen}
           enabled={!!active}
           error={sendError}
           width={columns}
