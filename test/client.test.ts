@@ -189,3 +189,13 @@ test("deleting a chat sends the newest message as the anchor and clears it local
   assert.equal(store.getState().threads[key]?.lastTs, 0);
   await assert.rejects(client.deleteChat(key), /no recent messages/);
 });
+
+import { withTimeout } from "../src/zalo/client.ts";
+
+test("a request that never answers fails with a timeout instead of hanging", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const pending = withTimeout(new Promise(() => {}), 30_000);
+  t.mock.timers.tick(30_000);
+  await assert.rejects(pending, /30s/);
+  assert.equal(await withTimeout(Promise.resolve(7), 30_000), 7);
+});

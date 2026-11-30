@@ -33,6 +33,7 @@ import {
 } from "../store.ts";
 
 const ATTACHMENT_TIMEOUT_MS = 90_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 const CACHE_SAVE_MS = 15_000;
 const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
@@ -50,6 +51,14 @@ export function newestId(ids: string[]): string | null {
     if (best === null || value > best) best = value;
   }
   return best === null ? null : String(best);
+}
+
+export function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(T.timedOut(Math.round(ms / 1000)))), ms);
+  });
+  return Promise.race([work, timeout]).finally(() => clearTimeout(timer));
 }
 
 function chunk<T>(items: T[], size: number): T[][] {
@@ -515,7 +524,7 @@ export class ZaloClient {
     const quote = replyTo?.source && replyTo.source.cliMsgId ? (replyTo.source as SendMessageQuote) : undefined;
     if (replyTo && !quote) throw new Error(T.cantReplyYet);
     const mentions = kind === "group" ? mentionPositions(text, picks) : [];
-    const result = await this.api.sendMessage({ msg: text, quote, mentions: mentions.length ? mentions : undefined }, id, type);
+    const result = await withTimeout(this.api.sendMessage({ msg: text, quote, mentions: mentions.length ? mentions : undefined }, id, type), REQUEST_TIMEOUT_MS);
     const msgId = result.message?.msgId;
     if (msgId === undefined) throw new Error(T.zaloRejectedMessage);
     const quoted = replyTo ? { from: replyTo.isSelf ? "me" : replyTo.senderName, text: replyTo.text } : undefined;
@@ -530,14 +539,7 @@ export class ZaloClient {
     if (request.kind === "file" && this.store.getState().connection.state !== "connected") {
       throw new Error(T.filesNeedConnection);
     }
-    let timer: NodeJS.Timeout | undefined;
-    const timeout = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error(T.timedOut)), ATTACHMENT_TIMEOUT_MS);
-    });
-    const result = await Promise.race([
-      this.api.sendMessage({ msg: request.caption, attachments: request.paths }, id, type),
-      timeout,
-    ]).finally(() => clearTimeout(timer));
+    const result = await withTimeout(this.api.sendMessage({ msg: request.caption, attachments: request.paths }, id, type), ATTACHMENT_TIMEOUT_MS);
     const sent = result.attachment.map((a) => a?.msgId).filter((msgId) => msgId !== undefined);
     if (sent.length === 0) throw new Error(T.zaloRejectedAttachment);
     const now = Date.now();
@@ -563,7 +565,7 @@ export class ZaloClient {
   async recall(message: ChatMessage): Promise<void> {
     if (!message.isSelf) throw new Error(T.onlyOwnRecall);
     const { threadId, type, cliMsgId } = this.destination(message);
-    await this.api.undo({ msgId: message.id, cliMsgId }, threadId, type);
+    await withTimeout(this.api.undo({ msgId: message.id, cliMsgId }, threadId, type), REQUEST_TIMEOUT_MS);
     this.recalledIds.add(message.id);
     this.store.update((s) => markRecalled(s, message.threadKey, message.id));
   }
@@ -572,7 +574,7 @@ export class ZaloClient {
     const { threadId, type, cliMsgId } = this.destination(message);
     const uidFrom = message.isSelf ? this.selfId : message.senderId;
     if (!uidFrom) throw new Error(T.senderUnknown);
-    await this.api.deleteMessage({ data: { cliMsgId, msgId: message.id, uidFrom }, threadId, type }, true);
+    await withTimeout(this.api.deleteMessage({ data: { cliMsgId, msgId: message.id, uidFrom }, threadId, type }, true), REQUEST_TIMEOUT_MS);
     this.deleted.add(message.id);
     this.store.update((s) => removeMessage(s, message.threadKey, message.id));
   }
@@ -580,11 +582,14 @@ export class ZaloClient {
   async react(message: ChatMessage, icon: string): Promise<void> {
     if (!message.cliMsgId) throw new Error(T.cantReactYet);
     const { kind, id } = parseKey(message.threadKey);
-    await this.api.addReaction(icon as Reactions, {
-      data: { msgId: message.id, cliMsgId: message.cliMsgId },
-      threadId: id,
-      type: kind === "group" ? ThreadType.Group : ThreadType.User,
-    });
+    await withTimeout(
+      this.api.addReaction(icon as Reactions, {
+        data: { msgId: message.id, cliMsgId: message.cliMsgId },
+        threadId: id,
+        type: kind === "group" ? ThreadType.Group : ThreadType.User,
+      }),
+      REQUEST_TIMEOUT_MS,
+    );
     this.store.update((s) => applyReaction(s, message.threadKey, [message.id], this.selfId, icon, Date.now()));
   }
 
@@ -611,10 +616,13 @@ export class ZaloClient {
     const list = this.store.getState().messages[key] ?? [];
     const last = [...list].reverse().find((m) => m.source?.cliMsgId && m.source.msgId);
     if (!last) throw new Error(T.deleteChatNoMessages);
-    await this.api.deleteChat(
-      { ownerId: last.isSelf ? this.selfId : (last.senderId ?? last.source!.uidFrom), cliMsgId: last.source!.cliMsgId, globalMsgId: last.source!.msgId },
-      id,
-      kind === "group" ? ThreadType.Group : ThreadType.User,
+    await withTimeout(
+      this.api.deleteChat(
+        { ownerId: last.isSelf ? this.selfId : (last.senderId ?? last.source!.uidFrom), cliMsgId: last.source!.cliMsgId, globalMsgId: last.source!.msgId },
+        id,
+        kind === "group" ? ThreadType.Group : ThreadType.User,
+      ),
+      REQUEST_TIMEOUT_MS,
     );
     for (const m of list) this.deleted.add(m.id);
     this.historyLoaded.add(key);
