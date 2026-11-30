@@ -316,6 +316,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setDeleting(false);
     setLinkChoices(null);
     setOwnersCursor(null);
+    setSettingsCursor(null);
+    setConfirmDelete(null);
+    setConfirmLogout(false);
+    setViewing(null);
     if (pending) finishPending("cancel");
     setFiltering(false);
     setFilter("");

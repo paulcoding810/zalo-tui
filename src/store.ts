@@ -308,7 +308,9 @@ export function clearChat(state: State, key: string): State {
   const threads = thread ? { ...state.threads, [key]: { ...thread, lastTs: 0 } } : state.threads;
   const seen = { ...state.seen };
   delete seen[key];
-  return { ...state, messages, reactions, unread, threads, seen, divider: state.divider?.key === key ? null : state.divider };
+  const typing = { ...state.typing };
+  delete typing[key];
+  return { ...state, messages, reactions, unread, threads, seen, typing, divider: state.divider?.key === key ? null : state.divider };
 }
 
 export function setTyping(state: State, key: string, uid: string, until: number): State {
