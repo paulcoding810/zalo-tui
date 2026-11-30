@@ -1,4 +1,5 @@
 import { render } from "ink";
+import { PNG } from "pngjs";
 import {
   addMessages,
   applyReaction,
@@ -55,7 +56,10 @@ store.update((s) => {
     msg("t3", team, "me", "me", 60, "Mình đã cập nhật lịch demo: https://example.com/lich-demo"),
     msg("t4", team, "c", "Lan Phương", 30, "Thứ Sáu demo lúc mấy giờ vậy?"),
     msg("t5", team, "a", "Minh Anh", 12, "3 giờ chiều nhé, phòng họp tầng 5", { quote: { from: "Lan Phương", text: "Thứ Sáu demo lúc mấy giờ vậy?" } }),
-    msg("t6", team, "b", "Tuấn Nguyễn", 5, "[photo] ban-ve-v2.png", { url: "https://example.com/ban-ve-v2.png" }),
+    msg("t6", team, "b", "Tuấn Nguyễn", 5, "[photo] ban-ve-v2.png", {
+      url: "https://example.com/ban-ve-v2.png",
+      source: { ...src("t6"), msgType: "chat.photo", content: { href: "https://example.com/ban-ve-v2.png", title: "ban-ve-v2.png" } },
+    }),
     msg("f1", family, "c", "Lan Phương", 200, "Cuối tuần về ăn cơm nhé cả nhà"),
     msg("f2", family, "me", "me", 180, "Dạ con về tối thứ Bảy ạ"),
     msg("u1", "user:11", "a", "Minh Anh", 25, "Mai cà phê không?"),
@@ -72,6 +76,24 @@ store.update((s) => {
   n = setTyping(n, "user:11", "11", now + 600 * min);
   return n;
 });
+
+function demoPhoto(): Buffer {
+  const png = new PNG({ width: 480, height: 320 });
+  for (let y = 0; y < png.height; y++) {
+    for (let x = 0; x < png.width; x++) {
+      const i = (y * png.width + x) * 4;
+      const hill = y > 220 + 30 * Math.sin(x / 60);
+      const sun = (x - 360) ** 2 + (y - 90) ** 2 < 45 ** 2;
+      const grid = !hill && (x % 40 === 0 || y % 40 === 0);
+      const [r, g, b] = sun ? [255, 200, 80] : hill ? [60, 140 + (y % 7), 80] : grid ? [150, 190, 235] : [70 + y / 4, 130 + y / 5, 220];
+      png.data[i] = r!;
+      png.data[i + 1] = g!;
+      png.data[i + 2] = b!;
+      png.data[i + 3] = 255;
+    }
+  }
+  return PNG.sync.write(png);
+}
 
 let seq = 0;
 const client = {
@@ -90,6 +112,7 @@ const client = {
   deleteForMe: async () => {},
   sendAttachment: async () => {},
   findByPhone: async () => null,
+  fetchImage: async () => demoPhoto(),
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

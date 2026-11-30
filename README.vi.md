@@ -13,7 +13,7 @@
 
 - Danh sách bạn bè và nhóm, trò chuyện gần đây ở trên cùng, số tin chưa đọc được giữ lại sau khi mở lại ứng dụng.
 - Đọc và gửi tin nhắn, tin nhắn nhiều dòng, trả lời trích dẫn và @nhắc tên; thấy ai đang soạn tin và ai đã xem tin cuối của bạn. Ứng dụng không báo cho người khác biết bạn đã đọc hay đang soạn tin.
-- Ảnh và tệp: kéo tệp vào terminal, dán ảnh bằng `Ctrl+V`, hoặc dùng `/photo` và `/file`.
+- Ảnh và tệp: xem ảnh ngay trong terminal bằng `v`; gửi bằng cách kéo tệp vào terminal, dán ảnh bằng `Ctrl+V`, hoặc dùng `/photo` và `/file`.
 - Thả cảm xúc, thu hồi và xóa ở phía bạn; sao chép tin nhắn bằng `y`.
 - Tìm kiếm tin nhắn, và tìm người mới bằng số điện thoại.
 - Thông báo trên màn hình, tôn trọng các cuộc trò chuyện đã tắt thông báo; bấm vào thông báo để mở cuộc trò chuyện.
@@ -45,6 +45,8 @@ Giao diện có tiếng Việt và tiếng Anh: ứng dụng theo ngôn ngữ c�
 
 Ứng dụng hoạt động tốt nhất trong terminal hỗ trợ chuột và báo trạng thái focus: Ghostty, iTerm2, WezTerm hoặc Kitty.
 
+Nhấn `v` để xem ảnh. Trong Ghostty và Kitty ảnh hiện đủ độ nét; các terminal khác và tmux hiện bản xem trước bằng ô màu, và `o` mở ảnh gốc. Đặt `ZALO_TUI_IMAGES` thành `kitty`, `blocks` hoặc `off` để chọn. Trên Linux, cần cài ImageMagick để xem ảnh.
+
 ### Cài từ mã nguồn
 
 ```sh
@@ -64,7 +66,7 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 | Ở đâu | Phím |
 |---|---|
 | Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (với số điện thoại, `Enter` tìm số đó trên Zalo; `↓` để chọn cuộc trò chuyện khớp) · `x` xóa cuộc trò chuyện (phía bạn) · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
-| Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `y` sao chép (`Y` sao chép liên kết) · `w` xem ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở ảnh, tệp hoặc liên kết · `/` tìm kiếm, rồi `n`/`N` · `h` hoặc `Esc` quay lại |
+| Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `v` xem ảnh (`j`/`k` ảnh khác) · `y` sao chép (`Y` sao chép liên kết) · `w` xem ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở ảnh, tệp hoặc liên kết · `/` tìm kiếm, rồi `n`/`N` · `h` hoặc `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên thành viên trong nhóm · `Ctrl+W` xóa một từ · `Esc` quay lại (bản nháp được giữ) |
 | Mọi nơi | `PgUp`/`PgDn` hoặc con lăn chuột để cuộn · bấm chuột để mở, chọn hoặc soạn tin · giữ `Shift` và kéo chuột để bôi đen chữ · `?` trợ giúp · `Ctrl+C` xóa ô soạn, rồi thoát |
 

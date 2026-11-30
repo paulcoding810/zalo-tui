@@ -31,6 +31,8 @@ import { navStep } from "./nav.ts";
 import { onClick, onWheel } from "../terminalMouse.ts";
 import { hitTest } from "./hitTest.ts";
 import { StatusBar } from "./StatusBar.tsx";
+import { ImagePane } from "./ImagePane.tsx";
+import { imageMode, photoUrl } from "../image.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 
 type Focus = "list" | "input" | "messages";
@@ -164,6 +166,8 @@ function ErrorScreen({ message }: { message: string }) {
 }
 
 const OWNERS_WIDTH = 40;
+const IMAGE_MODE = imageMode(process.env);
+const TRUECOLOR = /truecolor|24bit/i.test(process.env.COLORTERM ?? "") || IMAGE_MODE === "kitty" || ["iTerm.app", "WezTerm", "vscode"].includes(process.env.TERM_PROGRAM ?? "");
 
 export function ChatScreen({ store, client }: { store: Store; client: ZaloClient }) {
   const state = useStoreState();
@@ -186,6 +190,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setShowHelpState(value);
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
+  const [viewing, setViewing] = useState<string | null>(null);
   const [linkCursor, setLinkCursor] = useState(0);
   const [ownersCursor, setOwnersCursor] = useState<number | null>(null);
   const [pending, setPending] = useState<PendingAttachment | null>(null);
@@ -219,6 +224,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const shownKey = activeListed || !filter.trim() ? state.activeKey : null;
   const active = shownKey ? state.threads[shownKey] ?? null : null;
   const messages = shownKey ? state.messages[shownKey] ?? [] : [];
+  const photos = useMemo(() => messages.filter((m) => photoUrl(m)), [messages]);
+  const viewIndex = viewing ? photos.findIndex((m) => m.id === viewing) : -1;
+  const viewed = viewIndex === -1 ? undefined : photos[viewIndex];
+  useEffect(() => {
+    if (viewing && (!viewed || focus !== "messages")) setViewing(null);
+  }, [viewing, !!viewed, focus]);
 
   const [composerRows, setComposerRows] = useState(1);
   const { exit } = useApp();
@@ -618,6 +629,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setShowHelp(false);
       return;
     }
+    if (viewed) {
+      if (key.escape || input === "v" || input === "q" || input === "h") return setViewing(null);
+      if (input === "o") return openLink(photoUrl(viewed)!);
+      const step = input === "j" || key.downArrow ? 1 : input === "k" || key.upArrow ? -1 : 0;
+      if (step) {
+        const next = photos[viewIndex + step];
+        if (!next) return flash(T.noMorePhotos);
+        setSelectedMsgId(next.id);
+        return setViewing(next.id);
+      }
+      return;
+    }
     if (ownersCursor !== null) {
       if (key.escape || key.return || input === "w" || input === "q") return setOwnersCursor(null);
       if (key.upArrow || input === "k") return setOwnersCursor((c) => Math.max(0, (c ?? 0) - 1));
@@ -748,6 +771,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setSelectedMsgId(selectedMsg.id);
         setDeleteCursor(0);
         return setDeleting(true);
+      }
+      if (input === "v" && selectedMsg) {
+        if (IMAGE_MODE === "off") return flash(T.imagesOff);
+        if (!photoUrl(selectedMsg)) return flash(T.noPhotoHere);
+        setSelectedMsgId(selectedMsg.id);
+        return setViewing(selectedMsg.id);
       }
       if (input === "o" && selectedMsg) {
         const links = messageLinks(selectedMsg);
@@ -907,6 +936,17 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         />
         {showHelp ? (
           <HelpPane width={columns - sidebarWidth} height={paneHeight} offset={helpOffset} />
+        ) : viewed && IMAGE_MODE !== "off" ? (
+          <ImagePane
+            url={photoUrl(viewed)!}
+            index={viewIndex + 1}
+            total={photos.length}
+            width={columns - sidebarWidth}
+            height={paneHeight}
+            mode={IMAGE_MODE}
+            truecolor={TRUECOLOR}
+            fetchImage={(url) => client.fetchImage(url)}
+          />
         ) : (
           <MessagePane
             thread={active}

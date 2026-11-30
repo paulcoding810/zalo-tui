@@ -13,7 +13,7 @@ A terminal client for Zalo personal accounts, built on [zca-js](https://github.c
 
 - Chat list of friends and groups, recent chats first, with unread counts that survive restarts.
 - Read and send messages, multi-line messages, quote replies and @mentions; see who is typing and who has seen your last message. The app never tells others what you've read or typed.
-- Photos and files: drag a file in, paste an image with `Ctrl+V`, or use `/photo` and `/file`.
+- Photos and files: view photos right in the terminal with `v`; send by dragging a file in, pasting an image with `Ctrl+V`, or with `/photo` and `/file`.
 - Reactions, recall and delete for yourself; copy a message with `y`.
 - Search messages, and find someone new by phone number.
 - Desktop notifications that respect muted chats; click one to open the chat.
@@ -45,6 +45,8 @@ The app speaks English or Vietnamese: it follows your system language (`LANG`), 
 
 A terminal with mouse and focus reporting works best: Ghostty, iTerm2, WezTerm or Kitty.
 
+Photos open with `v`. In Ghostty and Kitty they show at full resolution; other terminals, and tmux, get a coloured-block preview, and `o` opens the original. Set `ZALO_TUI_IMAGES` to `kitty`, `blocks` or `off` to choose. On Linux, previews need ImageMagick.
+
 ### From source
 
 ```sh
@@ -64,7 +66,7 @@ The everyday ones; `?` in the app lists them all.
 | Where | Keys |
 |---|---|
 | Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (for a phone number, `Enter` looks it up on Zalo; `↓` picks a matching chat instead) · `x` delete the chat (your copy only) · `n` notifications · `m` group alerts · `r` reconnect |
-| Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
+| Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `v` view a photo (`j`/`k` the next one) · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
 | Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste an image · `@` mention someone in a group · `Ctrl+W` delete a word · `Esc` back (the draft is kept) |
 | Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` clear the box, then quit |
 

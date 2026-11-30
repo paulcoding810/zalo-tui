@@ -39,6 +39,7 @@ import {
 
 const ATTACHMENT_TIMEOUT_MS = 90_000;
 const REQUEST_TIMEOUT_MS = 30_000;
+const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
 const CACHE_SAVE_MS = 15_000;
 const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
@@ -521,6 +522,15 @@ export class ZaloClient {
     } finally {
       this.loadingOlder.delete(key);
     }
+  }
+
+  async fetchImage(url: string): Promise<Buffer> {
+    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) throw new Error(T.imageTooBig);
+    const data = Buffer.from(await res.arrayBuffer());
+    if (data.length > MAX_IMAGE_BYTES) throw new Error(T.imageTooBig);
+    return data;
   }
 
   async findByPhone(phone: string): Promise<string | null> {
