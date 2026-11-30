@@ -63,7 +63,7 @@ The everyday ones; `?` in the app lists them all.
 
 | Where | Keys |
 |---|---|
-| Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (for a phone number, `Enter` looks it up on Zalo; `↓` picks a matching chat instead) · `n` notifications · `m` group alerts · `r` reconnect |
+| Chat list | `j`/`k` move · `Enter` open and type · `l` or `Tab` messages · `/` filter by name or message text (for a phone number, `Enter` looks it up on Zalo; `↓` picks a matching chat instead) · `x` delete the chat (your copy only) · `n` notifications · `m` group alerts · `r` reconnect |
 | Messages | `j`/`k` select · `g`/`G` oldest/newest (going past the oldest loads older group messages) · `r` reply · `e` react · `y` copy (`Y` the link) · `w` who reacted · `d` recall or delete · `o` open a photo, file or link · `/` search, then `n`/`N` · `h` or `Esc` back |
 | Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste an image · `@` mention someone in a group · `Ctrl+W` delete a word · `Esc` back (the draft is kept) |
 | Anywhere | `PgUp`/`PgDn` or the mouse wheel scroll · click to open, select or type · `Shift`-drag selects text · `?` help · `Ctrl+C` clear the box, then quit |
@@ -81,6 +81,7 @@ Type these in the message box; typing `/` lists them, and `Tab` completes the hi
 | `/paste [caption]` | send the image on the clipboard, like `Ctrl+V` (macOS, or Linux with `wl-paste` or `xclip`; not over SSH) |
 | `/cache on` · `/cache off` | keep or stop keeping the local message cache (off deletes it) |
 | `/lang en` · `/lang vi` | interface language |
+| `/delete` | delete the open chat, for you only (the others keep their copy) |
 | `/logout` | log out of Zalo (ending the session on Zalo's side) and delete this app's data except settings |
 | `//text` | send text that starts with `/` |
 | `/help` | show help |

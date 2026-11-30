@@ -168,3 +168,24 @@ test("older history resumes from the oldest message still held after a trim", as
   assert.equal(isOlderId("401", "502"), true);
   assert.equal(isOlderId("x", "502"), false);
 });
+
+test("deleting a chat sends the newest message as the anchor and clears it locally", async () => {
+  const calls: unknown[][] = [];
+  const api = { deleteChat: async (...args: unknown[]) => (calls.push(args), { status: 0 }) };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  (client as unknown as { selfId: string }).selfId = "100";
+  const key = threadKey("user", "7");
+  const src = (id: string, uidFrom: string) => ({ content: "x", msgType: "webchat", propertyExt: undefined, uidFrom, msgId: id, cliMsgId: "c" + id, ts: "1", ttl: 0 });
+  store.update((s) =>
+    addMessages(s, [
+      { id: "1", threadKey: key, senderId: "7", senderName: "Giang", isSelf: false, ts: 1, text: "a", source: src("1", "7") },
+      { id: "2", threadKey: key, senderName: "me", isSelf: true, ts: 2, text: "b", source: src("2", "0") },
+    ]),
+  );
+  await client.deleteChat(key);
+  assert.deepEqual(calls[0], [{ ownerId: "100", cliMsgId: "c2", globalMsgId: "2" }, "7", ThreadType.User]);
+  assert.equal(store.getState().messages[key], undefined);
+  assert.equal(store.getState().threads[key]?.lastTs, 0);
+  await assert.rejects(client.deleteChat(key), /no recent messages/);
+});

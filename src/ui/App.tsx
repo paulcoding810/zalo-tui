@@ -242,6 +242,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     [],
   );
   const [confirmLogout, setConfirmLogout] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [discard, setDiscard] = useState<{ key: string; seq: number } | null>(null);
+  const deleteChat = (key: string) => {
+    client
+      .deleteChat(key)
+      .then(() => {
+        setDiscard((d) => ({ key, seq: (d?.seq ?? 0) + 1 }));
+        store.update((s) => (s.read.chats[key] ? { ...s, read: { ...s.read, chats: Object.fromEntries(Object.entries(s.read.chats).filter(([k]) => k !== key)) } } : s));
+        flash(T.deleteChatDone);
+      })
+      .catch((e) => flash(T.deleteChatFailed(errorMessage(e))));
+  };
   const logOut = async () => {
     flash(T.loggingOut);
     if (draftsTimer.current) clearTimeout(draftsTimer.current);
@@ -258,7 +270,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
-  const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
+  const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
   const sidebarWidth = Math.max(18, Math.min(32, Math.floor(columns / 3)));
   const pageSize = Math.max(1, paneHeight - 2);
 
@@ -575,6 +587,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       quitArmedUntil.current = Date.now() + 2000;
       return flash(T.quitAgain(count));
     }
+    if (confirmDelete) {
+      if (key.escape) return setConfirmDelete(null);
+      if (key.return) {
+        const target = confirmDelete;
+        setConfirmDelete(null);
+        deleteChat(target);
+      }
+      return;
+    }
     if (confirmLogout) {
       if (key.escape) return setConfirmLogout(false);
       if (key.return) {
@@ -776,6 +797,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (input === "?") return setShowHelp(true);
     if (input === "/") return setFiltering(true);
     if (key.escape) return setFilter("");
+    if (input === "x") {
+      const t = threads[selected];
+      if (t && !lookupMode) setConfirmDelete(t.key);
+      return;
+    }
     if (input === "n") {
       const notify = nextNotifyMode(state.notify);
       store.update((s) => ({ ...s, notify }));
@@ -804,6 +830,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (action.kind === "error") {
       setSendError(action.message);
       return false;
+    }
+    if (action.kind === "deleteChat") {
+      setSendError(undefined);
+      setConfirmDelete(key);
+      return true;
     }
     if (action.kind === "logout") {
       setSendError(undefined);
@@ -937,6 +968,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           <Text dimColor>{replyTo!.text.replace(/\s+/g, " ")}</Text>
         </Text>
       ) : null}
+      {confirmDelete ? (
+        <Text wrap="truncate-end">
+          <Text color="red">{T.deleteChatConfirm(state.threads[confirmDelete]?.name ?? T.thisChat)} </Text>
+          <Text dimColor>{T.deleteChatHint}</Text>
+        </Text>
+      ) : null}
       {confirmLogout ? (
         <Text wrap="truncate-end">
           <Text color="red">{T.logoutConfirm} </Text>
@@ -957,7 +994,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           <Text dimColor>{T.pendingHint(!!pending.text.trim())}</Text>
         </Text>
       ) : null}
-      <Box display={pending || confirmLogout ? "none" : "flex"}>
+      <Box display={pending || confirmLogout || confirmDelete ? "none" : "flex"}>
         <Composer
           draftKey={state.activeKey}
           active={focus === "input" && !showHelp}
@@ -969,6 +1006,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           onHeight={setComposerRows}
           initialDrafts={initialDrafts}
           onDraftsChange={onDraftsChange}
+          discard={discard}
           members={members}
           onMentionStart={loadMembers}
           onSuggesting={setMentionOpen}

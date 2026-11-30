@@ -18,6 +18,7 @@ import {
   applyReadState,
   applyReaction,
   asRecalled,
+  clearChat,
   markRecalled,
   removeMessage,
   parseKey,
@@ -603,6 +604,21 @@ export class ZaloClient {
     try {
       this.api.listener.stop();
     } catch {}
+  }
+
+  async deleteChat(key: string): Promise<void> {
+    const { kind, id } = parseKey(key);
+    const list = this.store.getState().messages[key] ?? [];
+    const last = [...list].reverse().find((m) => m.source?.cliMsgId && m.source.msgId);
+    if (!last) throw new Error(T.deleteChatNoMessages);
+    await this.api.deleteChat(
+      { ownerId: last.isSelf ? this.selfId : (last.senderId ?? last.source!.uidFrom), cliMsgId: last.source!.cliMsgId, globalMsgId: last.source!.msgId },
+      id,
+      kind === "group" ? ThreadType.Group : ThreadType.User,
+    );
+    for (const m of list) this.deleted.add(m.id);
+    this.historyLoaded.add(key);
+    this.store.update((s) => clearChat(s, key));
   }
 
   async logout(): Promise<boolean> {

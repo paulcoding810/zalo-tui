@@ -21,6 +21,7 @@ type Props = {
   onSuggesting?: (open: boolean) => void;
   onSubmit: (text: string, picks: Member[]) => Promise<boolean>;
   initialDrafts?: Record<string, string>;
+  discard?: { key: string; seq: number } | null;
   onDraftsChange?: (drafts: Record<string, string>) => void;
 };
 
@@ -39,6 +40,7 @@ export function Composer({
   onSubmit,
   initialDrafts = {},
   onDraftsChange,
+  discard = null,
 }: Props) {
   const [chars, setChars] = useState<string[]>(() => Array.from((draftKey && initialDrafts[draftKey]) || ""));
   const [cursor, setCursor] = useState(() => Array.from((draftKey && initialDrafts[draftKey]) || "").length);
@@ -69,6 +71,18 @@ export function Composer({
     setDismissed(null);
     currentKey.current = draftKey;
   }, [draftKey]);
+
+  useEffect(() => {
+    if (!discard) return;
+    drafts.current.delete(discard.key);
+    if (currentKey.current === discard.key) {
+      setChars([]);
+      setCursor(0);
+      setPicks([]);
+    } else {
+      setChars((c) => [...c]);
+    }
+  }, [discard?.seq]);
 
   useEffect(() => {
     const all: Record<string, string> = {};

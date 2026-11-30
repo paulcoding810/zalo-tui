@@ -3,6 +3,7 @@ import {
   addMessages,
   applyReaction,
   applyReadState,
+  clearChat,
   openThread,
   rememberPeople,
   Store,
@@ -84,6 +85,7 @@ const client = {
   sendAttachment: async () => {},
   findByPhone: async () => null,
   logout: async () => true,
+  deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };
 
 store.update((s) => openThread(s, team, false));

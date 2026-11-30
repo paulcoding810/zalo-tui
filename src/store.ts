@@ -289,6 +289,18 @@ export function rememberPeople(state: State, names: Record<string, string>): Sta
   return { ...state, people: { ...state.people, ...Object.fromEntries(changed) } };
 }
 
+export function clearChat(state: State, key: string): State {
+  const messages = { ...state.messages };
+  delete messages[key];
+  const prefix = `${key}|`;
+  const reactions = Object.fromEntries(Object.entries(state.reactions).filter(([k]) => !k.startsWith(prefix)));
+  const unread = { ...state.unread };
+  delete unread[key];
+  const thread = state.threads[key];
+  const threads = thread ? { ...state.threads, [key]: { ...thread, lastTs: 0 } } : state.threads;
+  return { ...state, messages, reactions, unread, threads, divider: state.divider?.key === key ? null : state.divider };
+}
+
 export function removeMessage(state: State, key: string, msgId: string): State {
   const list = state.messages[key];
   if (!list || !list.some((m) => m.id === msgId)) return state;
