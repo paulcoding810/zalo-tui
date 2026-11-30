@@ -40,7 +40,8 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "settings", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/se"), ["settings"]);
   assert.deepEqual(texts("/p"), ["photo", "paste"]);
   assert.deepEqual(texts("/cache "), ["cache on", "cache off"]);
   assert.deepEqual(texts("/LANG v"), ["lang vi"]);
@@ -58,4 +59,16 @@ test("/logout is a command and is suggested", () => {
 
 test("/delete deletes the open chat", () => {
   assert.deepEqual(classifyInput("/delete", () => false), { kind: "deleteChat" });
+});
+
+import { stepSetting, type SettingValues } from "../src/ui/SettingsPane.tsx";
+
+test("/settings opens settings, and each setting steps through its choices both ways", () => {
+  assert.deepEqual(classifyInput("/settings", () => false), { kind: "settings" });
+  const v: SettingValues = { notify: "full", groups: "all", cache: true, lang: "en", cacheLocked: false };
+  assert.equal(stepSetting("notify", v, 1), "sender");
+  assert.equal(stepSetting("notify", v, -1), "off");
+  assert.equal(stepSetting("groups", v, 1), "mentions");
+  assert.equal(stepSetting("cache", v, 1), "off");
+  assert.equal(stepSetting("lang", v, -1), "vi");
 });

@@ -65,7 +65,7 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 
 | Ở đâu | Phím |
 |---|---|
-| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (với số điện thoại, `Enter` tìm số đó trên Zalo; `↓` để chọn cuộc trò chuyện khớp) · `x` xóa cuộc trò chuyện (phía bạn) · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
+| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở và soạn tin · `l` hoặc `Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung tin (với số điện thoại, `Enter` tìm số đó trên Zalo; `↓` để chọn cuộc trò chuyện khớp) · `x` xóa cuộc trò chuyện (phía bạn) · `s` cài đặt · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
 | Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `v` xem ảnh (`j`/`k` ảnh khác) · `y` sao chép (`Y` sao chép liên kết) · `w` xem ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở ảnh, tệp hoặc liên kết · `/` tìm kiếm, rồi `n`/`N` · `h` hoặc `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên thành viên trong nhóm · `Ctrl+W` xóa một từ · `Esc` quay lại (bản nháp được giữ) |
 | Mọi nơi | `PgUp`/`PgDn` hoặc con lăn chuột để cuộn · bấm chuột để mở, chọn hoặc soạn tin · giữ `Shift` và kéo chuột để bôi đen chữ · `?` trợ giúp · `Ctrl+C` xóa ô soạn, rồi thoát |
@@ -83,6 +83,7 @@ Gõ trong ô soạn tin; gõ `/` sẽ hiện danh sách lệnh, `Tab` để ch�
 | `/paste [chú thích]` | gửi ảnh trong clipboard, giống `Ctrl+V` (macOS, hoặc Linux có `wl-paste` hay `xclip`; không dùng được qua SSH) |
 | `/cache on` · `/cache off` | bật hoặc tắt bộ nhớ đệm tin nhắn (tắt sẽ xóa nó) |
 | `/lang vi` · `/lang en` | ngôn ngữ giao diện |
+| `/settings` | thông báo, thông báo nhóm, bộ nhớ đệm và ngôn ngữ ở cùng một chỗ (hoặc `s` trong danh sách trò chuyện) |
 | `/delete` | xóa cuộc trò chuyện đang mở, chỉ ở phía bạn (người khác vẫn giữ tin nhắn) |
 | `/logout` | đăng xuất Zalo (kết thúc cả phiên phía Zalo) và xóa dữ liệu của ứng dụng, trừ phần cài đặt |
 | `//nội dung` | gửi tin bắt đầu bằng `/` |

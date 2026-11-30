@@ -8,17 +8,17 @@ import { classifyInput } from "../commands.ts";
 import { renderQR, type RenderedQR } from "../qr.ts";
 import { messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
-import { nextNotifyMode } from "../notify.ts";
+import { nextNotifyMode, type GroupNotify, type NotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
-import { setLanguage, T } from "../i18n.ts";
+import { setLanguage, T, type Lang } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
 import { dividerTs, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
-import { loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
+import { cacheEnabled, loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
 import { ChatList } from "./ChatList.tsx";
 import { Composer } from "./Composer.tsx";
 import { LoginScreen } from "./LoginScreen.tsx";
@@ -32,6 +32,7 @@ import { onClick, onWheel } from "../terminalMouse.ts";
 import { hitTest } from "./hitTest.ts";
 import { StatusBar } from "./StatusBar.tsx";
 import { ImagePane } from "./ImagePane.tsx";
+import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./SettingsPane.tsx";
 import { imageMode, photoUrl } from "../image.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
@@ -192,6 +193,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [settingsCursor, setSettingsCursor] = useState<number | null>(null);
+  const [cacheOn, setCacheOn] = useState(() => cacheEnabled());
   const [linkCursor, setLinkCursor] = useState(0);
   const [ownersCursor, setOwnersCursor] = useState<number | null>(null);
   const [pending, setPending] = useState<PendingAttachment | null>(null);
@@ -630,6 +633,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setShowHelp(false);
       return;
     }
+    if (settingsCursor !== null) {
+      if (key.escape || input === "q" || input === "s") return setSettingsCursor(null);
+      if (input === "j" || key.downArrow) return setSettingsCursor((c) => Math.min(SETTING_KEYS.length - 1, (c ?? 0) + 1));
+      if (input === "k" || key.upArrow) return setSettingsCursor((c) => Math.max(0, (c ?? 0) - 1));
+      if (key.leftArrow || input === "h") return changeSetting(settingsCursor, -1);
+      if (key.rightArrow || input === "l" || key.return || input === " ") return changeSetting(settingsCursor, 1);
+      return;
+    }
     if (viewed) {
       if (key.escape || input === "v" || input === "q" || input === "h") return setViewing(null);
       if (input === "o") return openLink(photoUrl(viewed)!);
@@ -835,20 +846,44 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (t && !lookupMode) setConfirmDelete(t.key);
       return;
     }
-    if (input === "n") {
-      const notify = nextNotifyMode(state.notify);
-      store.update((s) => ({ ...s, notify }));
-      saveSettings({ notify });
-      return flash(T.notifications(notify));
-    }
-    if (input === "m") {
-      const notifyGroups = state.notifyGroups === "all" ? "mentions" : "all";
-      store.update((s) => ({ ...s, notifyGroups }));
-      saveSettings({ notifyGroups });
-      return flash(notifyGroups === "all" ? T.groupsAll : T.groupsMentions);
-    }
+    if (input === "n") return setNotify(nextNotifyMode(state.notify));
+    if (input === "m") return setGroups(state.notifyGroups === "all" ? "mentions" : "all");
+    if (input === "s") return setSettingsCursor(0);
     if (input === "r" && state.connection.state === "closed") client.connect();
   });
+
+  const setNotify = (notify: NotifyMode) => {
+    store.update((s) => ({ ...s, notify }));
+    saveSettings({ notify });
+    flash(T.notifications(notify));
+  };
+  const setGroups = (notifyGroups: GroupNotify) => {
+    store.update((s) => ({ ...s, notifyGroups }));
+    saveSettings({ notifyGroups });
+    flash(notifyGroups === "all" ? T.groupsAll : T.groupsMentions);
+  };
+  const setCache = (enabled: boolean) => {
+    saveSettings({ cache: enabled });
+    client.setCacheEnabled(enabled);
+    setCacheOn(cacheEnabled());
+    flash(enabled ? T.cacheOn : T.cacheOff);
+  };
+  const setLang = (lang: Lang) => {
+    saveSettings({ lang });
+    setLanguage(lang);
+    store.update((s) => ({ ...s, lang }));
+    flash(T.languageSet);
+  };
+  const settingValues: SettingValues = { notify: state.notify, groups: state.notifyGroups, cache: cacheOn, lang: state.lang, cacheLocked: !!process.env.ZALO_TUI_NO_CACHE };
+  const changeSetting = (index: number, delta: number) => {
+    const key = SETTING_KEYS[index]!;
+    if (key === "cache" && settingValues.cacheLocked) return;
+    const next = stepSetting(key, settingValues, delta);
+    if (key === "notify") setNotify(next as NotifyMode);
+    else if (key === "groups") setGroups(next as GroupNotify);
+    else if (key === "cache") setCache(next === "on");
+    else setLang(next as Lang);
+  };
 
   const submit = async (text: string, picks: Member[] = []): Promise<boolean> => {
     const key = state.activeKey;
@@ -875,18 +910,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       return true;
     }
     if (action.kind === "lang") {
-      saveSettings({ lang: action.lang });
-      setLanguage(action.lang);
-      store.update((s) => ({ ...s, lang: action.lang }));
+      setLang(action.lang);
       setSendError(undefined);
-      flash(T.languageSet);
       return true;
     }
     if (action.kind === "cache") {
-      saveSettings({ cache: action.enabled });
-      client.setCacheEnabled(action.enabled);
+      setCache(action.enabled);
       setSendError(undefined);
-      flash(action.enabled ? T.cacheOn : T.cacheOff);
+      return true;
+    }
+    if (action.kind === "settings") {
+      setSendError(undefined);
+      setSettingsCursor(0);
       return true;
     }
     if (action.kind === "paste") {
@@ -935,7 +970,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           lookup={lookupMode}
           info={listInfo}
         />
-        {showHelp ? (
+        {settingsCursor !== null ? (
+          <SettingsPane width={columns - sidebarWidth} height={paneHeight} values={settingValues} cursor={settingsCursor} />
+        ) : showHelp ? (
           <HelpPane width={columns - sidebarWidth} height={paneHeight} offset={helpOffset} />
         ) : viewed && IMAGE_MODE !== "off" ? (
           <ImagePane
