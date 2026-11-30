@@ -195,6 +195,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [viewing, setViewing] = useState<string | null>(null);
   const [settingsCursor, setSettingsCursor] = useState<number | null>(null);
   const [cacheOn, setCacheOn] = useState(() => cacheEnabled());
+  const [composerSending, setComposerSending] = useState(false);
   const [linkCursor, setLinkCursor] = useState(0);
   const [ownersCursor, setOwnersCursor] = useState<number | null>(null);
   const [pending, setPending] = useState<PendingAttachment | null>(null);
@@ -600,7 +601,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   useInput((input, key) => {
     if (key.ctrl && input === "c") {
       const drafts = draftsRef.current;
-      if (focus === "input" && state.activeKey && drafts[state.activeKey]) return;
+      if (pending) return finishPending("cancel");
+      if (focus === "input" && !overlayOpen && !composerSending && state.activeKey && drafts[state.activeKey]) return;
       const count = Object.keys(drafts).length;
       if (count === 0 || quitArmedUntil.current > Date.now()) return exit();
       quitArmedUntil.current = Date.now() + 2000;
@@ -1093,6 +1095,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           members={members}
           onMentionStart={loadMembers}
           onSuggesting={setMentionOpen}
+          onSending={setComposerSending}
           onSubmit={submit}
         />
       </Box>

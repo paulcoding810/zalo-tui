@@ -20,6 +20,7 @@ type Props = {
   members?: Member[] | null;
   onMentionStart?: () => void;
   onSuggesting?: (open: boolean) => void;
+  onSending?: (sending: boolean) => void;
   onSubmit: (text: string, picks: Member[]) => Promise<boolean>;
   initialDrafts?: Record<string, string>;
   discard?: { key: string; seq: number } | null;
@@ -38,6 +39,7 @@ export function Composer({
   members,
   onMentionStart,
   onSuggesting,
+  onSending,
   onSubmit,
   initialDrafts = {},
   onDraftsChange,
@@ -126,6 +128,7 @@ export function Composer({
     setSuggestion(0);
   }, [query?.start, query?.query, commands.length > 0 ? draft : ""]);
   useEffect(() => onSuggesting?.(suggesting), [suggesting]);
+  useEffect(() => onSending?.(sending), [sending]);
 
   const completeCommand = (command: CommandSuggestion) => {
     const add = Array.from(`/${command.text}${command.takesArg ? " " : ""}`);
