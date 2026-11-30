@@ -3,6 +3,7 @@ import { T } from "../i18n.ts";
 import { reactionIcon } from "../reactions.ts";
 import { formatTime, hyperlink, linkSegments, textLinkRanges, wrapWithOffsets, type LinkRange, type Segment } from "../format.ts";
 import { reactionKey, reactionSummary, type ChatMessage, type ReactionCount, type ReactionEntry, type Thread } from "../store.ts";
+import { paint, frame } from "./theme.ts";
 
 type Line = {
   key: string;
@@ -140,12 +141,12 @@ export function MessagePane({ thread, layout, selectedId, focused, height, typin
   const title = thread ? `${thread.kind === "group" ? "#" : ""}${thread.name}` : T.noChatOpen;
 
   return (
-    <Box flexDirection="column" flexGrow={1} height={height + 2} borderStyle="round" borderColor={focused ? "cyan" : "gray"}>
+    <Box flexDirection="column" flexGrow={1} height={height + 2} {...frame(focused)}>
       <Box position="absolute" marginTop={-1} marginLeft={1}>
         <Text bold>
           {" "}
           {title} {offset > 0 ? `(↑${offset})` : ""}
-          {typing ? <Text color="yellow" bold={false}>{`· ${typing} `}</Text> : null}
+          {typing ? <Text color={paint("yellow")} bold={false}>{`· ${typing} `}</Text> : null}
         </Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} justifyContent="flex-end">
@@ -157,12 +158,12 @@ export function MessagePane({ thread, layout, selectedId, focused, height, typin
           </>
         ) : null}
         {visible.map((l) => (
-          <Text key={l.key} wrap="truncate-end" dimColor={l.dim} color={l.divider ? "red" : undefined} inverse={!!l.msgId && l.msgId === selectedId && !l.seen}>
+          <Text key={l.key} wrap="truncate-end" dimColor={l.dim} color={paint(l.divider ? "red" : undefined)} inverse={!!l.msgId && l.msgId === selectedId && !l.seen}>
             {l.time ? <Text dimColor>{l.time} </Text> : null}
-            {l.sender ? <Text color={l.isSelf ? "green" : "cyan"}>{l.sender}: </Text> : null}
+            {l.sender ? <Text color={paint(l.isSelf ? "green" : "cyan")}>{l.sender}: </Text> : null}
             {" ".repeat(l.indent)}
             {l.reactions?.map((r, i) => (
-              <Text key={i} color={r.mine ? "cyan" : undefined} bold={r.mine} dimColor={!r.mine}>
+              <Text key={i} color={paint(r.mine ? "cyan" : undefined)} bold={r.mine} dimColor={!r.mine}>
                 {`${reactionIcon(r.icon)} ${r.count}  `}
               </Text>
             ))}

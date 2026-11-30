@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Box, Text } from "ink";
 import { T } from "../i18n.ts";
 import { kittyDelete, renderImage, type ImageMode, type RenderedImage } from "../image.ts";
+import { paint } from "./theme.ts";
 
 type Props = {
   url: string;
@@ -60,14 +61,14 @@ export function ImagePane({ url, index, total, width, height, mode, truecolor, f
   }, [url, cols, rows, mode]);
 
   return (
-    <Box flexDirection="column" flexGrow={1} width={width} height={height + 2} borderStyle="round" borderColor="cyan">
+    <Box flexDirection="column" flexGrow={1} width={width} height={height + 2} borderStyle="round" borderColor={paint("cyan")}>
       <Box position="absolute" marginTop={-1} marginLeft={1}>
         <Text bold wrap="truncate-end">
           {T.imageTitle(index, total)}
         </Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} alignItems="center" justifyContent="center">
-        {error ? <Text color="yellow">{error}</Text> : null}
+        {error ? <Text color={paint("yellow")}>{error}</Text> : null}
         {!error && !image ? <Text dimColor>{T.imageLoading}</Text> : null}
         {!error && image ? image.lines.map((line, i) => <Text key={i}>{line}</Text>) : null}
       </Box>

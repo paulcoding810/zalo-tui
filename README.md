@@ -43,7 +43,7 @@ The basics:
 
 The app speaks English or Vietnamese: it follows your system language (`LANG`), and `/lang vi` or `/lang en` switches and remembers it.
 
-A terminal with mouse and focus reporting works best: Ghostty, iTerm2, WezTerm or Kitty.
+A terminal with mouse and focus reporting works best: Ghostty, iTerm2, WezTerm or Kitty. Set `NO_COLOR=1` for a colourless interface; the selected line stays highlighted and the focused pane gets a bold border.
 
 Photos open with `v`. In Ghostty and Kitty they show at full resolution; other terminals, and tmux, get a coloured-block preview, and `o` opens the original. Set `ZALO_TUI_IMAGES` to `kitty`, `blocks` or `off` to choose. On Linux, previews need ImageMagick.
 

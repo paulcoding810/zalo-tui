@@ -34,6 +34,7 @@ import { StatusBar } from "./StatusBar.tsx";
 import { ImagePane } from "./ImagePane.tsx";
 import { imageMode, photoUrl } from "../image.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
+import { paint } from "./theme.ts";
 
 type Focus = "list" | "input" | "messages";
 
@@ -159,7 +160,7 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
 function ErrorScreen({ message }: { message: string }) {
   return (
     <Box flexDirection="column" paddingX={1}>
-      <Text color="red">{T.loginFailed(message)}</Text>
+      <Text color={paint("red")}>{T.loginFailed(message)}</Text>
       <Text dimColor>{T.retryHint}</Text>
     </Box>
   );
@@ -993,7 +994,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       </Box>
       {searchBar && search ? (
         <Text wrap="truncate-end">
-          <Text color="yellow">/ {search.query}</Text>
+          <Text color={paint("yellow")}>/ {search.query}</Text>
           {search.editing ? <Text inverse> </Text> : null}
           <Text dimColor>
             {"  "}
@@ -1008,19 +1009,19 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       ) : null}
       {replyBar ? (
         <Text wrap="truncate-end">
-          <Text color="cyan">{T.replyingTo(replyTo!.isSelf ? T.yourself : replyTo!.senderName)}</Text>
+          <Text color={paint("cyan")}>{T.replyingTo(replyTo!.isSelf ? T.yourself : replyTo!.senderName)}</Text>
           <Text dimColor>{replyTo!.text.replace(/\s+/g, " ")}</Text>
         </Text>
       ) : null}
       {confirmDelete ? (
         <Text wrap="truncate-end">
-          <Text color="red">{T.deleteChatConfirm(state.threads[confirmDelete]?.name ?? T.thisChat)} </Text>
+          <Text color={paint("red")}>{T.deleteChatConfirm(state.threads[confirmDelete]?.name ?? T.thisChat)} </Text>
           <Text dimColor>{T.deleteChatHint}</Text>
         </Text>
       ) : null}
       {confirmLogout ? (
         <Text wrap="truncate-end">
-          <Text color="red">{T.logoutConfirm} </Text>
+          <Text color={paint("red")}>{T.logoutConfirm} </Text>
           <Text dimColor>{T.logoutHint}</Text>
         </Text>
       ) : null}
@@ -1028,11 +1029,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         <Text wrap="truncate-end">
           {pending.request.paths.length === 1 ? (
             <>
-              <Text color="cyan">{T.pendingSend(pending.request.kind)}</Text>
+              <Text color={paint("cyan")}>{T.pendingSend(pending.request.kind)}</Text>
               {basename(pending.request.paths[0]!)}
             </>
           ) : (
-            <Text color="cyan">{T.pendingSendMany(pending.request.kind, pending.request.paths.length)}</Text>
+            <Text color={paint("cyan")}>{T.pendingSendMany(pending.request.kind, pending.request.paths.length)}</Text>
           )}{" "}
           ({formatSize(pending.size)}){T.pendingTo(state.threads[pending.key]?.name ?? T.thisChat)}{" "}
           <Text dimColor>{T.pendingHint(!!pending.text.trim())}</Text>

@@ -43,7 +43,7 @@ Thao tác cơ bản:
 
 Giao diện có tiếng Việt và tiếng Anh: ứng dụng theo ngôn ngữ của hệ thống (`LANG`), và `/lang vi` hoặc `/lang en` để đổi (được ghi nhớ).
 
-Ứng dụng hoạt động tốt nhất trong terminal hỗ trợ chuột và báo trạng thái focus: Ghostty, iTerm2, WezTerm hoặc Kitty.
+Ứng dụng hoạt động tốt nhất trong terminal hỗ trợ chuột và báo trạng thái focus: Ghostty, iTerm2, WezTerm hoặc Kitty. Đặt `NO_COLOR=1` để dùng giao diện không màu; dòng đang chọn vẫn được tô đậm nền và khung đang focus có viền đậm.
 
 Nhấn `v` để xem ảnh. Trong Ghostty và Kitty ảnh hiện đủ độ nét; các terminal khác và tmux hiện bản xem trước bằng ô màu, và `o` mở ảnh gốc. Đặt `ZALO_TUI_IMAGES` thành `kitty`, `blocks` hoặc `off` để chọn. Trên Linux, cần cài ImageMagick để xem ảnh.
 

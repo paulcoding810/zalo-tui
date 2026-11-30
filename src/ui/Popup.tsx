@@ -1,5 +1,6 @@
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
+import { paint } from "./theme.ts";
 
 export const TERMINAL_BACKGROUND = "default";
 
@@ -52,7 +53,7 @@ export function Popup({ frame, title, children }: { frame: PopupFrame; title: st
       height={frame.height}
       flexDirection="column"
       borderStyle="round"
-      borderColor="cyan"
+      borderColor={paint("cyan")}
       backgroundColor={TERMINAL_BACKGROUND}
     >
       <Box position="absolute" marginTop={-1} marginLeft={1}>

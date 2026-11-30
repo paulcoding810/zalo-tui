@@ -1,5 +1,6 @@
 import { Box, Text } from "ink";
 import { listWindow, Popup, type PopupFrame } from "./Popup.tsx";
+import { paint } from "./theme.ts";
 
 export type Choice = { label: string; hint?: string; color?: string };
 
@@ -21,7 +22,7 @@ export function ChoicePopup({
       {visibleChoices(frame, choices.length, cursor).map((i) => {
         const c = choices[i]!;
         return (
-          <Text key={i} wrap="truncate-end" inverse={i === cursor} color={c.color}>
+          <Text key={i} wrap="truncate-end" inverse={i === cursor} color={paint(c.color)}>
             {`${i === cursor ? "▶" : " "} ${c.hint ? `${c.hint}  ` : ""}${c.label}`}
           </Text>
         );

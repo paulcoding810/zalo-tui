@@ -25,3 +25,12 @@ test("the login screen shows the QR in full, compact, or asks for a bigger windo
   assert.equal(loginLayout(qr, 80, 20, 4).layout, "too-small");
   assert.equal(loginLayout(qr, 40, 40, 4).layout, "too-small");
 });
+
+import { colorsOff } from "../src/ui/theme.ts";
+
+test("NO_COLOR turns colours off unless FORCE_COLOR asks for them", () => {
+  assert.equal(colorsOff({}), false);
+  assert.equal(colorsOff({ NO_COLOR: "" }), false);
+  assert.equal(colorsOff({ NO_COLOR: "1" }), true);
+  assert.equal(colorsOff({ NO_COLOR: "1", FORCE_COLOR: "1" }), false);
+});

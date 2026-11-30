@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { commandSuggestions, type CommandSuggestion } from "../commands.ts";
 import { EVERYONE, filterMembers, mentionQuery, type Member } from "../mentions.ts";
 import { composerLines, composerWindow, cursorLine, verticalMove, wordStart } from "./composerLayout.ts";
+import { paint } from "./theme.ts";
 
 type Draft = { chars: string[]; cursor: number; picks: Member[] };
 
@@ -225,7 +226,7 @@ export function Composer({
         const i = suggestionTop + j;
         return (
           <Text key={item.key} wrap="truncate-end">
-            <Text color="cyan">{i === chosen ? "▶ " : "  "}</Text>
+            <Text color={paint("cyan")}>{i === chosen ? "▶ " : "  "}</Text>
             <Text inverse={i === chosen}>{item.label}</Text>
             {item.detail ? <Text dimColor>{`  ${item.detail}`}</Text> : null}
             {j === 0 ? <Text dimColor>{`  · ${commands.length > 0 ? T.commandHint : T.mentionHint}`}</Text> : null}
@@ -234,7 +235,7 @@ export function Composer({
       })}
       {placeholder ? (
         <Text wrap="truncate-end">
-          <Text color="gray">{"> "}</Text>
+          <Text color={paint("gray")}>{"> "}</Text>
           <Text dimColor>{enabled ? T.composerIdle : T.composerDisabled}</Text>
         </Text>
       ) : (
@@ -246,7 +247,7 @@ export function Composer({
           const at = hasCursor ? (chars[cursor] === undefined || chars[cursor] === "\n" ? " " : chars[cursor]!) : "";
           return (
             <Text key={row} wrap="truncate-end">
-              <Text color={active ? "cyan" : "gray"}>{row === 0 ? "> " : view.top > 0 && i === 0 ? "↑ " : "  "}</Text>
+              <Text color={paint(active ? "cyan" : "gray")}>{row === 0 ? "> " : view.top > 0 && i === 0 ? "↑ " : "  "}</Text>
               {hasCursor ? (
                 <>
                   {Array.from(text).slice(0, offset).join("")}
@@ -261,7 +262,7 @@ export function Composer({
         })
       )}
       {status ? (
-        <Text color={sending ? undefined : "red"} dimColor={sending} wrap="truncate-end">
+        <Text color={paint(sending ? undefined : "red")} dimColor={sending} wrap="truncate-end">
           {status}
         </Text>
       ) : null}

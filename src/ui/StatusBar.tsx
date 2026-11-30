@@ -4,6 +4,7 @@ import { T } from "../i18n.ts";
 import { packageRoot, upgradeCommand } from "../update.ts";
 import type { GroupNotify, NotifyMode } from "../notify.ts";
 import type { Connection } from "../store.ts";
+import { paint } from "./theme.ts";
 
 const COLORS = { idle: "gray", connecting: "yellow", connected: "green", closed: "red" } as const;
 
@@ -42,8 +43,8 @@ export function StatusBar({ connection, selfName, focus, notify, notifyGroups, t
   const tail = statusTail({ lead: `● ${label}${extra}`, selfName, notice, hints, columns });
   return (
     <Text wrap="truncate-end">
-      <Text color={COLORS[connection.state]}>● {label}</Text>
-      {extra ? <Text color="yellow">{extra}</Text> : null}
+      <Text color={paint(COLORS[connection.state])}>● {label}</Text>
+      {extra ? <Text color={paint("yellow")}>{extra}</Text> : null}
       <Text dimColor>{tail}</Text>
     </Text>
   );

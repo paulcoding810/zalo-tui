@@ -2,6 +2,7 @@ import { Box, Text } from "ink";
 import { fitWidth } from "../format.ts";
 import { T } from "../i18n.ts";
 import type { Thread } from "../store.ts";
+import { paint, frame } from "./theme.ts";
 
 type Props = {
   threads: Thread[];
@@ -33,17 +34,16 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
       flexDirection="column"
       width={width}
       height={height + 2}
-      borderStyle="round"
-      borderColor={focused ? "cyan" : "gray"}
+      {...frame(focused)}
     >
       {showFilter ? (
-        <Text color="yellow" wrap="truncate-end">
+        <Text color={paint("yellow")} wrap="truncate-end">
           / {filter}
           {filtering ? "▏" : ""}
         </Text>
       ) : null}
       {lookup ? (
-        <Text color="cyan" wrap="truncate-end">
+        <Text color={paint("cyan")} wrap="truncate-end">
           {visible.length ? T.lookupHintWithChats : T.lookupHint}
         </Text>
       ) : null}
@@ -59,7 +59,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
         const isMuted = (muted[t.key] ?? 0) > now;
         return (
           <Box key={t.key} width={inner + 1} height={1} overflow="hidden">
-            <Text color={isSelected ? "cyan" : undefined}>{isSelected ? "▶" : " "}</Text>
+            <Text color={paint(isSelected ? "cyan" : undefined)}>{isSelected ? "▶" : " "}</Text>
             <Text
               bold={count > 0 || t.key === activeKey}
               inverse={isSelected && focused}
@@ -69,7 +69,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
               {name}
             </Text>
             <Box flexGrow={1} />
-            {badge ? <Text color="red">{badge}</Text> : null}
+            {badge ? <Text color={paint("red")}>{badge}</Text> : null}
           </Box>
         );
       })}

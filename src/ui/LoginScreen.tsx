@@ -2,6 +2,7 @@ import { Box, Text, useWindowSize } from "ink";
 import stringWidth from "string-width";
 import { T } from "../i18n.ts";
 import type { RenderedQR } from "../qr.ts";
+import { paint } from "./theme.ts";
 
 type Props = {
   qr: RenderedQR | null;
@@ -29,22 +30,22 @@ export function LoginScreen({ qr, status, notice }: Props) {
     return (
       <Box flexDirection="column" paddingX={1}>
         <Text>{qr.text}</Text>
-        <Text color="green" wrap="truncate-end">{status || T.scanPrompt}</Text>
+        <Text color={paint("green")} wrap="truncate-end">{status || T.scanPrompt}</Text>
       </Box>
     );
   }
   return (
     <Box flexDirection="column" paddingX={1}>
-      <Text bold color="cyan">
+      <Text bold color={paint("cyan")}>
         {T.appTitle}
       </Text>
-      {notice ? <Text color="yellow">{notice}</Text> : null}
+      {notice ? <Text color={paint("yellow")}>{notice}</Text> : null}
       <Text>{T.scanPrompt}</Text>
       {qr?.text && fit?.layout === "full" ? <Text>{qr.text}</Text> : null}
-      {qr?.text && fit?.layout === "too-small" ? <Text color="yellow">{T.qrTooSmall(fit.width, fit.height, qr.path)}</Text> : null}
+      {qr?.text && fit?.layout === "too-small" ? <Text color={paint("yellow")}>{T.qrTooSmall(fit.width, fit.height, qr.path)}</Text> : null}
       {qr && !qr.text ? <Text>{T.qrFallback(qr.path)}</Text> : null}
       {!qr ? <Text dimColor>{T.requestingQr}</Text> : null}
-      <Text color="green">{status}</Text>
+      <Text color={paint("green")}>{status}</Text>
       <Text dimColor>{T.quitHint}</Text>
     </Box>
   );
