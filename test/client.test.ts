@@ -359,3 +359,26 @@ test("group changes show as a line in the chat, rename the group, and don't coun
   assert.equal(store.getState().unread["group:9"], undefined);
   client.stop();
 });
+
+test("stickers are looked up once in batches and labelled with their pack name", async () => {
+  const listener = new EventEmitter();
+  const calls: string[] = [];
+  const api = {
+    listener,
+    getStickersDetail: async (ids: number[]) => (calls.push(`detail ${ids.join(",")}`), ids.map((id) => ({ id, cateId: 10398, stickerUrl: `https://zalo-api.zadn.vn/sticker/${id}`, stickerWebpUrl: null, text: "[^10398.1^]" }))),
+    getStickerCategoryInfo: async (cateId: number) => (calls.push(`pack ${cateId}`), { id: cateId, name: "Tonton Friends" }),
+  };
+  const store = new Store();
+  store.update((s) => ({ ...s, notify: "off" }));
+  const client = new ZaloClient(api as never, store) as unknown as { selfId: string; attachListener: () => void; stop: () => void };
+  client.selfId = "1";
+  client.attachListener();
+  const sticker = (msgId: string, id: number) => raw({ msgId, msgType: "chat.sticker", content: { id, catId: 10398, type: 7 } });
+  listener.emit("old_messages", [sticker("1", 23037), sticker("2", 23038), sticker("3", 23037)], ThreadType.User);
+  await new Promise((r) => setTimeout(r, 700));
+  listener.emit("message", sticker("4", 23038));
+  await new Promise((r) => setTimeout(r, 700));
+  assert.deepEqual(calls, ["detail 23037,23038", "pack 10398"]);
+  assert.deepEqual(store.getState().stickers["23037"], { text: "Tonton Friends", url: "https://zalo-api.zadn.vn/sticker/23037" });
+  client.stop();
+});

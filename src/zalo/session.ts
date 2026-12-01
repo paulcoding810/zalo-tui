@@ -97,6 +97,27 @@ export function saveContacts(contacts: Contacts): void {
   writeFileSync(contactsPath, JSON.stringify(contacts), { mode: 0o600 });
 }
 
+const stickersPath = join(stateDir, "stickers.json");
+
+export function loadStickers(): Record<string, { text: string; url: string }> {
+  try {
+    const raw = JSON.parse(readFileSync(stickersPath, "utf8"));
+    const out: Record<string, { text: string; url: string }> = {};
+    for (const [id, v] of Object.entries(raw ?? {})) {
+      const e = v as { text?: unknown; url?: unknown };
+      if (/^\d+$/.test(id) && typeof e?.url === "string") out[id] = { text: typeof e.text === "string" ? e.text : "", url: e.url };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function saveStickers(stickers: Record<string, { text: string; url: string }>): void {
+  ensureStateDir();
+  writeFileSync(stickersPath, JSON.stringify(stickers), { mode: 0o600 });
+}
+
 const draftsPath = join(stateDir, "drafts.json");
 
 export function loadDrafts(): Record<string, string> {
@@ -221,6 +242,7 @@ export async function loginWithQR(callback: LoginQRCallback): Promise<API> {
 
 const LOCAL_DATA = [
   "credentials.json",
+  "stickers.json",
   "messages.json",
   "read.json",
   "activity.json",

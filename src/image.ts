@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { imageSize } from "image-size";
 import { PNG } from "pngjs";
-import type { ChatMessage } from "./store.ts";
+import { stickerId, type ChatMessage, type StickerInfo } from "./store.ts";
 
 export type ImageMode = "kitty" | "blocks" | "off";
 
@@ -19,7 +19,9 @@ function webUrl(value: unknown): string | null {
   return typeof value === "string" && /^https?:\/\/\S+$/.test(value.trim()) ? value.trim() : null;
 }
 
-export function photoUrl(m: ChatMessage): string | null {
+export function photoUrl(m: ChatMessage, stickers: Record<string, StickerInfo> = {}): string | null {
+  const sticker = stickerId(m);
+  if (sticker) return webUrl(stickers[sticker]?.url);
   if (m.recalled || !m.source || !PHOTO_TYPES.has(m.source.msgType)) return null;
   const content = m.source.content;
   if (!content || typeof content !== "object") return null;

@@ -65,3 +65,9 @@ test("a real image renders to the size it was fitted to", { skip: process.platfo
   assert.equal(kitty.lines.length, 5);
   assert.ok(kitty.transmit?.startsWith("\x1b_Ga=T"));
 });
+
+test("stickers open in the viewer once their image is known", () => {
+  const sticker = message("chat.sticker", { id: 23037, catId: 10398, type: 7 });
+  assert.equal(photoUrl(sticker), null);
+  assert.equal(photoUrl(sticker, { "23037": { text: "Tonton Friends", url: "https://zalo-api.zadn.vn/s/23037" } }), "https://zalo-api.zadn.vn/s/23037");
+});

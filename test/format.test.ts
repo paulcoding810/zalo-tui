@@ -108,3 +108,12 @@ test("names are cut to a display width, counting wide characters and emoji as tw
   assert.equal(fitWidth("👨‍👩‍👧 Family", 3), "👨‍👩‍👧…");
   assert.equal(fitWidth("abc", 0), "");
 });
+
+import { buildLines } from "../src/ui/MessagePane.tsx";
+
+test("a sticker shows its pack name once known", () => {
+  const m = { id: "1", threadKey: "user:7", senderName: "An", isSelf: false, ts: 0, text: "[sticker]", source: { content: { id: 5, catId: 9, type: 7 }, msgType: "chat.sticker", propertyExt: undefined, uidFrom: "7", msgId: "1", cliMsgId: "2", ts: "0", ttl: 0 } };
+  const text = (stickers = {}) => buildLines([m], 80, {}, "", null, null, stickers).map((l) => l.segments.map((s) => s.text).join("")).join("");
+  assert.equal(text(), "[sticker]");
+  assert.equal(text({ "5": { text: "Tonton Friends", url: "https://x/5" } }), "[sticker] Tonton Friends");
+});

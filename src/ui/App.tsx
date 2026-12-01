@@ -241,7 +241,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const shownKey = activeListed || !filter.trim() ? state.activeKey : null;
   const active = shownKey ? state.threads[shownKey] ?? null : null;
   const messages = shownKey ? state.messages[shownKey] ?? [] : [];
-  const photos = useMemo(() => messages.filter((m) => photoUrl(m)), [messages]);
+  const photos = useMemo(() => messages.filter((m) => photoUrl(m, state.stickers)), [messages, state.stickers]);
   const viewIndex = viewing ? photos.findIndex((m) => m.id === viewing) : -1;
   const viewed = viewIndex === -1 ? undefined : photos[viewIndex];
   useEffect(() => {
@@ -366,6 +366,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     selfId: state.selfId,
     dividerTs: dividerTs(state),
     seen: shownKey ? seenLabel(state, shownKey) : null,
+    stickers: state.stickers,
     scroll,
     selectedId: selectedMsg?.id ?? null,
     followSelection: follow,
@@ -662,7 +663,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     }
     if (viewed) {
       if (key.escape || input === "v" || input === "q" || input === "h") return setViewing(null);
-      if (input === "o") return openLink(photoUrl(viewed)!);
+      if (input === "o") return openLink(photoUrl(viewed, state.stickers)!);
       const step = input === "j" || key.downArrow ? 1 : input === "k" || key.upArrow ? -1 : 0;
       if (step) {
         const next = photos[viewIndex + step];
@@ -805,7 +806,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       if (input === "v" && selectedMsg) {
         if (IMAGE_MODE === "off") return flash(T.imagesOff);
-        if (!photoUrl(selectedMsg)) return flash(T.noPhotoHere);
+        if (!photoUrl(selectedMsg, state.stickers)) return flash(T.noPhotoHere);
         setSelectedMsgId(selectedMsg.id);
         return setViewing(selectedMsg.id);
       }
@@ -995,7 +996,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           <HelpPane width={columns - sidebarWidth} height={paneHeight} offset={helpOffset} />
         ) : viewed && IMAGE_MODE !== "off" ? (
           <ImagePane
-            url={photoUrl(viewed)!}
+            url={photoUrl(viewed, state.stickers)!}
             index={viewIndex + 1}
             total={photos.length}
             width={columns - sidebarWidth}

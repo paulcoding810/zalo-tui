@@ -75,11 +75,25 @@ export type State = {
   typing: Record<string, Record<string, number>>;
   seen: Record<string, SeenMark>;
   profile: string | null;
+  stickers: Record<string, StickerInfo>;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
 
 export type SeenMark = { msgId: string; by: string[] };
+
+export type StickerInfo = { text: string; url: string };
+
+export function stickerId(m: Pick<ChatMessage, "source" | "recalled">): string | null {
+  if (m.recalled || m.source?.msgType !== "chat.sticker") return null;
+  const content = m.source.content;
+  const id = content && typeof content === "object" ? (content as Record<string, unknown>).id : undefined;
+  return typeof id === "number" || (typeof id === "string" && /^\d+$/.test(id)) ? String(id) : null;
+}
+
+export function addStickers(state: State, stickers: Record<string, StickerInfo>): State {
+  return Object.keys(stickers).length ? { ...state, stickers: { ...state.stickers, ...stickers } } : state;
+}
 
 export const TYPING_MS = 7000;
 
@@ -117,6 +131,7 @@ export function initialState(): State {
     typing: {},
     seen: {},
     profile: null,
+    stickers: {},
   };
 }
 

@@ -2,7 +2,7 @@ import { Box, Text } from "ink";
 import { T } from "../i18n.ts";
 import { reactionIcon } from "../reactions.ts";
 import { formatTime, hyperlink, linkSegments, textLinkRanges, wrapWithOffsets, type LinkRange, type Segment } from "../format.ts";
-import { reactionKey, reactionSummary, type ChatMessage, type ReactionCount, type ReactionEntry, type Thread } from "../store.ts";
+import { reactionKey, reactionSummary, stickerId, type StickerInfo, type ChatMessage, type ReactionCount, type ReactionEntry, type Thread } from "../store.ts";
 import { paint, frame } from "./theme.ts";
 
 type Line = {
@@ -36,6 +36,7 @@ export function buildLines(
   selfId = "",
   dividerTs: number | null = null,
   seen: { msgId: string; text: string } | null = null,
+  stickers: Record<string, StickerInfo> = {},
 ): Line[] {
   const lines: Line[] = [];
   let dividerDone = dividerTs === null;
@@ -66,7 +67,9 @@ export function buildLines(
     const prefixLength = Array.from(`${time} ${sender}: `).length;
     const summary = m.recalled ? [] : reactionSummary(reactions[reactionKey(m.threadKey, m.id)], selfId);
     const labelled = !!m.url && !m.text.includes(m.url);
-    const text = m.recalled ? T.recalled : labelled ? `${m.text} ↗` : m.text;
+    const sticker = stickerId(m);
+    const named = sticker && stickers[sticker]?.text ? `${m.text} ${stickers[sticker]!.text}` : m.text;
+    const text = m.recalled ? T.recalled : labelled ? `${named} ↗` : named;
     const ranges: LinkRange[] = m.recalled
       ? []
       : labelled
@@ -128,14 +131,15 @@ export function paneLayout(options: {
   selfId: string;
   dividerTs?: number | null;
   seen?: { msgId: string; text: string } | null;
+  stickers?: Record<string, StickerInfo>;
   scroll: number;
   selectedId: string | null;
   followSelection: boolean;
   width: number;
   height: number;
 }): PaneLayout {
-  const { messages, reactions, selfId, dividerTs = null, seen = null, scroll, selectedId, followSelection, width, height } = options;
-  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs, seen);
+  const { messages, reactions, selfId, dividerTs = null, seen = null, stickers = {}, scroll, selectedId, followSelection, width, height } = options;
+  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs, seen, stickers);
   const max = Math.max(0, lines.length - height);
   let offset = Math.min(scroll, max);
   const first = selectedId && followSelection ? lines.findIndex((l) => l.msgId === selectedId) : -1;

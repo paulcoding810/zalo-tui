@@ -13,10 +13,12 @@ import {
   loadCache,
   loadContacts,
   loadReadState,
+  loadStickers,
   saveActivity,
   saveCache,
   saveContacts,
   saveReadState,
+  saveStickers,
   wipeAccountData,
   wipeLocalData,
   type Contacts,
@@ -34,6 +36,7 @@ import {
   applyReadState,
   applyReaction,
   asRecalled,
+  addStickers,
   clearChat,
   forgetAccount,
   markRecalled,
@@ -49,8 +52,10 @@ import {
   TYPING_MS,
   threadKey,
   upsertThreads,
+  stickerId,
   type ChatMessage,
   type State,
+  type StickerInfo,
   type Store,
 } from "../store.ts";
 
@@ -160,6 +165,10 @@ export class ZaloClient {
   private syncedAt = 0;
   private resume = false;
   private reactionsPending = new Set<Kind>();
+  private stickerQueue = new Set<string>();
+  private stickersAsked = new Set<string>();
+  private stickerTimer: NodeJS.Timeout | null = null;
+  private packNames = new Map<number, string>();
   private namesLoaded = false;
   private api: API;
   private resolveApi!: (api: API) => void;
@@ -211,7 +220,51 @@ export class ZaloClient {
       this.syncedAt = this.sync.at ?? 0;
     }
     const read = loadReadState() ?? { since: Date.now(), chats: {} };
-    this.store.update((s) => applyReadState(s, read));
+    this.store.update((s) => applyReadState(addStickers(s, loadStickers()), read));
+    this.queueStickers(Object.values(this.store.getState().messages).flat());
+  }
+
+  private queueStickers(messages: ChatMessage[]): void {
+    const known = this.store.getState().stickers;
+    for (const m of messages) {
+      const id = stickerId(m);
+      if (id && !known[id] && !this.stickersAsked.has(id)) this.stickerQueue.add(id);
+    }
+    if (this.stickerQueue.size === 0 || this.stickerTimer) return;
+    this.stickerTimer = setTimeout(() => {
+      this.stickerTimer = null;
+      void this.lookUpStickers();
+    }, 500);
+  }
+
+  private async lookUpStickers(): Promise<void> {
+    const ids = [...this.stickerQueue];
+    this.stickerQueue.clear();
+    for (const id of ids) this.stickersAsked.add(id);
+    const found: Record<string, StickerInfo> = {};
+    const packOf: Record<string, number> = {};
+    for (const batch of chunk(ids, 20)) {
+      const details = await this.api.getStickersDetail(batch.map(Number)).catch(() => null);
+      for (const d of details ?? []) {
+        const url = d?.stickerUrl || d?.stickerWebpUrl;
+        if (!d || typeof url !== "string" || !url) continue;
+        found[String(d.id)] = { text: "", url };
+        if (Number.isInteger(d.cateId) && d.cateId > 0) packOf[String(d.id)] = d.cateId;
+      }
+    }
+    for (const cateId of new Set(Object.values(packOf))) {
+      if (!this.packNames.has(cateId)) {
+        const info = await this.api.getStickerCategoryInfo(cateId).catch(() => null);
+        this.packNames.set(cateId, typeof info?.name === "string" ? cleanText(info.name) : "");
+      }
+    }
+    for (const [id, cateId] of Object.entries(packOf)) found[id]!.text = this.packNames.get(cateId) ?? "";
+    debugLog(`stickers looked up: ${Object.keys(found).length} of ${ids.length}`);
+    if (Object.keys(found).length === 0 || this.loggedOut) return;
+    this.store.update((s) => addStickers(s, found));
+    try {
+      saveStickers(this.store.getState().stickers);
+    } catch {}
   }
 
   private applyContacts(contacts: Contacts): void {
@@ -594,6 +647,7 @@ export class ZaloClient {
       }
       return next;
     });
+    this.queueStickers(converted);
     if (live) {
       this.store.update((s) => fresh.reduce((next, m) => (m.senderId ? stopTyping(next, m.threadKey, m.senderId) : next), s));
       this.notify(fresh);
@@ -830,6 +884,8 @@ export class ZaloClient {
     this.reactionTimer = null;
     if (this.typingTimer) clearTimeout(this.typingTimer);
     this.typingTimer = null;
+    if (this.stickerTimer) clearTimeout(this.stickerTimer);
+    this.stickerTimer = null;
     if (this.saveTimer) clearTimeout(this.saveTimer);
     this.saveTimer = null;
     if (this.cacheTimer) clearTimeout(this.cacheTimer);
