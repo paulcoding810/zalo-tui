@@ -708,6 +708,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (key.return) {
         const pin = pins[cursor]!;
         setPinList(null);
+        if (pin.poll && pin.poll.options.length === 0) return flash(T.pollEmpty);
         if (pin.poll) return setPollView({ msgId: "", poll: pin.poll, cursor: Math.max(0, pin.poll.options.findIndex((o) => o.mine)) });
         const loaded = pin.msgId ? messages.find((m) => m.id === pin.msgId) : undefined;
         if (loaded) {
@@ -726,7 +727,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (key.downArrow || input === "j") return setPollView({ ...pollView, cursor: Math.min(poll.options.length - 1, cursor + 1) });
       if (key.return || input === "x") {
         if (poll.closed) return flash(T.pollClosed);
-        const choice = input === "x" ? [] : nextVote(poll, poll.options[cursor]!.id);
+        const option = poll.options[cursor];
+        if (input !== "x" && !option) return flash(T.pollEmpty);
+        const choice = input === "x" ? [] : nextVote(poll, option!.id);
         client
           .vote(poll, choice)
           .then((updated) => {
@@ -933,7 +936,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         flash(T.pollLoading);
         client
           .poll(target)
-          .then((poll) => setPollView({ msgId: target.id, poll, cursor: Math.max(0, poll.options.findIndex((o) => o.mine)) }))
+          .then((poll) => (poll.options.length ? setPollView({ msgId: target.id, poll, cursor: Math.max(0, poll.options.findIndex((o) => o.mine)) }) : flash(T.pollEmpty)))
           .catch((e) => flash(T.pollFailed(errorMessage(e))));
         return;
       }
