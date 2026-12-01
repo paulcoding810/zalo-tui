@@ -9,7 +9,7 @@ process.env.ZALO_TUI_HOME = home;
 const { ZaloClient } = await import("../src/zalo/client.ts");
 const { Store } = await import("../src/store.ts");
 
-const files = ["credentials.json", "messages.json", "read.json", "activity.json", "drafts.json", "api-version.json", "update-check.json", "settings.json"];
+const files = ["credentials.json", "messages.json", "read.json", "activity.json", "contacts.json", "drafts.json", "api-version.json", "update-check.json", "settings.json"];
 
 function seed() {
   for (const name of files) writeFileSync(join(home, name), "{}");

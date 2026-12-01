@@ -66,6 +66,39 @@ export function deleteCache(): void {
   rmSync(cachePath, { force: true });
 }
 
+const contactsPath = join(stateDir, "contacts.json");
+
+export const CONTACTS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+export type Contacts = { savedAt: number; selfName: string; friends: [string, string][]; groups: [string, string][] };
+
+function pairs(value: unknown): [string, string][] {
+  return Array.isArray(value) ? value.filter((p): p is [string, string] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string") : [];
+}
+
+export function loadContacts(): Contacts | null {
+  try {
+    const raw = JSON.parse(readFileSync(contactsPath, "utf8"));
+    if (!raw || typeof raw.savedAt !== "number") return null;
+    return { savedAt: raw.savedAt, selfName: typeof raw.selfName === "string" ? raw.selfName : "", friends: pairs(raw.friends), groups: pairs(raw.groups) };
+  } catch {
+    return null;
+  }
+}
+
+export function saveContacts(contacts: Contacts): void {
+  ensureStateDir();
+  writeFileSync(contactsPath, JSON.stringify(contacts), { mode: 0o600 });
+}
+
+export function cacheSavedAt(): number {
+  try {
+    return statSync(cachePath).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
 const draftsPath = join(stateDir, "drafts.json");
 
 export function loadDrafts(): Record<string, string> {
@@ -193,6 +226,7 @@ const LOCAL_DATA = [
   "messages.json",
   "read.json",
   "activity.json",
+  "contacts.json",
   "drafts.json",
   "api-version.json",
   "update-check.json",

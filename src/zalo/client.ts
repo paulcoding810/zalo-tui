@@ -5,7 +5,22 @@ import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
 import { parseReactionContent } from "../reactions.ts";
 import { metaAction, type MetaAction } from "./meta.ts";
-import { cacheEnabled, deleteCache, loadActivity, loadCache, loadReadState, saveActivity, saveCache, saveReadState, wipeLocalData } from "./session.ts";
+import {
+  cacheEnabled,
+  cacheSavedAt,
+  CONTACTS_MAX_AGE_MS,
+  deleteCache,
+  loadActivity,
+  loadCache,
+  loadContacts,
+  loadReadState,
+  saveActivity,
+  saveCache,
+  saveContacts,
+  saveReadState,
+  wipeLocalData,
+  type Contacts,
+} from "./session.ts";
 import { mutedUntil, notificationContent, notifySkipReason, showNotification } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
@@ -44,6 +59,30 @@ const CACHE_SAVE_MS = 15_000;
 const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
 const REACTION_FALLBACK_MS = 3000;
+const SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+
+type Kind = "user" | "group";
+export type SyncCursors = { messages: Partial<Record<Kind, string>>; reactions: Partial<Record<Kind, string>> };
+
+export function readSyncCursors(cache: unknown): SyncCursors {
+  const sync = cache && typeof cache === "object" ? (cache as { sync?: unknown }).sync : undefined;
+  const ids = (value: unknown): Partial<Record<Kind, string>> => {
+    const out: Partial<Record<Kind, string>> = {};
+    if (!value || typeof value !== "object") return out;
+    for (const kind of ["user", "group"] as const) {
+      const id = (value as Record<string, unknown>)[kind];
+      if (typeof id === "string" && /^\d+$/.test(id)) out[kind] = id;
+    }
+    return out;
+  };
+  const raw = sync && typeof sync === "object" ? (sync as Record<string, unknown>) : {};
+  return { messages: ids(raw.messages), reactions: ids(raw.reactions) };
+}
+
+function laterId(a: string | undefined, b: string | null): string | undefined {
+  if (!b) return a;
+  return !a || isOlderId(a, b) ? b : a;
+}
 
 export function isOlderId(a: string, b: string): boolean {
   return /^\d+$/.test(a) && /^\d+$/.test(b) && BigInt(a) < BigInt(b);
@@ -109,6 +148,10 @@ export class ZaloClient {
   private saveTimer: NodeJS.Timeout | null = null;
   private unsubscribe: (() => void) | null = null;
   private preloaded = false;
+  private sync: SyncCursors = { messages: {}, reactions: {} };
+  private syncedAt = 0;
+  private resume = false;
+  private reactionsPending = new Set<Kind>();
   private namesLoaded = false;
   private api: API;
   private resolveApi!: (api: API) => void;
@@ -151,12 +194,26 @@ export class ZaloClient {
     const activity = loadActivity();
     this.savedActivity = JSON.stringify(activity);
     this.store.update((s) => setConnection(applyActivity(s, activity), { state: "connecting" }));
+    const contacts = loadContacts();
+    if (contacts) this.applyContacts(contacts);
     if (this.cacheOn) {
       const cache = loadCache();
       this.store.update((s) => applyCache(s, cache));
+      this.sync = readSyncCursors(cache);
+      this.syncedAt = cacheSavedAt();
     }
     const read = loadReadState() ?? { since: Date.now(), chats: {} };
     this.store.update((s) => applyReadState(s, read));
+  }
+
+  private applyContacts(contacts: Contacts): void {
+    this.store.update((s) => {
+      const next = upsertThreads(s, [
+        ...contacts.friends.map(([id, name]) => ({ id, kind: "user" as const, name })),
+        ...contacts.groups.map(([id, name]) => ({ id, kind: "group" as const, name })),
+      ]);
+      return contacts.selfName ? { ...next, selfName: cleanText(contacts.selfName) } : next;
+    });
   }
 
   private toChatMessage(m: Message): ChatMessage {
@@ -206,35 +263,42 @@ export class ZaloClient {
     this.attachListener();
     this.connect();
     void this.loadMuted();
-    const [account, friends, groups] = await Promise.all([
-      this.api.fetchAccountInfo().catch(() => null),
-      this.api.getAllFriends().catch(() => []),
-      this.api.getAllGroups().catch(() => ({ gridVerMap: {} })),
-    ]);
-    const selfName = account?.profile.displayName || account?.profile.zaloName || selfId;
-    this.store.update((s) => ({ ...s, selfId, selfName: cleanText(selfName) }));
-    this.store.update((s) =>
-      upsertThreads(
-        s,
-        friends.map((f) => ({ id: f.userId, kind: "user" as const, name: f.displayName || f.zaloName || f.userId })),
-      ),
-    );
-    await this.loadGroups(Object.keys(groups.gridVerMap ?? {}));
+    const saved = loadContacts();
+    if (!saved || Date.now() - saved.savedAt >= CONTACTS_MAX_AGE_MS) await this.refreshContacts(selfId);
     this.namesLoaded = true;
     for (const t of Object.values(this.store.getState().threads)) if (t.placeholder) void this.resolveName(t.key);
   }
 
-  private async loadGroups(ids: string[]): Promise<void> {
+  private async refreshContacts(selfId: string): Promise<void> {
+    const [account, friends, groups] = await Promise.all([
+      this.api.fetchAccountInfo().catch(() => null),
+      this.api.getAllFriends().catch(() => null),
+      this.api.getAllGroups().catch(() => null),
+    ]);
+    const selfName = cleanText(account?.profile.displayName || account?.profile.zaloName || selfId);
+    const friendPairs: [string, string][] = (friends ?? []).map((f) => [f.userId, f.displayName || f.zaloName || f.userId]);
+    const groupPairs = await this.loadGroups(Object.keys(groups?.gridVerMap ?? {}));
+    const contacts: Contacts = { savedAt: Date.now(), selfName, friends: friendPairs, groups: groupPairs.pairs };
+    this.applyContacts(contacts);
+    if (account && friends && groups && groupPairs.complete && !this.loggedOut) {
+      try {
+        saveContacts(contacts);
+      } catch {}
+    }
+  }
+
+  private async loadGroups(ids: string[]): Promise<{ pairs: [string, string][]; complete: boolean }> {
+    const pairs: [string, string][] = [];
+    let complete = true;
     for (const batch of chunk(ids, 50)) {
       const info = await this.api.getGroupInfo(batch).catch(() => null);
-      if (!info) continue;
-      this.store.update((s) =>
-        upsertThreads(
-          s,
-          batch.map((id) => ({ id, kind: "group" as const, name: info.gridInfoMap[id]?.name || id })),
-        ),
-      );
+      if (!info) {
+        complete = false;
+        continue;
+      }
+      for (const id of batch) pairs.push([id, info.gridInfoMap[id]?.name || id]);
     }
+    return { pairs, complete };
   }
 
   setCacheEnabled(enabled: boolean): void {
@@ -255,7 +319,7 @@ export class ZaloClient {
     const from = this.cachedFrom;
     if (from && from.messages === messages && from.reactions === reactions && from.people === people) return;
     try {
-      saveCache(cacheSnapshot(this.store.getState()));
+      saveCache({ ...cacheSnapshot(this.store.getState()), sync: this.sync });
       this.cachedFrom = { messages, reactions, people };
     } catch {}
   }
@@ -325,22 +389,37 @@ export class ZaloClient {
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.historyLoaded.clear();
       this.pages.clear();
-      listener.requestOldMessages(ThreadType.User);
-      listener.requestOldMessages(ThreadType.Group);
+      this.resume = this.syncedAt > 0 && Date.now() - this.syncedAt < SYNC_MAX_AGE_MS;
+      const fromUser = this.resume ? this.sync.messages.user : undefined;
+      const fromGroup = this.resume ? this.sync.messages.group : undefined;
+      debugLog(`history from: user ${fromUser ? "last sync" : "start"}, group ${fromGroup ? "last sync" : "start"}`);
+      listener.requestOldMessages(ThreadType.User, fromUser);
+      listener.requestOldMessages(ThreadType.Group, fromGroup);
       if (this.reactionTimer) clearTimeout(this.reactionTimer);
       this.reactionTimer = setTimeout(() => this.requestReactions(), REACTION_FALLBACK_MS);
     });
     listener.on("disconnected", (code, reason) => {
+      if (this.store.getState().connection.state === "connected") this.syncedAt = Date.now();
       this.store.update((s) => setConnection(s, { state: "connecting", reason: closeReason(code, reason, this.stopping) }));
     });
     listener.on("closed", (code, reason) => {
+      if (this.store.getState().connection.state === "connected") this.syncedAt = Date.now();
       this.store.update((s) => setConnection(s, { state: "closed", reason: closeReason(code, reason, this.stopping) }));
     });
     listener.on("error", () => {});
-    listener.on("message", (m) => this.ingest([m], true));
+    listener.on("message", (m) => {
+      this.ingest([m], true);
+      const type = m.type === ThreadType.Group ? ThreadType.Group : ThreadType.User;
+      if (!this.historyPending.has(type)) {
+        const kind: Kind = type === ThreadType.Group ? "group" : "user";
+        this.sync.messages[kind] = laterId(this.sync.messages[kind], String(m.data.msgId));
+      }
+    });
     listener.on("old_messages", (ms, type) => {
       debugLog(`history ${type === ThreadType.Group ? "group" : "user"}: ${ms.length} messages in ${new Set(ms.map((m) => m.threadId)).size} chats`);
       this.ingest(ms, false);
+      const kind: Kind = type === ThreadType.Group ? "group" : "user";
+      this.sync.messages[kind] = laterId(this.sync.messages[kind], newestId(ms.map((m) => String(m.data.msgId))));
       const next = this.nextPage(`messages:${type}`, ms);
       if (next) {
         if (this.reactionTimer) this.reactionTimer.refresh();
@@ -349,12 +428,19 @@ export class ZaloClient {
       this.historyPending.delete(type);
       if (this.historyPending.size === 0) this.requestReactions();
     });
-    listener.on("reaction", (r) => this.ingestReactions([r]));
+    listener.on("reaction", (r) => {
+      this.ingestReactions([r]);
+      const kind: Kind = r.isGroup ? "group" : "user";
+      if (!this.reactionsPending.has(kind)) this.sync.reactions[kind] = laterId(this.sync.reactions[kind], String(r.data.msgId));
+    });
     listener.on("old_reactions", (rs, isGroup) => {
       debugLog(`reactions ${isGroup ? "group" : "user"}: ${rs.length}`);
       this.ingestReactions(rs);
+      const kind: Kind = isGroup ? "group" : "user";
+      this.sync.reactions[kind] = laterId(this.sync.reactions[kind], newestId(rs.map((r) => String(r.data.msgId))));
       const next = this.nextPage(`reactions:${isGroup}`, rs);
-      if (next) listener.requestOldReactions(isGroup ? ThreadType.Group : ThreadType.User, next);
+      if (next) return listener.requestOldReactions(isGroup ? ThreadType.Group : ThreadType.User, next);
+      this.reactionsPending.delete(kind);
     });
     listener.on("typing", (t) => {
       const uid = String(t.data.uid);
@@ -412,8 +498,9 @@ export class ZaloClient {
     if (!this.reactionTimer) return;
     clearTimeout(this.reactionTimer);
     this.reactionTimer = null;
-    this.api.listener.requestOldReactions(ThreadType.User);
-    this.api.listener.requestOldReactions(ThreadType.Group);
+    this.reactionsPending = new Set(["user", "group"]);
+    this.api.listener.requestOldReactions(ThreadType.User, this.resume ? this.sync.reactions.user : undefined);
+    this.api.listener.requestOldReactions(ThreadType.Group, this.resume ? this.sync.reactions.group : undefined);
   }
 
   private ingestReactions(reactions: Reaction[]): void {

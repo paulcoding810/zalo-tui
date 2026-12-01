@@ -235,3 +235,65 @@ test("before login finishes, calls wait for the session and then go through", as
   failed.detach(new Error("session expired"));
   await assert.rejects(pending, /session expired/);
 });
+
+import { readSyncCursors } from "../src/zalo/client.ts";
+
+function syncHarness() {
+  const listener = Object.assign(new EventEmitter(), {
+    calls: [] as unknown[][],
+    requestOldMessages(...a: unknown[]) {
+      this.calls.push(["messages", ...a]);
+    },
+    requestOldReactions(...a: unknown[]) {
+      this.calls.push(["reactions", ...a]);
+    },
+  });
+  const store = new Store();
+  store.update((s) => ({ ...s, notify: "off" }));
+  const client = new ZaloClient({ listener } as never, store) as unknown as {
+    selfId: string;
+    sync: { messages: Record<string, string>; reactions: Record<string, string> };
+    syncedAt: number;
+    attachListener: () => void;
+    requestReactions: () => void;
+    stop: () => void;
+  };
+  client.selfId = "100";
+  client.attachListener();
+  return { listener, client, store };
+}
+
+test("sync cursors are read from the cache defensively", () => {
+  assert.deepEqual(readSyncCursors({ sync: { messages: { user: "123", group: "x" }, reactions: { group: "9" } } }), { messages: { user: "123" }, reactions: { group: "9" } });
+  assert.deepEqual(readSyncCursors(null), { messages: {}, reactions: {} });
+});
+
+test("a recent sync resumes history and reactions from where it stopped; an old one starts over", () => {
+  const { listener, client } = syncHarness();
+  client.sync = { messages: { user: "500", group: "700" }, reactions: { user: "40" } };
+  client.syncedAt = Date.now() - 60_000;
+  listener.emit("connected");
+  assert.deepEqual(listener.calls.slice(0, 2), [["messages", ThreadType.User, "500"], ["messages", ThreadType.Group, "700"]]);
+  client.requestReactions();
+  assert.deepEqual(listener.calls.slice(2), [["reactions", ThreadType.User, "40"], ["reactions", ThreadType.Group, undefined]]);
+  client.stop();
+
+  const old = syncHarness();
+  old.client.sync = { messages: { user: "500" }, reactions: {} };
+  old.client.syncedAt = Date.now() - 2 * 24 * 60 * 60 * 1000;
+  old.listener.emit("connected");
+  assert.deepEqual(old.listener.calls.slice(0, 2), [["messages", ThreadType.User, undefined], ["messages", ThreadType.Group, undefined]]);
+  old.client.stop();
+});
+
+test("the history cursor follows the pages, and live messages move it only once history is in", () => {
+  const { listener, client } = syncHarness();
+  listener.emit("connected");
+  listener.emit("message", raw({ msgId: "900" }));
+  assert.equal(client.sync.messages.user, undefined);
+  listener.emit("old_messages", [raw({ msgId: "610" }), raw({ msgId: "620" })], ThreadType.User);
+  assert.equal(client.sync.messages.user, "620");
+  listener.emit("message", raw({ msgId: "950" }));
+  assert.equal(client.sync.messages.user, "950");
+  client.stop();
+});
