@@ -1,5 +1,5 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Lang } from "../i18n.ts";
 import type { GroupNotify, NotifyMode } from "../notify.ts";
@@ -8,7 +8,8 @@ import { imageSizeFromFile } from "image-size/fromFile";
 import { statSync } from "node:fs";
 import { Zalo, type API, type Credentials, type LoginQRCallback } from "zca-js";
 
-export const stateDir = process.env.ZALO_TUI_HOME ?? join(homedir(), ".config", "zalo-tui");
+export const stateDir =
+  process.env.ZALO_TUI_HOME ?? (process.env.NODE_TEST_CONTEXT ? mkdtempSync(join(tmpdir(), "zalo-tui-test-")) : join(homedir(), ".config", "zalo-tui"));
 const credentialsPath = join(stateDir, "credentials.json");
 export const qrPath = join(stateDir, "qr.png");
 const settingsPath = join(stateDir, "settings.json");
