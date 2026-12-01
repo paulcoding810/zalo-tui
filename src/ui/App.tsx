@@ -396,7 +396,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const wheel = useRef<(direction: -1 | 1, x: number) => void>(() => {});
   wheel.current = (direction, x) => {
-    if (popupOpen) return;
+    if (popupOpen || overlayOpen || pending) return;
     if (x <= sidebarWidth) {
       if (filtering || threads.length === 0) return;
       if (focus !== "list") setFocus("list");
