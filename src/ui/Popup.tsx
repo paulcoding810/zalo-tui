@@ -1,6 +1,7 @@
 import { Box, Text } from "ink";
 import type { ReactNode } from "react";
 import { paint } from "./theme.ts";
+import { fitWidth } from "../format.ts";
 
 export const TERMINAL_BACKGROUND = "default";
 
@@ -57,7 +58,7 @@ export function Popup({ frame, title, children }: { frame: PopupFrame; title: st
       backgroundColor={TERMINAL_BACKGROUND}
     >
       <Box position="absolute" marginTop={-1} marginLeft={1}>
-        <Text bold> {title} </Text>
+        <Text bold>{` ${fitWidth(title.trim(), Math.max(1, frame.width - 6))} `}</Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} overflow="hidden">
         {children}

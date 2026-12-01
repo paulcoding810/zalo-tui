@@ -178,6 +178,21 @@ export function hyperlink(url: string, text: string): string {
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
+export function fitWidthEnd(text: string, max: number): string {
+  if (stringWidth(text) <= max) return text;
+  if (max <= 0) return "";
+  const parts = Array.from(graphemes.segment(text), (s) => s.segment);
+  let out = "";
+  let used = 0;
+  for (let i = parts.length - 1; i >= 0; i--) {
+    const w = stringWidth(parts[i]!);
+    if (used + w > max - 1) break;
+    out = parts[i]! + out;
+    used += w;
+  }
+  return `…${out}`;
+}
+
 export function fitWidth(text: string, max: number): string {
   if (stringWidth(text) <= max) return text;
   if (max <= 0) return "";

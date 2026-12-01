@@ -117,3 +117,11 @@ test("a sticker shows its pack name once known", () => {
   assert.equal(text(), "[sticker]");
   assert.equal(text({ "5": { text: "Tonton Friends", url: "https://x/5" } }), "[sticker] Tonton Friends");
 });
+
+import { fitWidthEnd } from "../src/format.ts";
+
+test("long text can be cut from the start to keep its end", () => {
+  assert.equal(fitWidthEnd("abcdef", 10), "abcdef");
+  assert.equal(fitWidthEnd("abcdefghij", 5), "…ghij");
+  assert.equal(fitWidthEnd("Nguyễn Thị Hồng", 6), "… Hồng");
+});

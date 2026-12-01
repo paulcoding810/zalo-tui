@@ -6,7 +6,7 @@ import { basename } from "node:path";
 import type { AttachmentRequest } from "../attachment.ts";
 import { classifyInput } from "../commands.ts";
 import { renderQR, type RenderedQR } from "../qr.ts";
-import { messageLinks } from "../format.ts";
+import { fitWidthEnd, messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode, type GroupNotify, type MuteChoice, type NotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
@@ -1217,7 +1217,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         {forwarding && forwardFrame ? (
           <ChoicePopup
             frame={forwardFrame}
-            title={T.forwardTitle(forwarding.filter)}
+            title={T.forwardTitle(fitWidthEnd(forwarding.filter, 20))}
             cursor={Math.min(forwarding.cursor, Math.max(0, forwardTargets.length - 1))}
             choices={forwardTargets.length ? forwardTargets.map((t) => ({ label: `${t.kind === "group" ? "#" : " "}${t.name}` })) : [{ label: T.forwardNoMatch }]}
             footer={T.forwardFooter}
