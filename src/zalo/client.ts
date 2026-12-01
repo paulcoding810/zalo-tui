@@ -93,6 +93,8 @@ function laterId(a: string | undefined, b: string | null): string | undefined {
   return !a || isOlderId(a, b) ? b : a;
 }
 
+export type StickerChoice = { id: number; cateId: number; type: number; url: string; pack: string };
+
 export function isOlderId(a: string, b: string): boolean {
   return /^\d+$/.test(a) && /^\d+$/.test(b) && BigInt(a) < BigInt(b);
 }
@@ -252,12 +254,7 @@ export class ZaloClient {
         if (Number.isInteger(d.cateId) && d.cateId > 0) packOf[String(d.id)] = d.cateId;
       }
     }
-    for (const cateId of new Set(Object.values(packOf))) {
-      if (!this.packNames.has(cateId)) {
-        const info = await this.api.getStickerCategoryInfo(cateId).catch(() => null);
-        this.packNames.set(cateId, typeof info?.name === "string" ? cleanText(info.name) : "");
-      }
-    }
+    for (const cateId of new Set(Object.values(packOf))) await this.packName(cateId);
     for (const [id, cateId] of Object.entries(packOf)) found[id]!.text = this.packNames.get(cateId) ?? "";
     debugLog(`stickers looked up: ${Object.keys(found).length} of ${ids.length}`);
     if (Object.keys(found).length === 0 || this.loggedOut) return;
@@ -758,6 +755,59 @@ export class ZaloClient {
     const data = Buffer.from(await res.arrayBuffer());
     if (data.length > MAX_IMAGE_BYTES) throw new Error(T.imageTooBig);
     return data;
+  }
+
+  private async packName(cateId: number): Promise<string> {
+    if (!this.packNames.has(cateId)) {
+      const info = await this.api.getStickerCategoryInfo(cateId).catch(() => null);
+      this.packNames.set(cateId, typeof info?.name === "string" ? cleanText(info.name) : "");
+    }
+    return this.packNames.get(cateId) ?? "";
+  }
+
+  async searchStickers(query: string, limit = 24): Promise<StickerChoice[]> {
+    const hits = await withTimeout(this.api.searchSticker(query, limit), REQUEST_TIMEOUT_MS);
+    const ids = [...new Set(hits.map((h) => h.sticker_id).filter((id) => Number.isInteger(id)))];
+    if (ids.length === 0) return [];
+    const urls = new Map<number, string>();
+    for (const batch of chunk(ids, 20)) {
+      const details = await withTimeout(this.api.getStickersDetail(batch), REQUEST_TIMEOUT_MS).catch(() => []);
+      for (const d of details) {
+        const url = d?.stickerUrl || d?.stickerWebpUrl;
+        if (d && typeof url === "string" && url) urls.set(d.id, url);
+      }
+    }
+    const choices: StickerChoice[] = [];
+    const seen = new Set<number>();
+    for (const h of hits) {
+      const url = urls.get(h.sticker_id);
+      if (!url || seen.has(h.sticker_id)) continue;
+      seen.add(h.sticker_id);
+      choices.push({ id: h.sticker_id, cateId: h.cate_id, type: h.type, url, pack: await this.packName(h.cate_id) });
+    }
+    this.store.update((s) => addStickers(s, Object.fromEntries(choices.map((c) => [String(c.id), { text: c.pack, url: c.url }]))));
+    return choices;
+  }
+
+  async sendSticker(key: string, sticker: StickerChoice): Promise<void> {
+    const { kind, id } = parseKey(key);
+    const type = kind === "group" ? ThreadType.Group : ThreadType.User;
+    const result = await withTimeout(this.api.sendSticker({ id: sticker.id, cateId: sticker.cateId, type: sticker.type }, id, type), REQUEST_TIMEOUT_MS);
+    if (result?.msgId === undefined) throw new Error(T.zaloRejectedMessage);
+    const msgId = String(result.msgId);
+    this.store.update((s) =>
+      addMessages(s, [
+        {
+          id: msgId,
+          threadKey: key,
+          senderName: "me",
+          isSelf: true,
+          ts: Date.now(),
+          text: messageText({ msgType: "chat.sticker", content: { id: sticker.id, catId: sticker.cateId, type: sticker.type } }),
+          source: { content: { id: sticker.id, catId: sticker.cateId, type: sticker.type }, msgType: "chat.sticker", propertyExt: undefined, uidFrom: this.selfId, msgId, cliMsgId: "", ts: String(Date.now()), ttl: 0 },
+        },
+      ]),
+    );
   }
 
   async findByPhone(phone: string): Promise<string | null> {

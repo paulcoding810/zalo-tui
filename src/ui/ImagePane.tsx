@@ -14,6 +14,7 @@ type Props = {
   truecolor: boolean;
   fetchImage: (url: string) => Promise<Buffer>;
   write?: (data: string) => void;
+  title?: string;
 };
 
 const cache = new Map<string, Promise<Buffer>>();
@@ -32,7 +33,7 @@ function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
 
-export function ImagePane({ url, index, total, width, height, mode, truecolor, fetchImage, write = (d) => process.stdout.write(d) }: Props) {
+export function ImagePane({ url, index, total, width, height, mode, truecolor, fetchImage, write = (d) => process.stdout.write(d), title }: Props) {
   const [image, setImage] = useState<RenderedImage | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cols = Math.max(1, width - 4);
@@ -64,7 +65,7 @@ export function ImagePane({ url, index, total, width, height, mode, truecolor, f
     <Box flexDirection="column" flexGrow={1} width={width} height={height + 2} borderStyle="round" borderColor={paint("cyan")}>
       <Box position="absolute" marginTop={-1} marginLeft={1}>
         <Text bold wrap="truncate-end">
-          {T.imageTitle(index, total)}
+          {title ?? T.imageTitle(index, total)}
         </Text>
       </Box>
       <Box flexDirection="column" flexGrow={1} alignItems="center" justifyContent="center">

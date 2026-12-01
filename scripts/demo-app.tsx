@@ -3,6 +3,7 @@ import { Keycast } from "./keycast.tsx";
 import { PNG } from "pngjs";
 import {
   addMessages,
+  addStickers,
   applyReaction,
   applyReadState,
   clearChat,
@@ -115,6 +116,15 @@ const client = {
   sendAttachment: async () => {},
   findByPhone: async () => null,
   fetchImage: async () => demoPhoto(),
+  searchStickers: async () => {
+    const choices = [1, 2, 3].map((n) => ({ id: 900 + n, cateId: 77, type: 7, url: `https://example.com/sticker/${n}.png`, pack: "Mèo Mập" }));
+    store.update((s) => addStickers(s, Object.fromEntries(choices.map((c) => [String(c.id), { text: c.pack, url: c.url }]))));
+    return choices;
+  },
+  sendSticker: async (key: string, c: { id: number; cateId: number; type: number }) =>
+    store.update((s) =>
+      addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, "[sticker]"), source: { ...src(`s${seq}`), msgType: "chat.sticker", content: { id: c.id, catId: c.cateId, type: c.type } } }]),
+    ),
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

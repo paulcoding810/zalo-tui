@@ -11,9 +11,10 @@ export type InputAction =
   | { kind: "logout" }
   | { kind: "deleteChat" }
   | { kind: "settings" }
+  | { kind: "sticker"; query: string }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings"];
+export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings", "sticker"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -25,6 +26,10 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   if (command[1]!.toLowerCase() === "logout") return { kind: "logout" };
   if (command[1]!.toLowerCase() === "delete") return { kind: "deleteChat" };
   if (command[1]!.toLowerCase() === "settings") return { kind: "settings" };
+  if (command[1]!.toLowerCase() === "sticker") {
+    const query = text.slice(command[0].length).trim();
+    return query ? { kind: "sticker", query } : { kind: "error", message: T.stickerUsage };
+  }
   if (command[1]!.toLowerCase() === "paste") return { kind: "paste", caption: text.slice(command[0].length).trim() };
   if (command[1]!.toLowerCase() === "cache") {
     const arg = text.slice(command[0].length).trim().toLowerCase();
@@ -44,6 +49,7 @@ const SUGGESTIONS: { text: string; args: string; desc: keyof typeof T.commandDes
   { text: "photo", args: "<path> [caption]", desc: "photo", takesArg: true },
   { text: "file", args: "<path> [caption]", desc: "file", takesArg: true },
   { text: "paste", args: "[caption]", desc: "paste", takesArg: true },
+  { text: "sticker", args: "<word>", desc: "sticker", takesArg: true },
   { text: "cache on", args: "", desc: "cacheOn", takesArg: false },
   { text: "cache off", args: "", desc: "cacheOff", takesArg: false },
   { text: "lang vi", args: "", desc: "langVi", takesArg: false },

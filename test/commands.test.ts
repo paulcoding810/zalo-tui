@@ -40,9 +40,10 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "cache on", "cache off", "lang vi", "lang en", "settings", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "cache on", "cache off", "lang vi", "lang en", "settings", "delete", "logout", "help"]);
   assert.deepEqual(texts("/se"), ["settings"]);
   assert.deepEqual(texts("/p"), ["photo", "paste"]);
+  assert.deepEqual(texts("/st"), ["sticker"]);
   assert.deepEqual(texts("/cache "), ["cache on", "cache off"]);
   assert.deepEqual(texts("/LANG v"), ["lang vi"]);
   assert.deepEqual(texts("/help"), ["help"]);
@@ -71,4 +72,10 @@ test("/settings opens settings, and each setting steps through its choices both 
   assert.equal(stepSetting("groups", v, 1), "mentions");
   assert.equal(stepSetting("cache", v, 1), "off");
   assert.equal(stepSetting("lang", v, -1), "vi");
+});
+
+test("/sticker needs a word to search for", () => {
+  assert.deepEqual(classifyInput("/sticker haha", () => false), { kind: "sticker", query: "haha" });
+  assert.deepEqual(classifyInput("/sticker  chào buổi sáng ", () => false), { kind: "sticker", query: "chào buổi sáng" });
+  assert.equal(classifyInput("/sticker", () => false).kind, "error");
 });

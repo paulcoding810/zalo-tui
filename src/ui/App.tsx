@@ -34,6 +34,7 @@ import { StatusBar } from "./StatusBar.tsx";
 import { ImagePane } from "./ImagePane.tsx";
 import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./SettingsPane.tsx";
 import { imageMode, photoUrl } from "../image.ts";
+import type { StickerChoice } from "../zalo/client.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
 
@@ -205,6 +206,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [stickerPick, setStickerPick] = useState<{ key: string; choices: StickerChoice[]; cursor: number } | null>(null);
   const [settingsCursor, setSettingsCursor] = useState<number | null>(null);
   const [cacheOn, setCacheOn] = useState(() => cacheEnabled());
   const [composerSending, setComposerSending] = useState(false);
@@ -296,7 +298,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [mentionOpen, setMentionOpen] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
-  const overlayOpen = showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout;
+  const overlayOpen = showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -329,6 +331,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setLinkChoices(null);
     setOwnersCursor(null);
     setSettingsCursor(null);
+    setStickerPick(null);
     setConfirmDelete(null);
     setConfirmLogout(false);
     setViewing(null);
@@ -653,6 +656,23 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setShowHelp(false);
       return;
     }
+    if (stickerPick) {
+      if (key.escape) return setStickerPick(null);
+      const step = input === "j" || key.downArrow || key.rightArrow ? 1 : input === "k" || key.upArrow || key.leftArrow ? -1 : 0;
+      if (step) return setStickerPick((p) => (p ? { ...p, cursor: Math.max(0, Math.min(p.choices.length - 1, p.cursor + step)) } : p));
+      if (key.return) {
+        const { key: target, choices, cursor } = stickerPick;
+        setStickerPick(null);
+        client
+          .sendSticker(target, choices[cursor]!)
+          .then(() => {
+            setScroll(0);
+            flash(T.stickerSent);
+          })
+          .catch((e) => flash(T.stickerFailed(errorMessage(e))));
+      }
+      return;
+    }
     if (settingsCursor !== null) {
       if (key.escape || input === "q" || input === "s") return setSettingsCursor(null);
       if (input === "j" || key.downArrow) return setSettingsCursor((c) => Math.min(SETTING_KEYS.length - 1, (c ?? 0) + 1));
@@ -944,6 +964,22 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSettingsCursor(0);
       return true;
     }
+    if (action.kind === "sticker") {
+      setSendError(undefined);
+      flash(T.stickerSearching(action.query));
+      try {
+        const choices = await client.searchStickers(action.query);
+        if (choices.length === 0) {
+          setSendError(T.noStickers(action.query));
+          return false;
+        }
+        setStickerPick({ key, choices, cursor: 0 });
+        return true;
+      } catch (e) {
+        setSendError(T.stickerFailed(errorMessage(e)));
+        return false;
+      }
+    }
     if (action.kind === "paste") {
       const image = await readClipboardImage();
       if ("error" in image) {
@@ -990,7 +1026,26 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           lookup={lookupMode}
           info={listInfo}
         />
-        {settingsCursor !== null ? (
+        {stickerPick && IMAGE_MODE === "off" ? (
+          <Box flexDirection="column" flexGrow={1} height={paneHeight + 2} borderStyle="round" borderColor={paint("cyan")} paddingX={1}>
+            <Text bold wrap="truncate-end">
+              {T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack)}
+            </Text>
+            <Text dimColor>{T.imagesOff}</Text>
+          </Box>
+        ) : stickerPick && IMAGE_MODE !== "off" ? (
+          <ImagePane
+            url={stickerPick.choices[stickerPick.cursor]!.url}
+            index={stickerPick.cursor + 1}
+            total={stickerPick.choices.length}
+            width={columns - sidebarWidth}
+            height={paneHeight}
+            mode={IMAGE_MODE}
+            truecolor={TRUECOLOR}
+            fetchImage={(url) => client.fetchImage(url)}
+            title={T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack)}
+          />
+        ) : settingsCursor !== null ? (
           <SettingsPane width={columns - sidebarWidth} height={paneHeight} values={settingValues} cursor={settingsCursor} />
         ) : showHelp ? (
           <HelpPane width={columns - sidebarWidth} height={paneHeight} offset={helpOffset} />

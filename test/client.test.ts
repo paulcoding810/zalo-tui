@@ -382,3 +382,30 @@ test("stickers are looked up once in batches and labelled with their pack name",
   assert.deepEqual(store.getState().stickers["23037"], { text: "Tonton Friends", url: "https://zalo-api.zadn.vn/sticker/23037" });
   client.stop();
 });
+
+test("sticker search returns sendable choices with images and pack names, and sending adds the sticker", async () => {
+  const sent: unknown[][] = [];
+  const api = {
+    searchSticker: async () => [
+      { sticker_id: 5, cate_id: 9, type: 7 },
+      { sticker_id: 6, cate_id: 9, type: 7 },
+      { sticker_id: 5, cate_id: 9, type: 7 },
+      { sticker_id: 7, cate_id: 9, type: 7 },
+    ],
+    getStickersDetail: async (ids: number[]) => ids.filter((id) => id !== 7).map((id) => ({ id, cateId: 9, stickerUrl: `https://s/${id}`, stickerWebpUrl: null })),
+    getStickerCategoryInfo: async () => ({ name: "Tonton Friends" }),
+    sendSticker: async (...a: unknown[]) => (sent.push(a), { msgId: 900 }),
+  };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  const choices = await client.searchStickers("haha");
+  assert.deepEqual(choices, [
+    { id: 5, cateId: 9, type: 7, url: "https://s/5", pack: "Tonton Friends" },
+    { id: 6, cateId: 9, type: 7, url: "https://s/6", pack: "Tonton Friends" },
+  ]);
+  await client.sendSticker(threadKey("group", "3"), choices[1]!);
+  assert.deepEqual(sent[0], [{ id: 6, cateId: 9, type: 7 }, "3", ThreadType.Group]);
+  const added = store.getState().messages["group:3"]![0]!;
+  assert.deepEqual([added.id, added.isSelf, added.source?.msgType], ["900", true, "chat.sticker"]);
+  assert.equal(store.getState().stickers["6"]?.text, "Tonton Friends");
+});
