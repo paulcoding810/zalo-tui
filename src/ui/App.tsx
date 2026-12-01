@@ -208,7 +208,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number } | null>(null);
+  const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[] } | null>(null);
+  const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
   const [pinList, setPinList] = useState<{ pins: Pin[]; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
@@ -669,11 +670,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       return;
     }
     if (forwarding) {
-      const targets = sortedThreads(state, forwarding.filter);
+      const targets = forwarding.keys.map((k) => state.threads[k]).filter((t): t is NonNullable<typeof t> => !!t);
       if (key.escape) return setForwarding(null);
       if (key.upArrow) return setForwarding({ ...forwarding, cursor: Math.max(0, forwarding.cursor - 1) });
       if (key.downArrow) return setForwarding({ ...forwarding, cursor: Math.min(Math.max(0, targets.length - 1), forwarding.cursor + 1) });
-      if (key.backspace || key.delete) return setForwarding({ ...forwarding, filter: Array.from(forwarding.filter).slice(0, -1).join(""), cursor: 0 });
+      if (key.backspace || key.delete) {
+        const filter = Array.from(forwarding.filter).slice(0, -1).join("");
+        return setForwarding({ ...forwarding, filter, cursor: 0, keys: forwardKeys(filter) });
+      }
       if (key.return) {
         const target = targets[Math.min(forwarding.cursor, targets.length - 1)];
         if (!target) return flash(T.forwardNoMatch);
@@ -686,7 +690,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           .catch((e) => flash(T.forwardFailed(errorMessage(e))));
         return;
       }
-      if (input && !key.ctrl && !key.meta && !key.tab) setForwarding({ ...forwarding, filter: forwarding.filter + input, cursor: 0 });
+      if (input && !key.ctrl && !key.meta && !key.tab) {
+        const filter = forwarding.filter + input;
+        setForwarding({ ...forwarding, filter, cursor: 0, keys: forwardKeys(filter) });
+      }
       return;
     }
     if (pinList) {
@@ -895,7 +902,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (input === "f" && selectedMsg) {
         if (!forwardPlan(selectedMsg, state.stickers)) return flash(T.cantForward);
         setSelectedMsgId(selectedMsg.id);
-        return setForwarding({ msg: selectedMsg, filter: "", cursor: 0 });
+        return setForwarding({ msg: selectedMsg, filter: "", cursor: 0, keys: forwardKeys("") });
       }
       if ((input === "y" || input === "Y") && selectedMsg) {
         if (selectedMsg.recalled) return flash(T.nothingToCopy);
@@ -1125,7 +1132,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     });
   };
 
-  const forwardTargets = forwarding ? sortedThreads(state, forwarding.filter) : [];
+  const forwardTargets = forwarding ? forwarding.keys.map((k) => state.threads[k]).filter((t): t is NonNullable<typeof t> => !!t) : [];
   const forwardFrame = forwarding ? popupFrameFor(48, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
   const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollView.poll.options.length)) : null;
