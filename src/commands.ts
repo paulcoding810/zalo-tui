@@ -12,9 +12,10 @@ export type InputAction =
   | { kind: "deleteChat" }
   | { kind: "settings" }
   | { kind: "sticker"; query: string }
+  | { kind: "pins" }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings", "sticker"];
+export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings", "sticker", "pins"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -26,6 +27,7 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   if (command[1]!.toLowerCase() === "logout") return { kind: "logout" };
   if (command[1]!.toLowerCase() === "delete") return { kind: "deleteChat" };
   if (command[1]!.toLowerCase() === "settings") return { kind: "settings" };
+  if (command[1]!.toLowerCase() === "pins") return { kind: "pins" };
   if (command[1]!.toLowerCase() === "sticker") {
     const query = text.slice(command[0].length).trim();
     return query ? { kind: "sticker", query } : { kind: "error", message: T.stickerUsage };
@@ -55,6 +57,7 @@ const SUGGESTIONS: { text: string; args: string; desc: keyof typeof T.commandDes
   { text: "lang vi", args: "", desc: "langVi", takesArg: false },
   { text: "lang en", args: "", desc: "langEn", takesArg: false },
   { text: "settings", args: "", desc: "settings", takesArg: false },
+  { text: "pins", args: "", desc: "pins", takesArg: false },
   { text: "delete", args: "", desc: "deleteChat", takesArg: false },
   { text: "logout", args: "", desc: "logout", takesArg: false },
   { text: "help", args: "", desc: "help", takesArg: false },

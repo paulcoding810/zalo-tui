@@ -38,3 +38,19 @@ test("voting picks one option, toggles on multi-choice polls, and choosing your 
   assert.deepEqual(nextVote(detail(true, [2]), 1), [2, 1]);
   assert.deepEqual(nextVote(detail(true, [1, 2]), 2), [1]);
 });
+
+import { toPins } from "../src/polls.ts";
+
+test("a group's board becomes pinned messages, polls and notes", () => {
+  const pins = toPins([
+    { boardType: 2, data: { params: { title: "Deploy  Thu\n22:00", senderName: "An", global_msg_id: 555 } } },
+    { boardType: 3, data: { poll_id: 7, question: "Lunch?", options: [], allow_multi_choices: false, closed: false, is_anonymous: false } },
+    { boardType: 1, data: { params: { title: "Group rules" } } },
+  ]);
+  assert.deepEqual(pins.map((p) => [p.kind, p.title, p.sender, p.msgId]), [
+    ["message", "Deploy Thu 22:00", "An", "555"],
+    ["poll", "Lunch?", "", undefined],
+    ["note", "Group rules", "", undefined],
+  ]);
+  assert.equal(pins[1]!.poll?.id, 7);
+});

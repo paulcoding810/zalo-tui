@@ -27,7 +27,7 @@ import { muteEnd, mutedUntil, notificationContent, notifySkipReason, showNotific
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
 import { groupNotice } from "../groupEvents.ts";
-import { pollIdOf, pollTitleOf, toPoll, type Poll } from "../polls.ts";
+import { pollIdOf, pollTitleOf, toPins, toPoll, type Pin, type Poll } from "../polls.ts";
 import {
   activitySnapshot,
   addMessages,
@@ -841,6 +841,13 @@ export class ZaloClient {
       if (!id) throw new Error(T.pollNotFound);
     }
     return toPoll(await withTimeout(this.api.getPollDetail(id), REQUEST_TIMEOUT_MS));
+  }
+
+  async pins(key: string): Promise<Pin[]> {
+    const { kind, id } = parseKey(key);
+    if (kind !== "group") return [];
+    const board = await withTimeout(this.api.getListBoard({ count: 30 }, id), REQUEST_TIMEOUT_MS);
+    return toPins(board.items as { boardType: number; data: unknown }[]);
   }
 
   async vote(poll: Poll, optionIds: number[]): Promise<Poll> {

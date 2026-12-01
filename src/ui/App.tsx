@@ -35,7 +35,7 @@ import { ImagePane } from "./ImagePane.tsx";
 import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./SettingsPane.tsx";
 import { imageMode, photoUrl } from "../image.ts";
 import type { StickerChoice } from "../zalo/client.ts";
-import { isPoll, nextVote, type Poll } from "../polls.ts";
+import { isPoll, nextVote, type Pin, type Poll } from "../polls.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
 
@@ -207,6 +207,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [pinList, setPinList] = useState<{ pins: Pin[]; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
   const [stickerPick, setStickerPick] = useState<{ key: string; choices: StickerChoice[]; cursor: number } | null>(null);
@@ -303,7 +304,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const muteOptions = (key: string): MuteChoice[] =>
     (state.muted[key] ?? 0) > Date.now() ? ["off", "1h", "4h", "8am", "always"] : ["1h", "4h", "8am", "always"];
-  const overlayOpen = !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
+  const overlayOpen = !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -339,6 +340,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setStickerPick(null);
     setMuteFor(null);
     setPollView(null);
+    setPinList(null);
     setConfirmDelete(null);
     setConfirmLogout(false);
     setViewing(null);
@@ -661,6 +663,25 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         return;
       }
       setShowHelp(false);
+      return;
+    }
+    if (pinList) {
+      const { pins, cursor } = pinList;
+      if (key.escape || input === "q") return setPinList(null);
+      if (key.upArrow || input === "k") return setPinList({ ...pinList, cursor: Math.max(0, cursor - 1) });
+      if (key.downArrow || input === "j") return setPinList({ ...pinList, cursor: Math.min(pins.length - 1, cursor + 1) });
+      if (key.return) {
+        const pin = pins[cursor]!;
+        setPinList(null);
+        if (pin.poll) return setPollView({ msgId: "", poll: pin.poll, cursor: Math.max(0, pin.poll.options.findIndex((o) => o.mine)) });
+        const loaded = pin.msgId ? messages.find((m) => m.id === pin.msgId) : undefined;
+        if (loaded) {
+          setFocus("messages");
+          setFollowing(true);
+          return setSelectedMsgId(loaded.id);
+        }
+        if (pin.title) void copyToClipboard(pin.title).then(() => flash(pin.kind === "message" ? T.pinNotLoaded : T.copied(false)));
+      }
       return;
     }
     if (pollView) {
@@ -1021,6 +1042,22 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSettingsCursor(0);
       return true;
     }
+    if (action.kind === "pins") {
+      setSendError(undefined);
+      if (state.threads[key]?.kind !== "group") {
+        setSendError(T.pinsGroupsOnly);
+        return false;
+      }
+      try {
+        const pins = await client.pins(key);
+        if (pins.length === 0) flash(T.pinsNone);
+        else setPinList({ pins, cursor: 0 });
+        return true;
+      } catch (e) {
+        setSendError(T.pinsFailed(errorMessage(e)));
+        return false;
+      }
+    }
     if (action.kind === "sticker") {
       setSendError(undefined);
       flash(T.stickerSearching(action.query));
@@ -1059,6 +1096,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     });
   };
 
+  const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
   const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollView.poll.options.length)) : null;
   const muteFrame = muteFor ? popupFrameFor(34, choicePopupHeight(muteOptions(muteFor.key).length)) : null;
   const deleteFrame = deleting ? popupFrameFor(34, choicePopupHeight(deleteOptions(selectedMsg?.isSelf ?? false).length)) : null;
@@ -1129,6 +1167,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             typing={typingText}
           />
         )}
+        {pinList && pinsFrame ? (
+          <ChoicePopup
+            frame={pinsFrame}
+            title={T.pinsTitle(pinList.pins.length)}
+            cursor={pinList.cursor}
+            choices={pinList.pins.map((p) => ({ hint: T.pinKind[p.kind]!.padEnd(9), label: `${p.sender ? `${p.sender}: ` : ""}${p.title || "…"}` }))}
+            footer={T.pinsFooter}
+          />
+        ) : null}
         {pollView && pollFrame ? (
           <ChoicePopup
             frame={pollFrame}

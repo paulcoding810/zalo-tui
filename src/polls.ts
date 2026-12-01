@@ -68,3 +68,25 @@ export function nextVote(poll: Poll, optionId: number): number[] {
   if (!poll.multi) return mine.length === 1 && mine[0] === optionId ? [] : [optionId];
   return mine.includes(optionId) ? mine.filter((id) => id !== optionId) : [...mine, optionId];
 }
+
+export type Pin = { kind: "message" | "poll" | "note"; title: string; sender: string; msgId?: string; poll?: Poll };
+
+export function toPins(items: { boardType: number; data: unknown }[]): Pin[] {
+  const pins: Pin[] = [];
+  for (const item of items ?? []) {
+    const data = (item.data ?? {}) as Record<string, unknown>;
+    if (item.boardType === 3) {
+      const poll = toPoll(data as Parameters<typeof toPoll>[0]);
+      pins.push({ kind: "poll", title: poll.question, sender: "", poll });
+      continue;
+    }
+    const params = parse(data.params);
+    const title = typeof params.title === "string" ? params.title.replace(/\s+/g, " ").trim() : "";
+    if (item.boardType === 1) pins.push({ kind: "note", title, sender: "" });
+    else if (item.boardType === 2) {
+      const msgId = params.global_msg_id ?? params.msg_id;
+      pins.push({ kind: "message", title, sender: typeof params.senderName === "string" ? params.senderName : "", ...(msgId ? { msgId: String(msgId) } : {}) });
+    }
+  }
+  return pins;
+}

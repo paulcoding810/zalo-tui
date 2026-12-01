@@ -132,6 +132,11 @@ const client = {
   findByPhone: async () => null,
   fetchImage: async () => demoPhoto(),
   poll: async () => ({ ...demoPoll }),
+  pins: async () => [
+    { kind: "message", title: "3 giờ chiều nhé, phòng họp tầng 5", sender: "Minh Anh", msgId: "t5" },
+    { kind: "poll", title: demoPoll.question, sender: "", poll: { ...demoPoll } },
+    { kind: "note", title: "Lịch demo: thứ Sáu hằng tuần", sender: "" },
+  ],
   vote: async (_: unknown, ids: number[]) => {
     demoPoll = { ...demoPoll, options: demoPoll.options.map((o) => ({ ...o, votes: o.votes - (o.mine ? 1 : 0) + (ids.includes(o.id) ? 1 : 0), mine: ids.includes(o.id) })) };
     return { ...demoPoll };
