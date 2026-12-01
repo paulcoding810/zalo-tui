@@ -783,12 +783,12 @@ export class ZaloClient {
     }
   }
 
-  async fetchImage(url: string, maxBytes = MAX_IMAGE_BYTES, timeoutMs = 20_000): Promise<Buffer> {
+  async fetchImage(url: string, maxBytes = MAX_IMAGE_BYTES, timeoutMs = 20_000, tooBig: string = T.imageTooBig): Promise<Buffer> {
     const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (Number(res.headers.get("content-length") ?? 0) > maxBytes) throw new Error(T.imageTooBig);
+    if (Number(res.headers.get("content-length") ?? 0) > maxBytes) throw new Error(tooBig);
     const data = Buffer.from(await res.arrayBuffer());
-    if (data.length > maxBytes) throw new Error(T.imageTooBig);
+    if (data.length > maxBytes) throw new Error(tooBig);
     return data;
   }
 
@@ -797,7 +797,8 @@ export class ZaloClient {
     if (!plan) throw new Error(T.cantForward);
     if (plan.kind === "text") return this.send(target, plan.text);
     if (plan.kind === "sticker") return this.sendSticker(target, { id: plan.id, cateId: plan.cateId, type: plan.type, url: "", pack: "" });
-    const data = await this.fetchImage(plan.url, plan.kind === "file" ? MAX_FORWARD_FILE_BYTES : MAX_IMAGE_BYTES, ATTACHMENT_TIMEOUT_MS);
+    const limit = plan.kind === "file" ? MAX_FORWARD_FILE_BYTES : MAX_IMAGE_BYTES;
+    const data = await this.fetchImage(plan.url, limit, ATTACHMENT_TIMEOUT_MS, T.forwardTooBig(Math.round(limit / 1024 / 1024)));
     const dir = mkdtempSync(join(tmpdir(), "zalo-tui-fwd-"));
     try {
       const path = join(dir, plan.name);

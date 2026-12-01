@@ -11,10 +11,30 @@ function content(m: ChatMessage): Record<string, unknown> {
   return c && typeof c === "object" ? (c as Record<string, unknown>) : {};
 }
 
-function safeName(name: string, fallback: string): string {
+const MAX_NAME_BYTES = 200;
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+function bytes(text: string): number {
+  return Buffer.byteLength(text, "utf8");
+}
+
+function shorten(text: string, max: number): string {
+  let out = "";
+  for (const { segment } of graphemes.segment(text)) {
+    if (bytes(out + segment) > max) break;
+    out += segment;
+  }
+  return out;
+}
+
+export function safeName(name: string, fallback: string): string {
   const last = name.split(/[\\/]/).pop() ?? "";
   const clean = last.replace(/[\u0000-\u001f]/g, " ").trim();
-  return clean && clean !== "." && clean !== ".." ? clean.slice(0, 120) : fallback;
+  if (!clean || clean === "." || clean === "..") return fallback;
+  if (bytes(clean) <= MAX_NAME_BYTES) return clean;
+  const ext = clean.match(/(\.[A-Za-z0-9]{1,10})$/)?.[1] ?? "";
+  const base = shorten(clean.slice(0, clean.length - ext.length), MAX_NAME_BYTES - bytes(ext) - bytes("…"));
+  return `${base}…${ext}`;
 }
 
 function extension(url: string, fallback: string): string {

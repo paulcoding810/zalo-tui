@@ -32,3 +32,16 @@ test("unsafe file names are cleaned, and things that can't be forwarded say so",
   assert.equal(forwardPlan({ id: "e", threadKey: "group:9", senderName: "", isSelf: false, ts: 0, text: "An added Chi", system: true }), null);
   assert.equal(forwardPlan(m("share.file", { href: "javascript:alert(1)", title: "x" })), null);
 });
+
+import { safeName } from "../src/forward.ts";
+
+test("long file names keep their extension and stay within the file system's limit", () => {
+  const a = safeName("a".repeat(250) + ".pdf", "file");
+  assert.ok(a.endsWith("….pdf") && Buffer.byteLength(a) <= 200);
+  const vi = safeName("ệ".repeat(118) + ".pdf", "file");
+  assert.ok(vi.endsWith("….pdf") && Buffer.byteLength(vi) <= 200);
+  const emoji = safeName("👨‍👩‍👧".repeat(30) + ".docx", "file");
+  assert.ok(emoji.endsWith("….docx") && Buffer.byteLength(emoji) <= 200);
+  assert.ok(!/\uFFFD/.test(emoji));
+  assert.equal(safeName("báo cáo Q4.pdf", "file"), "báo cáo Q4.pdf");
+});
