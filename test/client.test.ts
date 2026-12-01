@@ -321,3 +321,25 @@ test("live reactions before the reaction backlog is fetched don't move its curso
   assert.equal(client.sync.reactions.user, "90");
   client.stop();
 });
+
+test("deleting your own message or chat before login finishes waits for your id", async () => {
+  const store = new Store();
+  const key = threadKey("user", "7");
+  const source = { content: "x", msgType: "webchat", propertyExt: undefined, uidFrom: "0", msgId: "2", cliMsgId: "c2", ts: "1", ttl: 0 };
+  store.update((s) => addMessages(s, [{ id: "2", cliMsgId: "c2", threadKey: key, senderName: "me", isSelf: true, ts: 2, text: "b", source }]));
+  const client = new ZaloClient(null, store);
+  const deleted: unknown[][] = [];
+  const chats: unknown[][] = [];
+  const message = store.getState().messages[key]![0]!;
+  const one = client.deleteForMe(message);
+  const all = client.deleteChat(key);
+  client.attach({
+    getOwnId: () => "100",
+    deleteMessage: async (...a: unknown[]) => (deleted.push(a), { status: 0 }),
+    deleteChat: async (...a: unknown[]) => (chats.push(a), { status: 0 }),
+  } as never);
+  await one;
+  await all;
+  assert.equal((deleted[0]![0] as { data: { uidFrom: string } }).data.uidFrom, "100");
+  assert.equal((chats[0]![0] as { ownerId: string }).ownerId, "100");
+});

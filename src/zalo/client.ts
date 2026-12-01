@@ -773,9 +773,14 @@ export class ZaloClient {
     this.store.update((s) => markRecalled(s, message.threadKey, message.id));
   }
 
+  private async ownId(): Promise<string> {
+    const api = await withTimeout(this.apiReady, REQUEST_TIMEOUT_MS);
+    return this.selfId || api.getOwnId();
+  }
+
   async deleteForMe(message: ChatMessage): Promise<void> {
     const { threadId, type, cliMsgId } = this.destination(message);
-    const uidFrom = message.isSelf ? this.selfId : message.senderId;
+    const uidFrom = message.isSelf ? await this.ownId() : message.senderId;
     if (!uidFrom) throw new Error(T.senderUnknown);
     await withTimeout(this.api.deleteMessage({ data: { cliMsgId, msgId: message.id, uidFrom }, threadId, type }, true), REQUEST_TIMEOUT_MS);
     this.deleted.add(message.id);
@@ -821,9 +826,10 @@ export class ZaloClient {
     const list = this.store.getState().messages[key] ?? [];
     const last = [...list].reverse().find((m) => m.source?.cliMsgId && m.source.msgId);
     if (!last) throw new Error(T.deleteChatNoMessages);
+    const ownerId = last.isSelf ? await this.ownId() : (last.senderId ?? last.source!.uidFrom);
     await withTimeout(
       this.api.deleteChat(
-        { ownerId: last.isSelf ? this.selfId : (last.senderId ?? last.source!.uidFrom), cliMsgId: last.source!.cliMsgId, globalMsgId: last.source!.msgId },
+        { ownerId, cliMsgId: last.source!.cliMsgId, globalMsgId: last.source!.msgId },
         id,
         kind === "group" ? ThreadType.Group : ThreadType.User,
       ),
