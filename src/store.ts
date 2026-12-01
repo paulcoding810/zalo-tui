@@ -74,6 +74,7 @@ export type State = {
   exitMessage: string | null;
   typing: Record<string, Record<string, number>>;
   seen: Record<string, SeenMark>;
+  profile: string | null;
 };
 
 export type ReadState = { since: number; chats: Record<string, number> };
@@ -115,6 +116,7 @@ export function initialState(): State {
     exitMessage: null,
     typing: {},
     seen: {},
+    profile: null,
   };
 }
 

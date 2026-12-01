@@ -6,16 +6,21 @@ type Kind = "photo" | "file";
 
 const en = {
   appTitle: "Zalo TUI · log in",
+  profileMissing: "--profile needs a name, for example: zalo-tui --profile work",
+  profileInvalid: "profile names may use letters, digits, dot, dash and underscore (up to 40)",
   alreadyRunning: (pid: number) =>
     `zalo-tui is already running (pid ${pid}). Zalo allows one web session, so starting another copy would disconnect it.`,
   usage: [
-    "Usage: zalo-tui [--version | --help]",
+    "Usage: zalo-tui [--profile <name>] [--version | --help]",
     "",
     "A terminal client for Zalo personal accounts. Run it, scan the QR code with Zalo on your phone,",
     "and press ? inside the app for every key. Type / in the message box for commands.",
     "",
     "  -v, --version   print the version",
     "  -h, --help      show this help",
+    "  --profile <name>",
+    "                  use another Zalo account, with its own login and data",
+    "                  (in ~/.config/zalo-tui/profiles/<name>); each can run at the same time",
     "",
     "Data lives in ~/.config/zalo-tui (or $ZALO_TUI_HOME). /logout signs out and deletes it.",
   ].join("\n"),
@@ -319,16 +324,21 @@ export type Strings = typeof en;
 
 const vi: Strings = {
   appTitle: "Zalo TUI · đăng nhập",
+  profileMissing: "--profile cần một tên, ví dụ: zalo-tui --profile work",
+  profileInvalid: "tên profile chỉ gồm chữ cái, chữ số, dấu chấm, gạch ngang và gạch dưới (tối đa 40 ký tự)",
   alreadyRunning: (pid) =>
     `zalo-tui đang chạy (pid ${pid}). Zalo chỉ cho phép một phiên web, nên mở thêm một bản sẽ làm bản kia mất kết nối.`,
   usage: [
-    "Cách dùng: zalo-tui [--version | --help]",
+    "Cách dùng: zalo-tui [--profile <tên>] [--version | --help]",
     "",
     "Ứng dụng Zalo cho tài khoản cá nhân, chạy trong terminal. Chạy lệnh, quét mã QR bằng Zalo trên điện thoại,",
     "rồi nhấn ? trong ứng dụng để xem các phím. Gõ / trong ô soạn tin để xem các lệnh.",
     "",
     "  -v, --version   in phiên bản",
     "  -h, --help      xem trợ giúp này",
+    "  --profile <tên>",
+    "                  dùng một tài khoản Zalo khác, với đăng nhập và dữ liệu riêng",
+    "                  (trong ~/.config/zalo-tui/profiles/<tên>); có thể chạy cùng lúc",
     "",
     "Dữ liệu nằm trong ~/.config/zalo-tui (hoặc $ZALO_TUI_HOME). /logout để đăng xuất và xóa dữ liệu.",
   ].join("\n"),

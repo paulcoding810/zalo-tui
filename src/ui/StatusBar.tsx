@@ -17,6 +17,7 @@ type Props = {
   toast?: string;
   update?: string | null;
   columns: number;
+  profile?: string | null;
 };
 
 export function statusTail(options: { lead: string; selfName: string; notice: string; hints: string; columns: number }): string {
@@ -32,7 +33,7 @@ export function statusTail(options: { lead: string; selfName: string; notice: st
   return tail();
 }
 
-export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update, columns }: Props) {
+export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update, columns, profile }: Props) {
   const label =
     connection.state === "closed"
       ? `${T.connection.closed}: ${connection.reason ?? ""} · ${T.reconnectHint}`
@@ -40,10 +41,12 @@ export function StatusBar({ connection, selfName, focus, notify, notifyGroups, t
   const hints = focus === "list" ? T.hintsList : focus === "input" ? T.hintsInput : T.hintsMessages;
   const extra = toast ? ` · ${toast}` : update ? ` · ${T.updateAvailable(update, upgradeCommand(packageRoot()))}` : "";
   const notice = `${T.notifyLabel[notify]}${notify !== "off" && notifyGroups === "mentions" ? T.groupsMentionsOnly : ""}`;
-  const tail = statusTail({ lead: `● ${label}${extra}`, selfName, notice, hints, columns });
+  const tag = profile ? ` [${profile}]` : "";
+  const tail = statusTail({ lead: `● ${label}${tag}${extra}`, selfName, notice, hints, columns });
   return (
     <Text wrap="truncate-end">
       <Text color={paint(COLORS[connection.state])}>● {label}</Text>
+      {tag ? <Text bold color={paint("magenta")}>{tag}</Text> : null}
       {extra ? <Text color={paint("yellow")}>{extra}</Text> : null}
       <Text dimColor>{tail}</Text>
     </Text>

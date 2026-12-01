@@ -7,9 +7,14 @@ import type { Activity, ReadState } from "../store.ts";
 import { imageSizeFromFile } from "image-size/fromFile";
 import { statSync } from "node:fs";
 import { Zalo, type API, type Credentials, type LoginQRCallback } from "zca-js";
+import { profileArg } from "../profile.ts";
 
-export const stateDir =
+export const profile = profileArg(process.argv);
+
+const baseDir =
   process.env.ZALO_TUI_HOME ?? (process.env.NODE_TEST_CONTEXT ? mkdtempSync(join(tmpdir(), "zalo-tui-test-")) : join(homedir(), ".config", "zalo-tui"));
+
+export const stateDir = profile.name ? join(baseDir, "profiles", profile.name) : baseDir;
 const credentialsPath = join(stateDir, "credentials.json");
 export const qrPath = join(stateDir, "qr.png");
 const settingsPath = join(stateDir, "settings.json");

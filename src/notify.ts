@@ -50,7 +50,8 @@ export function shouldNotify(
 
 export function notificationContent(m: ChatMessage, state: State): { title: string; body: string } {
   const thread = state.threads[m.threadKey];
-  const title = thread?.kind === "group" ? T.notificationIn(m.senderName, thread.name) : m.senderName;
+  const who = thread?.kind === "group" ? T.notificationIn(m.senderName, thread.name) : m.senderName;
+  const title = state.profile ? `${who} · ${state.profile}` : who;
   if (state.notify === "sender") return { title, body: T.newMessage };
   const chars = Array.from(m.text.replace(/\s+/g, " ").trim());
   return { title, body: chars.length > 120 ? chars.slice(0, 119).join("") + "…" : chars.join("") };

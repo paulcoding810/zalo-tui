@@ -10,7 +10,7 @@ import { trackMouseWheel } from "./terminalMouse.ts";
 import { App } from "./ui/App.tsx";
 import type { ZaloClient } from "./zalo/client.ts";
 import { cachedUpdate, checkForUpdate, packageRoot, updateChecksDisabled, upgradeCommand } from "./update.ts";
-import { ensureStateDir, loadSettings, stateDir } from "./zalo/session.ts";
+import { ensureStateDir, loadSettings, profile, stateDir } from "./zalo/session.ts";
 
 const settings = loadSettings();
 setLanguage(isLang(settings.lang) ? settings.lang : detectLanguage(process.env));
@@ -27,6 +27,11 @@ if (process.argv.includes("--help") || process.argv.includes("-h")) {
   process.exit(0);
 }
 
+if (profile.error) {
+  console.error(profile.error === "missing" ? T.profileMissing : T.profileInvalid);
+  process.exit(1);
+}
+
 const other = runningInstance(stateDir);
 if (other) {
   console.error(T.alreadyRunning(other));
@@ -35,7 +40,7 @@ if (other) {
 
 const store = new Store();
 const { notify, notifyGroups } = settings;
-store.update((s) => ({ ...s, lang: language() }));
+store.update((s) => ({ ...s, lang: language(), profile: profile.name }));
 if (notify && NOTIFY_MODES.includes(notify)) store.update((s) => ({ ...s, notify }));
 if (notifyGroups && GROUP_NOTIFY_MODES.includes(notifyGroups)) store.update((s) => ({ ...s, notifyGroups }));
 const session: { client?: ZaloClient } = {};
