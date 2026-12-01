@@ -116,6 +116,13 @@ const client = {
   sendAttachment: async () => {},
   findByPhone: async () => null,
   fetchImage: async () => demoPhoto(),
+  setMuted: async (key: string, choice: string) =>
+    store.update((s) => {
+      const muted = { ...s.muted };
+      if (choice === "off") delete muted[key];
+      else muted[key] = choice === "always" ? Infinity : Date.now() + 3600_000;
+      return { ...s, muted };
+    }),
   searchStickers: async () => {
     const choices = [1, 2, 3].map((n) => ({ id: 900 + n, cateId: 77, type: 7, url: `https://example.com/sticker/${n}.png`, pack: "Mèo Mập" }));
     store.update((s) => addStickers(s, Object.fromEntries(choices.map((c) => [String(c.id), { text: c.pack, url: c.url }]))));

@@ -1,4 +1,4 @@
-import { CloseReason, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
+import { CloseReason, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
 import { basename } from "node:path";
 import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
@@ -23,7 +23,7 @@ import {
   wipeLocalData,
   type Contacts,
 } from "./session.ts";
-import { mutedUntil, notificationContent, notifySkipReason, showNotification } from "../notify.ts";
+import { muteEnd, mutedUntil, notificationContent, notifySkipReason, showNotification, type MuteChoice } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
 import { groupNotice } from "../groupEvents.ts";
@@ -322,7 +322,6 @@ export class ZaloClient {
     this.unsubscribe = this.store.subscribe(() => this.scheduleSave());
     this.attachListener();
     this.connect();
-    void this.loadMuted();
     const saved = loadContacts();
     if (!saved || Date.now() - saved.savedAt >= CONTACTS_MAX_AGE_MS) await this.refreshContacts(selfId);
     this.namesLoaded = true;
@@ -433,11 +432,28 @@ export class ZaloClient {
   private async loadMuted(): Promise<void> {
     try {
       const r = await this.api.getMute();
-      for (const e of r.chatEntries ?? []) this.muted.set(threadKey("user", String(e.id)), mutedUntil(e));
-      for (const e of r.groupChatEntries ?? []) this.muted.set(threadKey("group", String(e.id)), mutedUntil(e));
-      const muted = Object.fromEntries(this.muted);
+      const next = new Map<string, number>();
+      for (const e of r.chatEntries ?? []) next.set(threadKey("user", String(e.id)), mutedUntil(e));
+      for (const e of r.groupChatEntries ?? []) next.set(threadKey("group", String(e.id)), mutedUntil(e));
+      this.muted = next;
+      const muted = Object.fromEntries(next);
       this.store.update((s) => ({ ...s, muted }));
     } catch {}
+  }
+
+  async setMuted(key: string, choice: MuteChoice): Promise<void> {
+    const { kind, id } = parseKey(key);
+    const type = kind === "group" ? ThreadType.Group : ThreadType.User;
+    const params =
+      choice === "off"
+        ? { action: MuteAction.UNMUTE }
+        : { action: MuteAction.MUTE, duration: choice === "1h" ? MuteDuration.ONE_HOUR : choice === "4h" ? MuteDuration.FOUR_HOURS : choice === "8am" ? MuteDuration.UNTIL_8AM : MuteDuration.FOREVER };
+    await withTimeout(this.api.setMute(params, id, type), REQUEST_TIMEOUT_MS);
+    const until = muteEnd(choice);
+    if (until) this.muted.set(key, until);
+    else this.muted.delete(key);
+    const muted = Object.fromEntries(this.muted);
+    this.store.update((s) => ({ ...s, muted }));
   }
 
   private notify(messages: ChatMessage[]): void {
@@ -460,6 +476,7 @@ export class ZaloClient {
     const { listener } = this.api;
     listener.on("connected", () => {
       this.store.update((s) => setConnection(s, { state: "connected" }));
+      void this.loadMuted();
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.reactionsPending = new Set(["user", "group"]);
       this.historyLoaded.clear();

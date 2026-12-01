@@ -409,3 +409,22 @@ test("sticker search returns sendable choices with images and pack names, and se
   assert.deepEqual([added.id, added.isSelf, added.source?.msgType], ["900", true, "chat.sticker"]);
   assert.equal(store.getState().stickers["6"]?.text, "Tonton Friends");
 });
+
+test("muting a chat calls Zalo and updates the list; reloading mutes replaces old ones", async () => {
+  const calls: unknown[][] = [];
+  let entries = { chatEntries: [{ id: "7", duration: -1, startTime: 0 }], groupChatEntries: [] as unknown[] };
+  const api = { setMute: async (...a: unknown[]) => (calls.push(a), ""), getMute: async () => entries };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store) as unknown as { setMuted: (k: string, c: string) => Promise<void>; loadMuted: () => Promise<void> };
+  await client.setMuted(threadKey("group", "9"), "4h");
+  assert.deepEqual(calls[0], [{ action: 1, duration: 14400 }, "9", ThreadType.Group]);
+  assert.ok(store.getState().muted["group:9"]! > Date.now());
+  await client.setMuted(threadKey("group", "9"), "off");
+  assert.deepEqual(calls[1], [{ action: 3 }, "9", ThreadType.Group]);
+  assert.equal(store.getState().muted["group:9"], undefined);
+  await client.loadMuted();
+  assert.equal(store.getState().muted["user:7"], Infinity);
+  entries = { chatEntries: [], groupChatEntries: [] };
+  await client.loadMuted();
+  assert.equal(store.getState().muted["user:7"], undefined);
+});

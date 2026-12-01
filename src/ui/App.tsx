@@ -8,7 +8,7 @@ import { classifyInput } from "../commands.ts";
 import { renderQR, type RenderedQR } from "../qr.ts";
 import { messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
-import { nextNotifyMode, type GroupNotify, type NotifyMode } from "../notify.ts";
+import { nextNotifyMode, type GroupNotify, type MuteChoice, type NotifyMode } from "../notify.ts";
 import { openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
 import { setLanguage, T, type Lang } from "../i18n.ts";
@@ -206,6 +206,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
   const [stickerPick, setStickerPick] = useState<{ key: string; choices: StickerChoice[]; cursor: number } | null>(null);
   const [settingsCursor, setSettingsCursor] = useState<number | null>(null);
   const [cacheOn, setCacheOn] = useState(() => cacheEnabled());
@@ -298,7 +299,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [mentionOpen, setMentionOpen] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
-  const overlayOpen = showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
+  const muteOptions = (key: string): MuteChoice[] =>
+    (state.muted[key] ?? 0) > Date.now() ? ["off", "1h", "4h", "8am", "always"] : ["1h", "4h", "8am", "always"];
+  const overlayOpen = !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -332,6 +335,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setOwnersCursor(null);
     setSettingsCursor(null);
     setStickerPick(null);
+    setMuteFor(null);
     setConfirmDelete(null);
     setConfirmLogout(false);
     setViewing(null);
@@ -656,6 +660,23 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setShowHelp(false);
       return;
     }
+    if (muteFor) {
+      const options = muteOptions(muteFor.key);
+      if (key.escape) return setMuteFor(null);
+      if (key.upArrow || input === "k") return setMuteFor({ ...muteFor, cursor: Math.max(0, muteFor.cursor - 1) });
+      if (key.downArrow || input === "j") return setMuteFor({ ...muteFor, cursor: Math.min(options.length - 1, muteFor.cursor + 1) });
+      if (key.return) {
+        const choice = options[muteFor.cursor]!;
+        const target = muteFor.key;
+        const name = state.threads[target]?.name ?? "";
+        setMuteFor(null);
+        client
+          .setMuted(target, choice)
+          .then(() => flash(choice === "off" ? T.unmutedDone(name) : T.mutedDone(name, T.muteChoices[choice]!)))
+          .catch((e) => flash(T.muteFailed(errorMessage(e))));
+      }
+      return;
+    }
     if (stickerPick) {
       if (key.escape) return setStickerPick(null);
       const step = input === "j" || key.downArrow || key.rightArrow ? 1 : input === "k" || key.upArrow || key.leftArrow ? -1 : 0;
@@ -889,6 +910,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (input === "n") return setNotify(nextNotifyMode(state.notify));
     if (input === "m") return setGroups(state.notifyGroups === "all" ? "mentions" : "all");
     if (input === "s") return setSettingsCursor(0);
+    if (input === "M") {
+      const t = threads[selected];
+      if (t && !lookupMode) setMuteFor({ key: t.key, cursor: 0 });
+      return;
+    }
     if (input === "r" && state.connection.state === "closed") client.connect();
   });
 
@@ -1002,6 +1028,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     });
   };
 
+  const muteFrame = muteFor ? popupFrameFor(34, choicePopupHeight(muteOptions(muteFor.key).length)) : null;
   const deleteFrame = deleting ? popupFrameFor(34, choicePopupHeight(deleteOptions(selectedMsg?.isSelf ?? false).length)) : null;
   const linkFrame = linkChoices ? popupFrameFor(56, choicePopupHeight(linkChoices.length)) : null;
   const ownersFrame = ownersOpen ? popupFrameFor(OWNERS_WIDTH, choicePopupHeight(owners.length)) : null;
@@ -1070,6 +1097,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             typing={typingText}
           />
         )}
+        {muteFor && muteFrame ? (
+          <ChoicePopup
+            frame={muteFrame}
+            title={T.muteTitle(state.threads[muteFor.key]?.name ?? "")}
+            cursor={muteFor.cursor}
+            choices={muteOptions(muteFor.key).map((c) => ({ label: T.muteChoices[c]!, color: c === "off" ? "green" : undefined }))}
+            footer={T.muteFooter}
+          />
+        ) : null}
         {deleting && selectedMsg && deleteFrame ? (
           <ChoicePopup
             frame={deleteFrame}

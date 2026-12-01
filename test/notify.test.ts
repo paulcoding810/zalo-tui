@@ -32,6 +32,19 @@ test("group messages notify for every message unless set to mentions only", () =
   assert.equal(shouldNotify(msg(G, { mentionsMe: true }), mentions, new Map([[G, Infinity]])), true);
   assert.equal(notifySkipReason(msg(G), mentions, new Map()), "group message without mention");
   assert.equal(shouldNotify(msg(DM), mentions, new Map([[DM, Infinity]])), false);
+  assert.equal(shouldNotify(msg(G, { mentionsMe: true }), state(), new Map([[G, Infinity]])), true);
+});
+
+import { muteEnd } from "../src/notify.ts";
+
+test("mute choices end at the right time", () => {
+  const now = new Date(2026, 11, 1, 21, 30);
+  assert.equal(muteEnd("1h", now), now.getTime() + 3600_000);
+  assert.equal(muteEnd("4h", now), now.getTime() + 4 * 3600_000);
+  assert.equal(muteEnd("8am", now), new Date(2026, 11, 2, 8, 0).getTime());
+  assert.equal(muteEnd("8am", new Date(2026, 11, 1, 6, 0)), new Date(2026, 11, 1, 8, 0).getTime());
+  assert.equal(muteEnd("always", now), Infinity);
+  assert.equal(muteEnd("off", now), 0);
 });
 
 test("open chat, muted chats and off mode are silent", () => {

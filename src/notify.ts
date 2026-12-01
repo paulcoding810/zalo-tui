@@ -18,6 +18,19 @@ export function nextNotifyMode(mode: NotifyMode): NotifyMode {
 
 export type MuteEntry = { duration: number; startTime: number };
 
+export type MuteChoice = "1h" | "4h" | "8am" | "always" | "off";
+
+export function muteEnd(choice: MuteChoice, now: Date = new Date()): number {
+  if (choice === "off") return 0;
+  if (choice === "always") return Infinity;
+  if (choice === "1h") return now.getTime() + 3600_000;
+  if (choice === "4h") return now.getTime() + 4 * 3600_000;
+  const next = new Date(now);
+  next.setHours(8, 0, 0, 0);
+  if (next.getTime() <= now.getTime()) next.setDate(next.getDate() + 1);
+  return next.getTime();
+}
+
 export function mutedUntil(entry: MuteEntry): number {
   return entry.duration === -1 ? Infinity : (entry.startTime + entry.duration) * 1000;
 }
@@ -33,9 +46,9 @@ export function notifySkipReason(
   if (m.recalled) return "recalled";
   if (m.system) return "group change";
   if (m.threadKey === state.activeKey && state.terminalFocused) return "chat open and terminal focused";
+  if (!m.mentionsMe && (muted.get(m.threadKey) ?? 0) > now) return "chat muted";
   const isGroup = state.threads[m.threadKey]?.kind === "group";
   if (isGroup && state.notifyGroups === "mentions") return m.mentionsMe ? null : "group message without mention";
-  if ((muted.get(m.threadKey) ?? 0) > now) return "chat muted";
   return null;
 }
 
