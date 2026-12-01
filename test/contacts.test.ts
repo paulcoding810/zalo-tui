@@ -118,3 +118,24 @@ test("a different account logging in doesn't inherit the previous account's cont
   assert.deepEqual(calls[0], [0, undefined]);
   assert.equal(JSON.parse(readFileSync(join(home, "contacts.json"), "utf8")).owner, "200");
 });
+
+test("a group renamed live keeps its new name after a restart, and the rename isn't announced twice", async () => {
+  for (const name of ["contacts.json", "messages.json", "activity.json", "read.json"]) rmSync(join(home, name), { force: true });
+  writeFileSync(join(home, "contacts.json"), JSON.stringify({ savedAt: Date.now(), owner: "100", selfName: "Me", friends: [], groups: [["9", "Old"]] }));
+  const first = fakeApi();
+  const store = new Store();
+  const client = new ZaloClient(first.api as never, store);
+  await client.init();
+  first.api.listener.emit("group_event", { type: "update", act: "update", threadId: "9", isSelf: false, data: { sourceId: "2", groupName: "New", time: "1" } });
+  client.stop();
+  assert.deepEqual(JSON.parse(readFileSync(join(home, "contacts.json"), "utf8")).groups, [["9", "New"]]);
+
+  const second = fakeApi();
+  const fresh = new Store();
+  const again = new ZaloClient(second.api as never, fresh);
+  await again.init();
+  assert.equal(fresh.getState().threads["group:9"]?.name, "New");
+  second.api.listener.emit("group_event", { type: "update", act: "update", threadId: "9", isSelf: false, data: { sourceId: "2", groupName: "New", time: "2" } });
+  again.stop();
+  assert.equal((fresh.getState().messages["group:9"] ?? []).filter((m) => m.system).length, 1);
+});

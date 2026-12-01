@@ -346,6 +346,17 @@ export class ZaloClient {
     this.store.update((s) => forgetAccount(s));
   }
 
+  private rememberGroupName(groupId: string, name: string): void {
+    const saved = loadContacts();
+    if (!saved || this.loggedOut) return;
+    const groups = saved.groups.some(([id]) => id === groupId)
+      ? saved.groups.map(([id, old]): [string, string] => [id, id === groupId ? name : old])
+      : [...saved.groups, [groupId, name] as [string, string]];
+    try {
+      saveContacts({ ...saved, groups });
+    } catch {}
+  }
+
   private async refreshContacts(selfId: string): Promise<void> {
     const [account, friends, groups] = await Promise.all([
       this.api.fetchAccountInfo().catch(() => null),
@@ -580,9 +591,10 @@ export class ZaloClient {
       for (const m of Array.isArray(updated) ? updated : []) {
         if (m && typeof m === "object" && (m as { id?: unknown }).id && (m as { dName?: unknown }).dName) named[String((m as { id: unknown }).id)] = String((m as { dName: unknown }).dName);
       }
+      const groupName = notice.rename ?? (notice.joinedSelf ? String((e.data as { groupName?: unknown }).groupName ?? "") : "");
+      if (groupName) this.rememberGroupName(notice.groupId, groupName);
       this.store.update((s) => {
         let next = rememberPeople(s, named);
-        const groupName = notice.rename ?? (notice.joinedSelf ? String((e.data as { groupName?: unknown }).groupName ?? "") : "");
         if (groupName) next = upsertThreads(next, [{ id: notice.groupId, kind: "group", name: groupName }]);
         return addMessages(next, [{ id: notice.id, threadKey: key, senderName: "", isSelf: false, ts: notice.ts, text: notice.text, system: true }]);
       });
