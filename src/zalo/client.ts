@@ -27,6 +27,7 @@ import { muteEnd, mutedUntil, notificationContent, notifySkipReason, showNotific
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
 import { groupNotice } from "../groupEvents.ts";
+import { pollIdOf, pollTitleOf, toPoll, type Poll } from "../polls.ts";
 import {
   activitySnapshot,
   addMessages,
@@ -825,6 +826,31 @@ export class ZaloClient {
         },
       ]),
     );
+  }
+
+  async poll(message: ChatMessage): Promise<Poll> {
+    let id = pollIdOf(message);
+    if (!id) {
+      const { kind, id: groupId } = parseKey(message.threadKey);
+      if (kind !== "group") throw new Error(T.pollNotFound);
+      const title = pollTitleOf(message);
+      const board = await withTimeout(this.api.getListBoard({ count: 50 }, groupId), REQUEST_TIMEOUT_MS);
+      const match = board.items.find((item) => item.boardType === 3 && (item.data as { question?: string }).question?.trim() === title);
+      debugLog(`poll id not in message (keys: ${Object.keys((message.source?.content as object) ?? {}).join(",")}); board match: ${!!match}`);
+      id = match ? (match.data as { poll_id: number }).poll_id : null;
+      if (!id) throw new Error(T.pollNotFound);
+    }
+    return toPoll(await withTimeout(this.api.getPollDetail(id), REQUEST_TIMEOUT_MS));
+  }
+
+  async vote(poll: Poll, optionIds: number[]): Promise<Poll> {
+    const result = await withTimeout(this.api.votePoll(poll.id, optionIds), REQUEST_TIMEOUT_MS);
+    const byId = new Map((result?.options ?? []).map((o) => [o.option_id, o]));
+    const options = poll.options.map((o) => {
+      const fresh = byId.get(o.id);
+      return fresh ? { ...o, votes: Number(fresh.votes) || 0, mine: !!fresh.voted } : { ...o, mine: optionIds.includes(o.id) };
+    });
+    return { ...poll, options, total: options.reduce((n, o) => n + o.votes, 0) };
   }
 
   async findByPhone(phone: string): Promise<string | null> {

@@ -428,3 +428,23 @@ test("muting a chat calls Zalo and updates the list; reloading mutes replaces ol
   await client.loadMuted();
   assert.equal(store.getState().muted["user:7"], undefined);
 });
+
+test("a poll opens from its id, or by question from the group's board, and votes update the counts", async () => {
+  const calls: unknown[][] = [];
+  const pollDetail = { poll_id: 77, question: "Lunch?", options: [{ option_id: 1, content: "11h", votes: 0, voted: false, voters: [] }], allow_multi_choices: false, closed: false, expired_time: 0, is_anonymous: false };
+  const api = {
+    getPollDetail: async (id: number) => (calls.push(["detail", id]), pollDetail),
+    getListBoard: async (_: unknown, groupId: string) => (calls.push(["board", groupId]), { items: [{ boardType: 3, data: pollDetail }], count: 1 }),
+    votePoll: async (id: number, options: number[]) => (calls.push(["vote", id, options]), { options: [{ option_id: 1, content: "11h", votes: 1, voted: true, voters: ["1"] }] }),
+  };
+  const client = new ZaloClient(api as never, new Store());
+  const message = (content: unknown) => ({ id: "5", threadKey: threadKey("group", "9"), senderName: "An", isSelf: false, ts: 0, text: "[poll] Lunch?", source: { content, msgType: "group.poll", propertyExt: undefined, uidFrom: "2", msgId: "5", cliMsgId: "6", ts: "0", ttl: 0 } });
+  const byId = await client.poll(message({ title: "Lunch?", params: '{"pollId":77}' }));
+  assert.equal(byId.id, 77);
+  const byBoard = await client.poll(message({ title: "Lunch?" }));
+  assert.equal(byBoard.id, 77);
+  assert.deepEqual(calls.slice(0, 3), [["detail", 77], ["board", "9"], ["detail", 77]]);
+  const after = await client.vote(byBoard, [1]);
+  assert.deepEqual([after.options[0]!.votes, after.options[0]!.mine, after.total], [1, true, 1]);
+  await assert.rejects(client.poll({ ...message({ title: "Other" }) }), /couldn't find/);
+});

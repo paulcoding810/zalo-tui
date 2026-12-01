@@ -63,6 +63,7 @@ store.update((s) => {
       url: "https://example.com/ban-ve-v2.png",
       source: { ...src("t6"), msgType: "chat.photo", content: { href: "https://example.com/ban-ve-v2.png", title: "ban-ve-v2.png" } },
     }),
+    msg("f0", family, "c", "Lan Phương", 220, "[poll] Chủ nhật ăn trưa mấy giờ?", { source: { ...src("f0"), msgType: "group.poll", content: { title: "Chủ nhật ăn trưa mấy giờ?", params: '{"pollId":1}' } } }),
     msg("f1", family, "c", "Lan Phương", 200, "Cuối tuần về ăn cơm nhé cả nhà"),
     msg("f2", family, "me", "me", 180, "Dạ con về tối thứ Bảy ạ"),
     msg("u1", "user:11", "a", "Minh Anh", 25, "Mai cà phê không?"),
@@ -98,6 +99,20 @@ function demoPhoto(): Buffer {
   return PNG.sync.write(png);
 }
 
+let demoPoll = {
+  id: 1,
+  question: "Chủ nhật ăn trưa mấy giờ?",
+  options: [
+    { id: 1, text: "11 giờ", votes: 2, mine: false },
+    { id: 2, text: "12 giờ", votes: 1, mine: false },
+    { id: 3, text: "1 giờ chiều", votes: 0, mine: false },
+  ],
+  multi: false,
+  closed: false,
+  anonymous: false,
+  total: 3,
+};
+
 let seq = 0;
 const client = {
   loadHistory: async () => {},
@@ -116,6 +131,11 @@ const client = {
   sendAttachment: async () => {},
   findByPhone: async () => null,
   fetchImage: async () => demoPhoto(),
+  poll: async () => ({ ...demoPoll }),
+  vote: async (_: unknown, ids: number[]) => {
+    demoPoll = { ...demoPoll, options: demoPoll.options.map((o) => ({ ...o, votes: o.votes - (o.mine ? 1 : 0) + (ids.includes(o.id) ? 1 : 0), mine: ids.includes(o.id) })) };
+    return { ...demoPoll };
+  },
   setMuted: async (key: string, choice: string) =>
     store.update((s) => {
       const muted = { ...s.muted };
