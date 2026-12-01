@@ -94,11 +94,23 @@ export function App({ store, onClient }: { store: Store; onClient: (client: Zalo
     (async () => {
       const saved = attempt === 0 ? loadCredentials() : null;
       if (saved) {
-        try {
-          return await enter(await restore(saved));
-        } catch {
-          setNotice(T.sessionExpired);
+        const early = new ZaloClient(null, store);
+        early.preload();
+        onClient(early);
+        setClient(early);
+        setPhase("chat");
+        const api = await restore(saved).catch((e: unknown) => {
+          early.detach(e);
+          return null;
+        });
+        if (cancelled) return;
+        if (api) {
+          early.attach(api);
+          await early.init();
+          return;
         }
+        setClient(null);
+        setNotice(T.sessionExpired);
       }
       setPhase("login");
       setQr(null);

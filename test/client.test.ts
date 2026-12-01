@@ -219,3 +219,19 @@ test("typing and seen events from the listener reach the store, and a message en
   assert.equal(store.getState().typing[key], undefined);
   client.stop();
 });
+
+test("before login finishes, calls wait for the session and then go through", async () => {
+  const store = new Store();
+  const client = new ZaloClient(null, store);
+  const found = client.findByPhone("0900000000");
+  let settled = false;
+  void found.then(() => (settled = true));
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(settled, false);
+  client.attach({ findUser: async () => ({ uid: "77", display_name: "Lan" }) } as never);
+  assert.equal(await found, threadKey("user", "77"));
+  const failed = new ZaloClient(null, store);
+  const pending = failed.findByPhone("0900000000");
+  failed.detach(new Error("session expired"));
+  await assert.rejects(pending, /session expired/);
+});

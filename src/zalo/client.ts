@@ -108,11 +108,56 @@ export class ZaloClient {
   private cachedFrom: Pick<State, "messages" | "reactions" | "people"> | null = null;
   private saveTimer: NodeJS.Timeout | null = null;
   private unsubscribe: (() => void) | null = null;
+  private preloaded = false;
+  private namesLoaded = false;
+  private api: API;
+  private resolveApi!: (api: API) => void;
+  private rejectApi!: (error: unknown) => void;
+  private apiReady = new Promise<API>((resolve, reject) => {
+    this.resolveApi = resolve;
+    this.rejectApi = reject;
+  });
 
   constructor(
-    private api: API,
+    api: API | null,
     private store: Store,
-  ) {}
+  ) {
+    this.apiReady.catch(() => {});
+    this.api = api ?? this.waitingApi();
+    if (api) this.resolveApi(api);
+  }
+
+  private waitingApi(): API {
+    return new Proxy({} as API, {
+      get: (_, prop) => {
+        if (prop === "listener" || typeof prop !== "string") return undefined;
+        return (...args: unknown[]) => this.apiReady.then((api) => (api as unknown as Record<string, (...a: unknown[]) => unknown>)[prop]!(...args));
+      },
+    });
+  }
+
+  attach(api: API): void {
+    this.api = api;
+    this.resolveApi(api);
+  }
+
+  detach(error: unknown): void {
+    this.rejectApi(error);
+  }
+
+  preload(): void {
+    if (this.preloaded) return;
+    this.preloaded = true;
+    const activity = loadActivity();
+    this.savedActivity = JSON.stringify(activity);
+    this.store.update((s) => setConnection(applyActivity(s, activity), { state: "connecting" }));
+    if (this.cacheOn) {
+      const cache = loadCache();
+      this.store.update((s) => applyCache(s, cache));
+    }
+    const read = loadReadState() ?? { since: Date.now(), chats: {} };
+    this.store.update((s) => applyReadState(s, read));
+  }
 
   private toChatMessage(m: Message): ChatMessage {
     const kind = m.type === ThreadType.Group ? "group" : "user";
@@ -155,6 +200,11 @@ export class ZaloClient {
   async init(): Promise<void> {
     const selfId = this.api.getOwnId();
     this.selfId = selfId;
+    this.store.update((s) => ({ ...s, selfId }));
+    this.preload();
+    this.unsubscribe = this.store.subscribe(() => this.scheduleSave());
+    this.attachListener();
+    this.connect();
     void this.loadMuted();
     const [account, friends, groups] = await Promise.all([
       this.api.fetchAccountInfo().catch(() => null),
@@ -170,19 +220,8 @@ export class ZaloClient {
       ),
     );
     await this.loadGroups(Object.keys(groups.gridVerMap ?? {}));
-    const activity = loadActivity();
-    this.savedActivity = JSON.stringify(activity);
-    this.store.update((s) => applyActivity(s, activity));
-    if (this.cacheOn) {
-      const cache = loadCache();
-      this.store.update((s) => applyCache(s, cache));
-    }
-    const read = loadReadState() ?? { since: Date.now(), chats: {} };
-    this.store.update((s) => applyReadState(s, read));
+    this.namesLoaded = true;
     for (const t of Object.values(this.store.getState().threads)) if (t.placeholder) void this.resolveName(t.key);
-    this.unsubscribe = this.store.subscribe(() => this.scheduleSave());
-    this.attachListener();
-    this.connect();
   }
 
   private async loadGroups(ids: string[]): Promise<void> {
@@ -426,7 +465,7 @@ export class ZaloClient {
       this.notify(fresh);
     }
     for (const key of new Set(converted.map((m) => m.threadKey))) {
-      if (this.store.getState().threads[key]?.placeholder) void this.resolveName(key);
+      if (this.namesLoaded && this.store.getState().threads[key]?.placeholder) void this.resolveName(key);
     }
   }
 
