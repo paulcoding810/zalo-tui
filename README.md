@@ -78,6 +78,7 @@ Everything lives in `~/.config/zalo-tui/` (or `$ZALO_TUI_HOME`), readable only b
 |---|---|
 | `credentials.json` | your session: anyone with it can use your account. `/logout` ends it; deleting the file alone doesn't. |
 | `messages.json` | the last 200 messages of your 100 most active chats, unencrypted. `/cache off` or `ZALO_TUI_NO_CACHE=1` turns it off. |
+| `contacts.json` | friends, group names and your name, refreshed once a day |
 | `drafts.json`, `read.json`, `activity.json`, `settings.json` | drafts, read positions, chat order, preferences |
 | `api-version.json`, `update-check.json` | Zalo's API version and the newest npm version, each checked once a day |
 

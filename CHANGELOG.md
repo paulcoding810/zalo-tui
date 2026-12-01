@@ -6,6 +6,17 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-01
+
+### Changed
+
+- The chat list appears in under a second, from local data, while the app logs in.
+- Restarts fetch only the messages and reactions since the last sync, and reuse contacts for a day, so startup sends far fewer requests.
+
+### Fixed
+
+- Data saved by one Zalo account is cleared when a different account logs in.
+
 ## [0.4.0] - 2026-12-01
 
 ### Added

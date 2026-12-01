@@ -78,6 +78,7 @@ Mọi thứ nằm trong `~/.config/zalo-tui/` (hoặc `$ZALO_TUI_HOME`), chỉ b
 |---|---|
 | `credentials.json` | phiên đăng nhập: ai có tệp này đều dùng được tài khoản của bạn. `/logout` kết thúc phiên; chỉ xóa tệp thì không. |
 | `messages.json` | 200 tin gần nhất của 100 cuộc trò chuyện hoạt động nhiều nhất, không mã hóa. Tắt bằng `/cache off` hoặc `ZALO_TUI_NO_CACHE=1`. |
+| `contacts.json` | bạn bè, tên nhóm và tên của bạn, cập nhật mỗi ngày một lần |
 | `drafts.json`, `read.json`, `activity.json`, `settings.json` | bản nháp, vị trí đã đọc, thứ tự trò chuyện, tùy chọn |
 | `api-version.json`, `update-check.json` | phiên bản API của Zalo và bản mới nhất trên npm, mỗi thứ kiểm tra một lần mỗi ngày |
 
