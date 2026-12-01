@@ -40,13 +40,28 @@ export function buildLines(
   const lines: Line[] = [];
   let dividerDone = dividerTs === null;
   for (const m of messages) {
-    if (!dividerDone && !m.isSelf && !m.recalled && m.ts > dividerTs!) {
+    if (!dividerDone && !m.isSelf && !m.recalled && !m.system && m.ts > dividerTs!) {
       dividerDone = true;
       const label = ` ${T.newMessages} `;
       const side = Math.max(2, Math.floor((width - label.length) / 2));
       lines.push({ key: "divider", msgId: "", time: "", sender: "", isSelf: false, indent: 0, segments: [{ text: `${"─".repeat(side)}${label}${"─".repeat(side)}` }], dim: false, divider: true });
     }
     const time = formatTime(m.ts);
+    if (m.system) {
+      const room = Math.max(10, width - Array.from(`${time} `).length);
+      const full = Array.from(`· ${m.text}`);
+      lines.push({
+        key: m.id,
+        msgId: m.id,
+        time,
+        sender: "",
+        isSelf: false,
+        indent: 0,
+        segments: [{ text: full.length > room ? full.slice(0, room - 1).join("") + "…" : full.join("") }],
+        dim: true,
+      });
+      continue;
+    }
     const sender = m.isSelf ? T.me : m.senderName;
     const prefixLength = Array.from(`${time} ${sender}: `).length;
     const summary = m.recalled ? [] : reactionSummary(reactions[reactionKey(m.threadKey, m.id)], selfId);

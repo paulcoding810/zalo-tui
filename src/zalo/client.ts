@@ -24,6 +24,7 @@ import {
 import { mutedUntil, notificationContent, notifySkipReason, showNotification } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
+import { groupNotice } from "../groupEvents.ts";
 import {
   activitySnapshot,
   addMessages,
@@ -489,6 +490,28 @@ export class ZaloClient {
           if (key) next = markSeen(next, key, ids, [key.slice(5)]);
         }
         return next;
+      });
+    });
+    listener.on("group_event", (e) => {
+      const state = this.store.getState();
+      const key = threadKey("group", String(e.threadId));
+      const notice = groupNotice(
+        { type: String(e.type), threadId: String(e.threadId), data: e.data as unknown as Record<string, unknown> },
+        { selfId: this.selfId, nameOf: (uid) => personName(state, uid) },
+        state.threads[key]?.name,
+      );
+      debugLog(`group event ${e.type}: ${notice ? "shown" : "ignored"}`);
+      if (!notice) return;
+      const named: Record<string, string> = {};
+      const updated = (e.data as { updateMembers?: unknown }).updateMembers;
+      for (const m of Array.isArray(updated) ? updated : []) {
+        if (m && typeof m === "object" && (m as { id?: unknown }).id && (m as { dName?: unknown }).dName) named[String((m as { id: unknown }).id)] = String((m as { dName: unknown }).dName);
+      }
+      this.store.update((s) => {
+        let next = rememberPeople(s, named);
+        const groupName = notice.rename ?? (notice.joinedSelf ? String((e.data as { groupName?: unknown }).groupName ?? "") : "");
+        if (groupName) next = upsertThreads(next, [{ id: notice.groupId, kind: "group", name: groupName }]);
+        return addMessages(next, [{ id: notice.id, threadKey: key, senderName: "", isSelf: false, ts: notice.ts, text: notice.text, system: true }]);
       });
     });
     listener.on("undo", (u: Undo) => {

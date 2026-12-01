@@ -10,7 +10,7 @@ test("disconnect reasons explain sessions opened elsewhere", () => {
 });
 
 import { ThreadType } from "zca-js";
-import { Store, addMessages, rememberPeople, threadKey } from "../src/store.ts";
+import { Store, addMessages, rememberPeople, threadKey, upsertThreads } from "../src/store.ts";
 import { ZaloClient } from "../src/zalo/client.ts";
 
 function raw(extra: Record<string, unknown> = {}) {
@@ -342,4 +342,20 @@ test("deleting your own message or chat before login finishes waits for your id"
   await all;
   assert.equal((deleted[0]![0] as { data: { uidFrom: string } }).data.uidFrom, "100");
   assert.equal((chats[0]![0] as { ownerId: string }).ownerId, "100");
+});
+
+test("group changes show as a line in the chat, rename the group, and don't count as unread", () => {
+  const listener = new EventEmitter();
+  const store = new Store();
+  store.update((s) => ({ ...upsertThreads({ ...s, notify: "off" }, [{ id: "9", kind: "group", name: "Old" }]), read: { since: 0, chats: {} } }));
+  const client = new ZaloClient({ listener } as never, store) as unknown as { selfId: string; attachListener: () => void; stop: () => void };
+  client.selfId = "1";
+  client.attachListener();
+  listener.emit("group_event", { type: "join", act: "join", threadId: "9", isSelf: false, data: { sourceId: "2", time: "5000", updateMembers: [{ id: "4", dName: "Chi" }] } });
+  listener.emit("group_event", { type: "update", act: "update", threadId: "9", isSelf: false, data: { sourceId: "4", time: "6000", groupName: "New" } });
+  const list = store.getState().messages["group:9"]!;
+  assert.deepEqual(list.map((m) => [m.system, m.text]), [[true, "Someone added Chi"], [true, "Chi renamed the group to “New”"]]);
+  assert.equal(store.getState().threads["group:9"]?.name, "New");
+  assert.equal(store.getState().unread["group:9"], undefined);
+  client.stop();
 });

@@ -56,6 +56,7 @@ store.update((s) => {
     msg("t2", team, "b", "Tuấn Nguyễn", 90, "Để mình xem, chiều nay góp ý"),
     msg("t3", team, "me", "me", 60, "Mình đã cập nhật lịch demo: https://example.com/lich-demo"),
     msg("t4", team, "c", "Lan Phương", 30, "Thứ Sáu demo lúc mấy giờ vậy?"),
+    { id: "e1", threadKey: team, senderName: "", isSelf: false, ts: now - 20 * min, text: "Lan Phương added Hoàng Long", system: true },
     msg("t5", team, "a", "Minh Anh", 12, "3 giờ chiều nhé, phòng họp tầng 5", { quote: { from: "Lan Phương", text: "Thứ Sáu demo lúc mấy giờ vậy?" } }),
     msg("t6", team, "b", "Tuấn Nguyễn", 5, "[photo] ban-ve-v2.png", {
       url: "https://example.com/ban-ve-v2.png",

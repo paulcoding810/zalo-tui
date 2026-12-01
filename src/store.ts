@@ -30,6 +30,7 @@ export type ChatMessage = {
   url?: string;
   quote?: { from: string; text: string };
   source?: QuoteSource;
+  system?: boolean;
 };
 
 export type QuoteSource = {
@@ -137,7 +138,7 @@ function recount(state: State, keys: Iterable<string>): State {
   let unread = state.unread;
   for (const key of keys) {
     const point = readPoint(state, key);
-    const count = (state.messages[key] ?? []).filter((m) => !m.isSelf && !m.recalled && m.ts > point).length;
+    const count = (state.messages[key] ?? []).filter((m) => !m.isSelf && !m.recalled && !m.system && m.ts > point).length;
     if ((unread[key] ?? 0) === count) continue;
     if (unread === state.unread) unread = { ...unread };
     if (count > 0) unread[key] = count;
