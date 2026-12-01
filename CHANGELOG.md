@@ -6,6 +6,27 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+### Added
+
+- View photos in the terminal with `v`: sharp in Ghostty and Kitty, coloured blocks elsewhere.
+- See who is typing and who has seen your last message.
+- Vietnamese interface (`/lang vi`), a settings screen (`s` or `/settings`), and command suggestions when typing `/`.
+- Delete a chat for yourself (`x` or `/delete`), and `/logout`.
+- Drafts survive restarts, several dropped files send at once, and `NO_COLOR` is respected.
+
+### Changed
+
+- `Ctrl+C` clears the message box first and asks before dropping drafts.
+- A second copy refuses to start instead of disconnecting the first.
+- The chat filter lists name matches first.
+
+### Fixed
+
+- Sends that Zalo never answers time out instead of hanging.
+- Emoji and wide characters no longer break the chat list, and the status bar and login QR fit small terminals.
+
 ## [0.3.0] - 2026-11-29
 
 ### Added
