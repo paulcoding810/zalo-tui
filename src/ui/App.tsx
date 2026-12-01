@@ -210,7 +210,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [viewing, setViewing] = useState<string | null>(null);
   const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[] } | null>(null);
   const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
-  const [pinList, setPinList] = useState<{ pins: Pin[]; cursor: number } | null>(null);
+  const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
   const [stickerPick, setStickerPick] = useState<{ key: string; choices: StickerChoice[]; cursor: number } | null>(null);
@@ -307,6 +307,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const muteOptions = (key: string): MuteChoice[] =>
     (state.muted[key] ?? 0) > Date.now() ? ["off", "1h", "4h", "8am", "always"] : ["1h", "4h", "8am", "always"];
+  useEffect(() => {
+    if (stickerPick && stickerPick.key !== state.activeKey) setStickerPick(null);
+    if (pinList && pinList.key !== state.activeKey) setPinList(null);
+  }, [state.activeKey]);
   const overlayOpen = !!forwarding || !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
@@ -1086,8 +1090,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       try {
         const pins = await client.pins(key);
+        if (store.getState().activeKey !== key) return true;
         if (pins.length === 0) flash(T.pinsNone);
-        else setPinList({ pins, cursor: 0 });
+        else setPinList({ key, pins, cursor: 0 });
         return true;
       } catch (e) {
         setSendError(T.pinsFailed(errorMessage(e)));
@@ -1102,6 +1107,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         if (choices.length === 0) {
           setSendError(T.noStickers(action.query));
           return false;
+        }
+        if (store.getState().activeKey !== key) {
+          flash(T.stickerChatChanged);
+          return true;
         }
         setStickerPick({ key, choices, cursor: 0 });
         return true;
@@ -1164,7 +1173,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         {stickerPick && IMAGE_MODE === "off" ? (
           <Box flexDirection="column" flexGrow={1} height={paneHeight + 2} borderStyle="round" borderColor={paint("cyan")} paddingX={1}>
             <Text bold wrap="truncate-end">
-              {T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack)}
+              {T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack, state.threads[stickerPick.key]?.name ?? "")}
             </Text>
             <Text dimColor>{T.imagesOff}</Text>
           </Box>
@@ -1178,7 +1187,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             mode={IMAGE_MODE}
             truecolor={TRUECOLOR}
             fetchImage={(url) => client.fetchImage(url)}
-            title={T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack)}
+            title={T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack, state.threads[stickerPick.key]?.name ?? "")}
           />
         ) : settingsCursor !== null ? (
           <SettingsPane width={columns - sidebarWidth} height={paneHeight} values={settingValues} cursor={settingsCursor} />
