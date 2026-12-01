@@ -36,6 +36,7 @@ import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./S
 import { imageMode, photoUrl } from "../image.ts";
 import type { GifChoice, StickerChoice } from "../zalo/client.ts";
 import { isPoll, nextVote, type Pin, type Poll } from "../polls.ts";
+import { rosterRows, type Roster } from "../members.ts";
 import { forwardPlan } from "../forward.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
@@ -211,6 +212,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[] } | null>(null);
   const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
+  const [memberList, setMemberList] = useState<{ key: string; roster: Roster; filter: string; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
   const [mediaPick, setMediaPick] = useState<
@@ -312,6 +314,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   useEffect(() => {
     if (mediaPick && mediaPick.key !== state.activeKey) setMediaPick(null);
     if (pinList && pinList.key !== state.activeKey) setPinList(null);
+    if (memberList && memberList.key !== state.activeKey) setMemberList(null);
   }, [state.activeKey]);
   const pickTitle = (pick: NonNullable<typeof mediaPick>): string => {
     const chat = state.threads[pick.key]?.name ?? "";
@@ -319,7 +322,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       ? T.gifTitle(pick.cursor + 1, pick.choices.length, chat)
       : T.stickerTitle(pick.cursor + 1, pick.choices.length, pick.choices[pick.cursor]!.pack, chat);
   };
-  const overlayOpen = !!forwarding || !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!mediaPick;
+  const overlayOpen = !!forwarding || !!pinList || !!memberList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!mediaPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -356,6 +359,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setMuteFor(null);
     setPollView(null);
     setPinList(null);
+    setMemberList(null);
     setForwarding(null);
     setConfirmDelete(null);
     setConfirmLogout(false);
@@ -706,6 +710,22 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         const filter = forwarding.filter + input;
         setForwarding({ ...forwarding, filter, cursor: 0, keys: forwardKeys(filter) });
       }
+      return;
+    }
+    if (memberList) {
+      const rows = memberRows;
+      if (key.escape) return setMemberList(null);
+      if (key.upArrow) return setMemberList({ ...memberList, cursor: Math.max(0, memberList.cursor - 1) });
+      if (key.downArrow) return setMemberList({ ...memberList, cursor: Math.min(Math.max(0, rows.length - 1), memberList.cursor + 1) });
+      if (key.backspace || key.delete) return setMemberList({ ...memberList, filter: Array.from(memberList.filter).slice(0, -1).join(""), cursor: 0 });
+      if (key.return) {
+        const row = rows[Math.min(memberList.cursor, rows.length - 1)];
+        if (!row) return;
+        if (row.self) return flash(T.membersSelf);
+        setMemberList(null);
+        return open(client.openDirect(row.uid, row.name || T.membersUnknown), true);
+      }
+      if (input && !key.ctrl && !key.meta && !key.tab) setMemberList({ ...memberList, filter: memberList.filter + input, cursor: 0 });
       return;
     }
     if (pinList) {
@@ -1093,6 +1113,23 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSettingsCursor(0);
       return true;
     }
+    if (action.kind === "members") {
+      setSendError(undefined);
+      if (state.threads[key]?.kind !== "group") {
+        setSendError(T.membersGroupsOnly);
+        return false;
+      }
+      flash(T.membersLoading);
+      try {
+        const roster = await client.groupRoster(key);
+        if (store.getState().activeKey !== key) return true;
+        setMemberList({ key, roster, filter: "", cursor: 0 });
+        return true;
+      } catch (e) {
+        setSendError(T.membersListFailed(errorMessage(e)));
+        return false;
+      }
+    }
     if (action.kind === "pins") {
       setSendError(undefined);
       if (state.threads[key]?.kind !== "group") {
@@ -1174,6 +1211,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const forwardTargets = forwarding ? forwarding.keys.map((k) => state.threads[k]).filter((t): t is NonNullable<typeof t> => !!t) : [];
   const forwardFrame = forwarding ? popupFrameFor(48, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
+  const memberRows = memberList ? rosterRows(memberList.roster, state.selfId ?? "", (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)), memberList.filter) : [];
+  const membersFrame = memberList ? popupFrameFor(56, choicePopupHeight(Math.max(1, Math.min(memberRows.length, 14)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
   const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollView.poll.options.length)) : null;
   const muteFrame = muteFor ? popupFrameFor(34, choicePopupHeight(muteOptions(muteFor.key).length)) : null;
@@ -1252,6 +1291,19 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             cursor={Math.min(forwarding.cursor, Math.max(0, forwardTargets.length - 1))}
             choices={forwardTargets.length ? forwardTargets.map((t) => ({ label: `${t.kind === "group" ? "#" : " "}${t.name}` })) : [{ label: T.forwardNoMatch }]}
             footer={T.forwardFooter}
+          />
+        ) : null}
+        {memberList && membersFrame ? (
+          <ChoicePopup
+            frame={membersFrame}
+            title={T.membersTitle(memberRows.length, memberList.filter ? memberList.roster.members.length : memberList.roster.total, fitWidthEnd(memberList.filter, 20))}
+            cursor={Math.min(memberList.cursor, Math.max(0, memberRows.length - 1))}
+            choices={
+              memberRows.length
+                ? memberRows.map((r) => ({ hint: [T.memberRole[r.role], r.self ? T.memberRole.you : ""].filter(Boolean).join(" · ").padEnd(11), label: r.name || T.membersUnknown, color: r.self ? "cyan" : undefined }))
+                : [{ label: T.membersNoMatch }]
+            }
+            footer={T.membersFooter}
           />
         ) : null}
         {pinList && pinsFrame ? (

@@ -30,6 +30,7 @@ import {
 import { muteEnd, mutedUntil, notificationContent, notifySkipReason, showNotification, type MuteChoice } from "../notify.ts";
 import { debugLog } from "../debug.ts";
 import { mentionPositions, type Member } from "../mentions.ts";
+import { toRoster, type Roster } from "../members.ts";
 import { groupNotice } from "../groupEvents.ts";
 import { pollIdOf, pollTitleOf, toPins, toPoll, type Pin, type Poll } from "../polls.ts";
 import {
@@ -167,7 +168,7 @@ export class ZaloClient {
   private muted = new Map<string, number>();
   private lastNotified = new Map<string, number>();
   private lookedUp = new Set<string>();
-  private members = new Map<string, Promise<string[]>>();
+  private rosters = new Map<string, Promise<Roster>>();
   private cursors = new Map<string, { lastMsgId: string; isOld: number; hasMore: boolean; limited?: boolean }>();
   private loadingOlder = new Set<string>();
   private selfId = "";
@@ -602,6 +603,7 @@ export class ZaloClient {
         { selfId: this.selfId, nameOf: (uid) => personName(state, uid) },
         state.threads[key]?.name,
       );
+      if (["join", "leave", "remove_member", "block_member", "add_admin", "remove_admin"].includes(String(e.type))) this.rosters.delete(key);
       debugLog(`group event ${e.type}: ${notice ? "shown" : "ignored"}`);
       if (!notice) return;
       const named: Record<string, string> = {};
@@ -940,22 +942,24 @@ export class ZaloClient {
   }
 
   groupMembers(key: string): Promise<string[]> {
-    const cached = this.members.get(key);
+    return this.groupRoster(key).then((r) => r.members.map((m) => m.uid).filter((uid) => uid !== this.selfId));
+  }
+
+  groupRoster(key: string): Promise<Roster> {
+    const cached = this.rosters.get(key);
     if (cached) return cached;
-    const load = this.loadMembers(key);
-    this.members.set(key, load);
-    load.catch(() => this.members.delete(key));
+    const load = this.loadRoster(key);
+    this.rosters.set(key, load);
+    load.catch(() => this.rosters.delete(key));
     return load;
   }
 
-  private async loadMembers(key: string): Promise<string[]> {
+  private async loadRoster(key: string): Promise<Roster> {
     const { kind, id } = parseKey(key);
-    if (kind !== "group") return [];
-    const info = (await this.api.getGroupInfo(id)).gridInfoMap[id];
-    const ids = info?.memberIds?.length ? info.memberIds : (info?.memVerList ?? []).map((v) => v.split("_")[0]!);
-    const uids = [...new Set(ids.map(String))].filter((uid) => uid && uid !== this.selfId);
+    if (kind !== "group") return { total: 0, members: [] };
+    const roster = toRoster((await withTimeout(this.api.getGroupInfo(id), REQUEST_TIMEOUT_MS)).gridInfoMap[id]);
     const state = this.store.getState();
-    const missing = uids.filter((uid) => !personName(state, uid));
+    const missing = roster.members.map((m) => m.uid).filter((uid) => uid !== this.selfId && !personName(state, uid));
     for (const batch of chunk(missing, 50)) {
       const res = await this.api.getGroupMembersInfo(batch).catch(() => null);
       const names: Record<string, string> = {};
@@ -965,7 +969,13 @@ export class ZaloClient {
       }
       this.store.update((s) => rememberPeople(s, names));
     }
-    return uids;
+    return roster;
+  }
+
+  openDirect(uid: string, name: string): string {
+    const key = threadKey("user", uid);
+    if (!this.store.getState().threads[key]) this.store.update((s) => upsertThreads(s, [{ id: uid, kind: "user", name }]));
+    return key;
   }
 
   async send(key: string, text: string, replyTo?: ChatMessage, picks: Member[] = []): Promise<void> {

@@ -119,6 +119,11 @@ const client = {
   loadOlder: async () => "end",
   lookupPeople: async () => {},
   groupMembers: async () => ["a", "b", "c"],
+  groupRoster: async () => ({ total: 4, members: [{ uid: "me", role: "member" as const }, { uid: "a", role: "owner" as const }, { uid: "b", role: "admin" as const }, { uid: "c", role: "member" as const }] }),
+  openDirect: (uid: string, name: string) => {
+    if (!store.getState().threads[`user:${uid}`]) store.update((s) => upsertThreads(s, [{ id: uid, kind: "user", name }]));
+    return `user:${uid}`;
+  },
   connect: () => {},
   setCacheEnabled: () => {},
   send: async (key: string, text: string, replyTo?: ChatMessage) => {
