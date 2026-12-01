@@ -35,3 +35,14 @@ test("the same event always gets the same id, so it isn't shown twice", () => {
   assert.equal(a?.id, b?.id);
   assert.equal(a?.ts, 1000);
 });
+
+test("pins show what was pinned, whether params arrive as an object or a JSON string", () => {
+  const pin = (type: string, topic: unknown) => groupNotice({ type, threadId: "9", data: { actorId: "2", topic } }, names)?.text;
+  assert.equal(pin("new_pin_topic", { type: 2, params: { title: "Deploy window is Thu 22:00" } }), "An pinned “Deploy window is Thu 22:00”");
+  assert.equal(pin("new_pin_topic", { type: 2, params: JSON.stringify({ title: "Họp lúc\n9 giờ" }) }), "An pinned “Họp lúc 9 giờ”");
+  assert.equal(pin("new_pin_topic", { type: 3, params: { pollId: 1, title: "Ăn trưa mấy giờ?" } }), "An pinned a poll: Ăn trưa mấy giờ?");
+  assert.equal(pin("new_pin_topic", { type: 0, params: "{\"title\":\"Rules\"}" }), "An pinned a note: Rules");
+  assert.equal(pin("unpin_topic", { type: 2, params: { title: "x".repeat(80) } }), `An unpinned “${"x".repeat(59)}…”`);
+  assert.equal(pin("new_pin_topic", { type: 2, params: "not json" }), "An pinned a message");
+  assert.equal(pin("update_pin_topic", { type: 2, params: { title: "Mới" } }), "An pinned “Mới”");
+});

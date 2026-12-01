@@ -31,6 +31,33 @@ function list(people: { id: string; name: string }[], names: Names): string {
   return labels.length <= 3 ? T.joinNames(labels) : T.joinNames([...labels.slice(0, 2), T.othersCount(labels.length - 2)]);
 }
 
+function topicParams(topic: unknown): Record<string, unknown> {
+  const params = topic && typeof topic === "object" ? (topic as Record<string, unknown>).params : undefined;
+  if (typeof params === "string") {
+    try {
+      const parsed = JSON.parse(params);
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return params && typeof params === "object" ? (params as Record<string, unknown>) : {};
+}
+
+function oneLine(text: string, max = 60): string {
+  const chars = Array.from(text.replace(/\s+/g, " ").trim());
+  return chars.length > max ? chars.slice(0, max - 1).join("") + "…" : chars.join("");
+}
+
+function pinned(actor: string, topic: unknown, unpin: boolean): string {
+  const kind = topic && typeof topic === "object" ? Number((topic as Record<string, unknown>).type) : NaN;
+  const title = oneLine(str(topicParams(topic).title));
+  if (kind === 3) return unpin ? T.groupUnpinnedPoll(actor, title) : T.groupPinnedPoll(actor, title);
+  if (kind === 0) return unpin ? T.groupUnpinnedNote(actor, title) : T.groupPinnedNote(actor, title);
+  if (title) return unpin ? T.groupUnpinnedText(actor, title) : T.groupPinnedText(actor, title);
+  return unpin ? T.groupUnpinned(actor) : T.groupPinned(actor);
+}
+
 export function groupNotice(event: GroupEventInput, names: Names, currentName?: string): GroupNotice | null {
   const data = event.data ?? {};
   const groupId = str(event.threadId || data.groupId || data.group_id);
@@ -74,10 +101,11 @@ export function groupNotice(event: GroupEventInput, names: Names, currentName?: 
       text = T.groupPhoto(actor);
       break;
     case "new_pin_topic":
-      text = T.groupPinned(actor);
+    case "update_pin_topic":
+      text = pinned(actor, data.topic, false);
       break;
     case "unpin_topic":
-      text = T.groupUnpinned(actor);
+      text = pinned(actor, data.topic, true);
       break;
   }
   if (!text) return null;
