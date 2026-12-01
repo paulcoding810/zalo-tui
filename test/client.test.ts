@@ -297,3 +297,27 @@ test("the history cursor follows the pages, and live messages move it only once 
   assert.equal(client.sync.messages.user, "950");
   client.stop();
 });
+
+test("live reactions before the reaction backlog is fetched don't move its cursor, on connect and on reconnect", () => {
+  const { listener, client } = syncHarness();
+  client.sync = { messages: {}, reactions: { user: "40" } };
+  client.syncedAt = Date.now() - 60_000;
+  const reaction = (msgId: string) => ({ isGroup: false, threadId: "7", data: { msgId, uidFrom: "7", ts: "1", content: { rMsg: [{ gMsgID: "55" }], rIcon: "/-heart" } } });
+  for (const round of [1, 2]) {
+    listener.emit("connected");
+    listener.emit("reaction", reaction(String(80 + round)));
+    assert.equal(client.sync.reactions.user, "40");
+    listener.calls.length = 0;
+    client.requestReactions();
+    assert.deepEqual(listener.calls[0], ["reactions", ThreadType.User, "40"]);
+    listener.emit("old_reactions", [], false);
+    listener.emit("old_reactions", [], true);
+    listener.emit("disconnected", 1000, "");
+  }
+  listener.emit("connected");
+  client.requestReactions();
+  listener.emit("old_reactions", [], false);
+  listener.emit("reaction", reaction("90"));
+  assert.equal(client.sync.reactions.user, "90");
+  client.stop();
+});

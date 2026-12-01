@@ -387,6 +387,7 @@ export class ZaloClient {
     listener.on("connected", () => {
       this.store.update((s) => setConnection(s, { state: "connected" }));
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
+      this.reactionsPending = new Set(["user", "group"]);
       this.historyLoaded.clear();
       this.pages.clear();
       this.resume = this.syncedAt > 0 && Date.now() - this.syncedAt < SYNC_MAX_AGE_MS;
