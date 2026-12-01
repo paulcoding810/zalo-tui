@@ -100,6 +100,24 @@ function laterId(a: string | undefined, b: string | null): string | undefined {
 }
 
 export type StickerChoice = { id: number; cateId: number; type: number; url: string; pack: string };
+export type GifChoice = { id: string; url: string; previewUrl: string };
+
+const MAX_GIF_BYTES = 20 * 1024 * 1024;
+
+export function gifChoices(list: unknown): GifChoice[] {
+  if (!Array.isArray(list)) return [];
+  const seen = new Set<string>();
+  const choices: GifChoice[] = [];
+  for (const g of list) {
+    const id = String(g?.id ?? "");
+    const url = g?.normal?.url || g?.original?.url || g?.hd?.url;
+    if (!id || typeof url !== "string" || !/^https:\/\//.test(url) || seen.has(id)) continue;
+    seen.add(id);
+    const preview = g?.preview?.url;
+    choices.push({ id, url, previewUrl: typeof preview === "string" && /^https:\/\//.test(preview) ? preview : url });
+  }
+  return choices;
+}
 
 export function isOlderId(a: string, b: string): boolean {
   return /^\d+$/.test(a) && /^\d+$/.test(b) && BigInt(a) < BigInt(b);
@@ -841,6 +859,24 @@ export class ZaloClient {
     return choices;
   }
 
+  async searchGifs(query: string): Promise<GifChoice[]> {
+    const result = await withTimeout(this.api.searchGiphyGif(query, 0, 24), REQUEST_TIMEOUT_MS);
+    return gifChoices(result?.data_list);
+  }
+
+  async sendGif(key: string, gif: GifChoice): Promise<void> {
+    const data = await this.fetchImage(gif.url, MAX_GIF_BYTES, ATTACHMENT_TIMEOUT_MS, T.forwardTooBig(Math.round(MAX_GIF_BYTES / 1024 / 1024)));
+    if (data.subarray(0, 4).toString("latin1") !== "GIF8") throw new Error(T.notAGif);
+    const dir = mkdtempSync(join(tmpdir(), "zalo-tui-gif-"));
+    try {
+      const path = join(dir, `${gif.id.replace(/[^\w-]/g, "").slice(0, 60) || "giphy"}.gif`);
+      writeFileSync(path, data, { mode: 0o600 });
+      await this.sendAttachment(key, { paths: [path], caption: "", kind: "photo", confirm: false });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
   async sendSticker(key: string, sticker: StickerChoice): Promise<void> {
     const { kind, id } = parseKey(key);
     const type = kind === "group" ? ThreadType.Group : ThreadType.User;
@@ -965,7 +1001,7 @@ export class ZaloClient {
     sent.forEach((msgId, i) => {
       const path = request.paths[i] ?? request.paths[0]!;
       const caption = !captionSeparate && i === 0 && request.caption ? ` ${request.caption}` : "";
-      local.push({ id: String(msgId), threadKey: key, senderName: "me", isSelf: true, ts: now + i, text: `[${T.label[attachmentKind(path)]}] ${basename(path)}${caption}` });
+      local.push({ id: String(msgId), threadKey: key, senderName: "me", isSelf: true, ts: now + i, text: /\.gif$/i.test(path) ? `[${T.label.gif}]${caption}` : `[${T.label[attachmentKind(path)]}] ${basename(path)}${caption}` });
     });
     this.store.update((s) => addMessages(s, local));
   }

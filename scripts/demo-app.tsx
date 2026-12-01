@@ -158,6 +158,8 @@ const client = {
     store.update((s) =>
       addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, "[sticker]"), source: { ...src(`s${seq}`), msgType: "chat.sticker", content: { id: c.id, catId: c.cateId, type: c.type } } }]),
     ),
+  searchGifs: async () => [1, 2, 3].map((n) => ({ id: `g${n}`, url: `https://example.com/gif/${n}.gif`, previewUrl: `https://example.com/gif/${n}.gif` })),
+  sendGif: async (key: string) => store.update((s) => addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, "[gif]"), source: { ...src(`s${seq}`), msgType: "chat.gif", content: { href: "https://example.com/gif/1.gif" } } }])),
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

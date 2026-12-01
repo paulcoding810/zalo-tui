@@ -468,3 +468,49 @@ test("forwarding sends text as a message and photos as a fresh upload", async ()
   assert.deepEqual([sends[1]![1], sends[1]![2]], ["3", ThreadType.Group]);
   await assert.rejects(client.forward({ ...text, source: { ...text.source, msgType: "chat.voice", content: {} } }, threadKey("user", "7")), /can't be forwarded/);
 });
+
+import { gifChoices } from "../src/zalo/client.ts";
+
+test("GIF search results keep one https choice per id and fall back to the full GIF for previews", () => {
+  const media = (url: string) => ({ width: 10, height: 10, url });
+  const list = [
+    { id: "1", original: media("https://g/1o.gif"), normal: media("https://g/1.gif"), hd: media("https://g/1h.gif"), preview: media("https://g/1p.png") },
+    { id: "1", normal: media("https://g/dup.gif") },
+    { id: "2", normal: media("http://g/2.gif") },
+    { id: "3", original: media("https://g/3.gif"), preview: media("") },
+    { normal: media("https://g/noid.gif") },
+    null,
+  ];
+  assert.deepEqual(gifChoices(list), [
+    { id: "1", url: "https://g/1.gif", previewUrl: "https://g/1p.png" },
+    { id: "3", url: "https://g/3.gif", previewUrl: "https://g/3.gif" },
+  ]);
+  assert.deepEqual(gifChoices(undefined), []);
+});
+
+test("sending a GIF uploads it as a .gif file and refuses anything that isn't a GIF", async () => {
+  const sends: unknown[][] = [];
+  let seenOnDisk = "";
+  const api = {
+    sendMessage: async (...a: unknown[]) => {
+      const path = (a[0] as { attachments: string[] }).attachments[0]!;
+      seenOnDisk = (await import("node:fs")).readFileSync(path, "latin1").slice(0, 6);
+      sends.push(a);
+      return { message: null, attachment: [{ msgId: 21 }] };
+    },
+  };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store) as unknown as ZaloClient & { fetchImage: (url: string) => Promise<Buffer> };
+  let body = Buffer.from("GIF89a....");
+  client.fetchImage = async () => body;
+  const key = threadKey("user", "7");
+  await client.sendGif(key, { id: "../x", url: "https://g/1.gif", previewUrl: "https://g/1.gif" });
+  const path = (sends[0]![0] as { attachments: string[] }).attachments[0]!;
+  assert.match(path, /[\\/]x\.gif$/);
+  assert.equal(seenOnDisk, "GIF89a");
+  assert.equal((await import("node:fs")).existsSync(path), false);
+  assert.equal(store.getState().messages[key]!.at(-1)!.text, "[gif]");
+  body = Buffer.from("<html>");
+  await assert.rejects(client.sendGif(key, { id: "2", url: "https://g/2.gif", previewUrl: "https://g/2.gif" }), /isn't a GIF/);
+  assert.equal(sends.length, 1);
+});

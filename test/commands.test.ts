@@ -40,7 +40,7 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "gif", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "delete", "logout", "help"]);
   assert.deepEqual(texts("/se"), ["settings"]);
   assert.deepEqual(texts("/p"), ["photo", "paste", "pins"]);
   assert.deepEqual(texts("/st"), ["sticker"]);
@@ -82,4 +82,11 @@ test("/sticker needs a word to search for", () => {
 
 test("/pins lists the group's pins", () => {
   assert.deepEqual(classifyInput("/pins", () => false), { kind: "pins" });
+});
+
+test("/gif needs a word to search for", () => {
+  assert.deepEqual(classifyInput("/gif haha", () => false), { kind: "gif", query: "haha" });
+  assert.deepEqual(classifyInput("/GIF  chúc mừng ", () => false), { kind: "gif", query: "chúc mừng" });
+  assert.equal(classifyInput("/gif", () => false).kind, "error");
+  assert.deepEqual(commandSuggestions("/gi").map((c) => c.text), ["gif"]);
 });

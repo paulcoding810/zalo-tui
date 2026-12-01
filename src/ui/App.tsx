@@ -34,7 +34,7 @@ import { StatusBar } from "./StatusBar.tsx";
 import { ImagePane } from "./ImagePane.tsx";
 import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./SettingsPane.tsx";
 import { imageMode, photoUrl } from "../image.ts";
-import type { StickerChoice } from "../zalo/client.ts";
+import type { GifChoice, StickerChoice } from "../zalo/client.ts";
 import { isPoll, nextVote, type Pin, type Poll } from "../polls.ts";
 import { forwardPlan } from "../forward.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
@@ -213,7 +213,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
-  const [stickerPick, setStickerPick] = useState<{ key: string; choices: StickerChoice[]; cursor: number } | null>(null);
+  const [mediaPick, setMediaPick] = useState<
+    ({ kind: "sticker"; choices: StickerChoice[] } | { kind: "gif"; choices: GifChoice[] }) & { key: string; cursor: number } | null
+  >(null);
   const [settingsCursor, setSettingsCursor] = useState<number | null>(null);
   const [cacheOn, setCacheOn] = useState(() => cacheEnabled());
   const [composerSending, setComposerSending] = useState(false);
@@ -308,10 +310,16 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const muteOptions = (key: string): MuteChoice[] =>
     (state.muted[key] ?? 0) > Date.now() ? ["off", "1h", "4h", "8am", "always"] : ["1h", "4h", "8am", "always"];
   useEffect(() => {
-    if (stickerPick && stickerPick.key !== state.activeKey) setStickerPick(null);
+    if (mediaPick && mediaPick.key !== state.activeKey) setMediaPick(null);
     if (pinList && pinList.key !== state.activeKey) setPinList(null);
   }, [state.activeKey]);
-  const overlayOpen = !!forwarding || !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
+  const pickTitle = (pick: NonNullable<typeof mediaPick>): string => {
+    const chat = state.threads[pick.key]?.name ?? "";
+    return pick.kind === "gif"
+      ? T.gifTitle(pick.cursor + 1, pick.choices.length, chat)
+      : T.stickerTitle(pick.cursor + 1, pick.choices.length, pick.choices[pick.cursor]!.pack, chat);
+  };
+  const overlayOpen = !!forwarding || !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!mediaPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -344,7 +352,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setLinkChoices(null);
     setOwnersCursor(null);
     setSettingsCursor(null);
-    setStickerPick(null);
+    setMediaPick(null);
     setMuteFor(null);
     setPollView(null);
     setPinList(null);
@@ -757,20 +765,20 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       return;
     }
-    if (stickerPick) {
-      if (key.escape) return setStickerPick(null);
+    if (mediaPick) {
+      if (key.escape) return setMediaPick(null);
       const step = input === "j" || key.downArrow || key.rightArrow ? 1 : input === "k" || key.upArrow || key.leftArrow ? -1 : 0;
-      if (step) return setStickerPick((p) => (p ? { ...p, cursor: Math.max(0, Math.min(p.choices.length - 1, p.cursor + step)) } : p));
+      if (step) return setMediaPick((p) => (p ? { ...p, cursor: Math.max(0, Math.min(p.choices.length - 1, p.cursor + step)) } : p));
       if (key.return) {
-        const { key: target, choices, cursor } = stickerPick;
-        setStickerPick(null);
-        client
-          .sendSticker(target, choices[cursor]!)
+        const pick = mediaPick;
+        setMediaPick(null);
+        if (pick.kind === "gif") flash(T.gifSending);
+        (pick.kind === "gif" ? client.sendGif(pick.key, pick.choices[pick.cursor]!) : client.sendSticker(pick.key, pick.choices[pick.cursor]!))
           .then(() => {
             setScroll(0);
-            flash(T.stickerSent);
+            flash(pick.kind === "gif" ? T.gifSent : T.stickerSent);
           })
-          .catch((e) => flash(T.stickerFailed(errorMessage(e))));
+          .catch((e) => flash(pick.kind === "gif" ? T.gifFailed(errorMessage(e)) : T.stickerFailed(errorMessage(e))));
       }
       return;
     }
@@ -1115,10 +1123,30 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           flash(T.stickerChatChanged);
           return true;
         }
-        setStickerPick({ key, choices, cursor: 0 });
+        setMediaPick({ kind: "sticker", key, choices, cursor: 0 });
         return true;
       } catch (e) {
         setSendError(T.stickerFailed(errorMessage(e)));
+        return false;
+      }
+    }
+    if (action.kind === "gif") {
+      setSendError(undefined);
+      flash(T.gifSearching(action.query));
+      try {
+        const choices = await client.searchGifs(action.query);
+        if (choices.length === 0) {
+          setSendError(T.noGifs(action.query));
+          return false;
+        }
+        if (store.getState().activeKey !== key) {
+          flash(T.gifChatChanged);
+          return true;
+        }
+        setMediaPick({ kind: "gif", key, choices, cursor: 0 });
+        return true;
+      } catch (e) {
+        setSendError(T.gifFailed(errorMessage(e)));
         return false;
       }
     }
@@ -1173,24 +1201,24 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           lookup={lookupMode}
           info={listInfo}
         />
-        {stickerPick && IMAGE_MODE === "off" ? (
+        {mediaPick && IMAGE_MODE === "off" ? (
           <Box flexDirection="column" flexGrow={1} height={paneHeight + 2} borderStyle="round" borderColor={paint("cyan")} paddingX={1}>
             <Text bold wrap="truncate-end">
-              {T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack, state.threads[stickerPick.key]?.name ?? "")}
+              {pickTitle(mediaPick)}
             </Text>
             <Text dimColor>{T.imagesOff}</Text>
           </Box>
-        ) : stickerPick && IMAGE_MODE !== "off" ? (
+        ) : mediaPick && IMAGE_MODE !== "off" ? (
           <ImagePane
-            url={stickerPick.choices[stickerPick.cursor]!.url}
-            index={stickerPick.cursor + 1}
-            total={stickerPick.choices.length}
+            url={mediaPick.kind === "gif" ? mediaPick.choices[mediaPick.cursor]!.previewUrl : mediaPick.choices[mediaPick.cursor]!.url}
+            index={mediaPick.cursor + 1}
+            total={mediaPick.choices.length}
             width={columns - sidebarWidth}
             height={paneHeight}
             mode={IMAGE_MODE}
             truecolor={TRUECOLOR}
             fetchImage={(url) => client.fetchImage(url)}
-            title={T.stickerTitle(stickerPick.cursor + 1, stickerPick.choices.length, stickerPick.choices[stickerPick.cursor]!.pack, state.threads[stickerPick.key]?.name ?? "")}
+            title={pickTitle(mediaPick)}
           />
         ) : settingsCursor !== null ? (
           <SettingsPane width={columns - sidebarWidth} height={paneHeight} values={settingValues} cursor={settingsCursor} />
