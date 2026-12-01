@@ -6,6 +6,16 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-01
+
+### Fixed
+
+- A new message no longer switches the open chat, or moves the forward picker to a different chat.
+- Stickers and pins found while you switch chats are dropped instead of going to the previous chat; the sticker picker names where it sends.
+- The mouse wheel no longer changes chats behind an open popup.
+- Group renames survive a restart, notifications from two profiles no longer replace each other, and long popup titles fit.
+- Forwarded files keep their extension, and a poll with no options no longer crashes the app.
+
 ## [0.5.0] - 2026-12-01
 
 ### Added
