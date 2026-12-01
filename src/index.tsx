@@ -50,7 +50,7 @@ const app = render(<App store={store} onClient={(c) => (session.client = c)} />,
 const stopFocus = trackTerminalFocus((terminalFocused) => store.update((s) => ({ ...s, terminalFocused })));
 const stopMouse = trackMouseWheel();
 ensureStateDir();
-setNotificationClick((key) => openChatCommand(key, stateDir));
+setNotificationClick((key) => openChatCommand(key, stateDir), profile.name ?? undefined);
 const stopOpenRequests = listenForOpenRequests(stateDir, (key) =>
   store.update((s) => ({ ...s, openRequest: { key, seq: (s.openRequest?.seq ?? 0) + 1 } })),
 );

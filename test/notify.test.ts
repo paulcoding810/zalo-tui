@@ -97,3 +97,11 @@ test("terminal-notifier is preferred on macOS and groups by chat", () => {
 test("recalled messages never notify", () => {
   assert.equal(notifySkipReason(msg(DM, { recalled: true }), state({ terminalFocused: false }), new Map()), "recalled");
 });
+
+test("each profile's notifications are grouped separately, so one profile's can't replace another's", () => {
+  const env = { platform: "darwin" as const, terminalNotifier: "/bin/tn" };
+  const group = (scope?: string) => notificationCommand("An", "hi", "user:1", { ...env, scope })![1].at(-1);
+  assert.equal(group(), "zalo-tui:user:1");
+  assert.equal(group("work"), "zalo-tui:work:user:1");
+  assert.notEqual(group("work"), group("home"));
+});

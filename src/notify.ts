@@ -75,12 +75,13 @@ export type NotifierEnv = {
   terminalNotifier: string | null;
   terminalApp?: string;
   onClick?: (group: string) => string | null;
+  scope?: string;
 };
 
 export function notificationCommand(title: string, body: string, group: string, env: NotifierEnv): [string, string[]] | null {
   if (env.platform === "darwin" && env.terminalNotifier) {
     const literal = (value: string) => `\\${value || " "}`;
-    const args = ["-title", "Zalo", "-subtitle", literal(title), "-message", literal(body), "-group", `zalo-tui:${group}`];
+    const args = ["-title", "Zalo", "-subtitle", literal(title), "-message", literal(body), "-group", `zalo-tui:${env.scope ? `${env.scope}:` : ""}${group}`];
     if (env.terminalApp) args.push("-activate", env.terminalApp);
     const execute = env.onClick?.(group);
     if (execute) args.push("-execute", execute);
@@ -98,9 +99,11 @@ export function notificationCommand(title: string, body: string, group: string, 
 
 let notifierEnv: NotifierEnv | undefined;
 let clickCommand: ((group: string) => string | null) | undefined;
+let clickScope: string | undefined;
 
-export function setNotificationClick(command: (group: string) => string | null): void {
+export function setNotificationClick(command: (group: string) => string | null, scope?: string): void {
   clickCommand = command;
+  clickScope = scope;
 }
 
 function findOnPath(name: string): string | null {
@@ -121,7 +124,7 @@ function currentEnv(): NotifierEnv {
     terminalNotifier: process.platform === "darwin" ? findOnPath("terminal-notifier") : null,
     terminalApp: process.env.__CFBundleIdentifier || undefined,
   };
-  return { ...notifierEnv, onClick: clickCommand };
+  return { ...notifierEnv, onClick: clickCommand, scope: clickScope };
 }
 
 export function showNotification(title: string, body: string, group: string): void {
