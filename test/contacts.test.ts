@@ -67,3 +67,24 @@ test("contacts older than a day, or fetched with a failure, are refreshed and no
   c2.stop();
   assert.equal(existsSync(file), false);
 });
+
+test("quitting before login keeps the last real sync time, so an old resume point stays old", async () => {
+  const cacheFile = join(home, "messages.json");
+  const threeDaysAgo = Date.now() - 3 * 24 * 3600_000;
+  writeFileSync(cacheFile, JSON.stringify({ version: 1, messages: {}, reactions: {}, people: {}, sync: { messages: { user: "5000" }, reactions: {}, at: threeDaysAgo } }));
+  const early = new ZaloClient(null, new Store());
+  early.preload();
+  early.detach(new Error("expired"));
+  early.stop();
+  assert.equal(JSON.parse(readFileSync(cacheFile, "utf8")).sync.at, threeDaysAgo);
+
+  const next = fakeApi();
+  const calls: unknown[][] = [];
+  next.api.listener.requestOldMessages = (...a: unknown[]) => void calls.push(a);
+  const client = new ZaloClient(next.api as never, new Store());
+  await client.init();
+  next.api.listener.emit("connected");
+  client.stop();
+  assert.deepEqual(calls[0], [0, undefined]);
+  assert.ok(JSON.parse(readFileSync(cacheFile, "utf8")).sync.at > threeDaysAgo);
+});

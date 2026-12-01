@@ -7,7 +7,6 @@ import { parseReactionContent } from "../reactions.ts";
 import { metaAction, type MetaAction } from "./meta.ts";
 import {
   cacheEnabled,
-  cacheSavedAt,
   CONTACTS_MAX_AGE_MS,
   deleteCache,
   loadActivity,
@@ -62,7 +61,7 @@ const REACTION_FALLBACK_MS = 3000;
 const SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type Kind = "user" | "group";
-export type SyncCursors = { messages: Partial<Record<Kind, string>>; reactions: Partial<Record<Kind, string>> };
+export type SyncCursors = { messages: Partial<Record<Kind, string>>; reactions: Partial<Record<Kind, string>>; at?: number };
 
 export function readSyncCursors(cache: unknown): SyncCursors {
   const sync = cache && typeof cache === "object" ? (cache as { sync?: unknown }).sync : undefined;
@@ -76,7 +75,8 @@ export function readSyncCursors(cache: unknown): SyncCursors {
     return out;
   };
   const raw = sync && typeof sync === "object" ? (sync as Record<string, unknown>) : {};
-  return { messages: ids(raw.messages), reactions: ids(raw.reactions) };
+  const at = typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : undefined;
+  return { messages: ids(raw.messages), reactions: ids(raw.reactions), ...(at === undefined ? {} : { at }) };
 }
 
 function laterId(a: string | undefined, b: string | null): string | undefined {
@@ -200,7 +200,7 @@ export class ZaloClient {
       const cache = loadCache();
       this.store.update((s) => applyCache(s, cache));
       this.sync = readSyncCursors(cache);
-      this.syncedAt = cacheSavedAt();
+      this.syncedAt = this.sync.at ?? 0;
     }
     const read = loadReadState() ?? { since: Date.now(), chats: {} };
     this.store.update((s) => applyReadState(s, read));
@@ -319,7 +319,8 @@ export class ZaloClient {
     const from = this.cachedFrom;
     if (from && from.messages === messages && from.reactions === reactions && from.people === people) return;
     try {
-      saveCache({ ...cacheSnapshot(this.store.getState()), sync: this.sync });
+      const at = this.store.getState().connection.state === "connected" ? Date.now() : this.syncedAt;
+      saveCache({ ...cacheSnapshot(this.store.getState()), sync: { ...this.sync, at } });
       this.cachedFrom = { messages, reactions, people };
     } catch {}
   }

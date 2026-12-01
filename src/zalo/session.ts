@@ -91,14 +91,6 @@ export function saveContacts(contacts: Contacts): void {
   writeFileSync(contactsPath, JSON.stringify(contacts), { mode: 0o600 });
 }
 
-export function cacheSavedAt(): number {
-  try {
-    return statSync(cachePath).mtimeMs;
-  } catch {
-    return 0;
-  }
-}
-
 const draftsPath = join(stateDir, "drafts.json");
 
 export function loadDrafts(): Record<string, string> {
