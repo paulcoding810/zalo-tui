@@ -36,6 +36,7 @@ import { SETTING_KEYS, SettingsPane, stepSetting, type SettingValues } from "./S
 import { imageMode, photoUrl } from "../image.ts";
 import type { StickerChoice } from "../zalo/client.ts";
 import { isPoll, nextVote, type Pin, type Poll } from "../polls.ts";
+import { forwardPlan } from "../forward.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
 
@@ -207,6 +208,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
+  const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number } | null>(null);
   const [pinList, setPinList] = useState<{ pins: Pin[]; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
@@ -304,7 +306,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const muteOptions = (key: string): MuteChoice[] =>
     (state.muted[key] ?? 0) > Date.now() ? ["off", "1h", "4h", "8am", "always"] : ["1h", "4h", "8am", "always"];
-  const overlayOpen = !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
+  const overlayOpen = !!forwarding || !!pinList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!stickerPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -341,6 +343,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     setMuteFor(null);
     setPollView(null);
     setPinList(null);
+    setForwarding(null);
     setConfirmDelete(null);
     setConfirmLogout(false);
     setViewing(null);
@@ -665,6 +668,27 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setShowHelp(false);
       return;
     }
+    if (forwarding) {
+      const targets = sortedThreads(state, forwarding.filter);
+      if (key.escape) return setForwarding(null);
+      if (key.upArrow) return setForwarding({ ...forwarding, cursor: Math.max(0, forwarding.cursor - 1) });
+      if (key.downArrow) return setForwarding({ ...forwarding, cursor: Math.min(Math.max(0, targets.length - 1), forwarding.cursor + 1) });
+      if (key.backspace || key.delete) return setForwarding({ ...forwarding, filter: Array.from(forwarding.filter).slice(0, -1).join(""), cursor: 0 });
+      if (key.return) {
+        const target = targets[Math.min(forwarding.cursor, targets.length - 1)];
+        if (!target) return flash(T.forwardNoMatch);
+        const msg = forwarding.msg;
+        setForwarding(null);
+        flash(T.forwarding(target.name));
+        client
+          .forward(msg, target.key, state.stickers)
+          .then(() => flash(T.forwarded(target.name)))
+          .catch((e) => flash(T.forwardFailed(errorMessage(e))));
+        return;
+      }
+      if (input && !key.ctrl && !key.meta && !key.tab) setForwarding({ ...forwarding, filter: forwarding.filter + input, cursor: 0 });
+      return;
+    }
     if (pinList) {
       const { pins, cursor } = pinList;
       if (key.escape || input === "q") return setPinList(null);
@@ -867,6 +891,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         if (!selectedMsg.source?.cliMsgId) return flash(T.cantReplyYet);
         setReplyTo(selectedMsg);
         return setFocus("input");
+      }
+      if (input === "f" && selectedMsg) {
+        if (!forwardPlan(selectedMsg, state.stickers)) return flash(T.cantForward);
+        setSelectedMsgId(selectedMsg.id);
+        return setForwarding({ msg: selectedMsg, filter: "", cursor: 0 });
       }
       if ((input === "y" || input === "Y") && selectedMsg) {
         if (selectedMsg.recalled) return flash(T.nothingToCopy);
@@ -1096,6 +1125,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     });
   };
 
+  const forwardTargets = forwarding ? sortedThreads(state, forwarding.filter) : [];
+  const forwardFrame = forwarding ? popupFrameFor(48, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
   const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollView.poll.options.length)) : null;
   const muteFrame = muteFor ? popupFrameFor(34, choicePopupHeight(muteOptions(muteFor.key).length)) : null;
@@ -1167,6 +1198,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             typing={typingText}
           />
         )}
+        {forwarding && forwardFrame ? (
+          <ChoicePopup
+            frame={forwardFrame}
+            title={T.forwardTitle(forwarding.filter)}
+            cursor={Math.min(forwarding.cursor, Math.max(0, forwardTargets.length - 1))}
+            choices={forwardTargets.length ? forwardTargets.map((t) => ({ label: `${t.kind === "group" ? "#" : " "}${t.name}` })) : [{ label: T.forwardNoMatch }]}
+            footer={T.forwardFooter}
+          />
+        ) : null}
         {pinList && pinsFrame ? (
           <ChoicePopup
             frame={pinsFrame}

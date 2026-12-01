@@ -132,6 +132,7 @@ const client = {
   findByPhone: async () => null,
   fetchImage: async () => demoPhoto(),
   poll: async () => ({ ...demoPoll }),
+  forward: async (m: ChatMessage, key: string) => store.update((s) => addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, m.text), source: m.source }])),
   pins: async () => [
     { kind: "message", title: "3 giờ chiều nhé, phòng họp tầng 5", sender: "Minh Anh", msgId: "t5" },
     { kind: "poll", title: demoPoll.question, sender: "", poll: { ...demoPoll } },

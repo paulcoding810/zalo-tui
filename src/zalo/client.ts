@@ -1,5 +1,9 @@
 import { CloseReason, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { forwardPlan } from "../forward.ts";
 import { basename } from "node:path";
 import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
@@ -63,6 +67,7 @@ import {
 const ATTACHMENT_TIMEOUT_MS = 90_000;
 const REQUEST_TIMEOUT_MS = 30_000;
 const MAX_IMAGE_BYTES = 30 * 1024 * 1024;
+const MAX_FORWARD_FILE_BYTES = 100 * 1024 * 1024;
 const CACHE_SAVE_MS = 15_000;
 const HISTORY_PAGE = 50;
 const MAX_HISTORY_PAGES = 30;
@@ -766,13 +771,29 @@ export class ZaloClient {
     }
   }
 
-  async fetchImage(url: string): Promise<Buffer> {
-    const res = await fetch(url, { signal: AbortSignal.timeout(20_000) });
+  async fetchImage(url: string, maxBytes = MAX_IMAGE_BYTES, timeoutMs = 20_000): Promise<Buffer> {
+    const res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    if (Number(res.headers.get("content-length") ?? 0) > MAX_IMAGE_BYTES) throw new Error(T.imageTooBig);
+    if (Number(res.headers.get("content-length") ?? 0) > maxBytes) throw new Error(T.imageTooBig);
     const data = Buffer.from(await res.arrayBuffer());
-    if (data.length > MAX_IMAGE_BYTES) throw new Error(T.imageTooBig);
+    if (data.length > maxBytes) throw new Error(T.imageTooBig);
     return data;
+  }
+
+  async forward(message: ChatMessage, target: string, stickers: Record<string, StickerInfo> = {}): Promise<void> {
+    const plan = forwardPlan(message, stickers);
+    if (!plan) throw new Error(T.cantForward);
+    if (plan.kind === "text") return this.send(target, plan.text);
+    if (plan.kind === "sticker") return this.sendSticker(target, { id: plan.id, cateId: plan.cateId, type: plan.type, url: "", pack: "" });
+    const data = await this.fetchImage(plan.url, plan.kind === "file" ? MAX_FORWARD_FILE_BYTES : MAX_IMAGE_BYTES, ATTACHMENT_TIMEOUT_MS);
+    const dir = mkdtempSync(join(tmpdir(), "zalo-tui-fwd-"));
+    try {
+      const path = join(dir, plan.name);
+      writeFileSync(path, data, { mode: 0o600 });
+      await this.sendAttachment(target, { paths: [path], caption: "", kind: plan.kind, confirm: false });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   }
 
   private async packName(cateId: number): Promise<string> {

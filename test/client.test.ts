@@ -448,3 +448,23 @@ test("a poll opens from its id, or by question from the group's board, and votes
   assert.deepEqual([after.options[0]!.votes, after.options[0]!.mine, after.total], [1, true, 1]);
   await assert.rejects(client.poll({ ...message({ title: "Other" }) }), /couldn't find/);
 });
+
+test("forwarding sends text as a message and photos as a fresh upload", async () => {
+  const sends: unknown[][] = [];
+  const api = { sendMessage: async (...a: unknown[]) => (sends.push(a), { message: { msgId: 11 }, attachment: [{ msgId: 12 }] }) };
+  const store = new Store();
+  store.update((s) => ({ ...s, connection: { state: "connected" } }));
+  const client = new ZaloClient(api as never, store) as unknown as ZaloClient & { fetchImage: (url: string) => Promise<Buffer> };
+  const fetched: string[] = [];
+  client.fetchImage = async (url: string) => (fetched.push(url), Buffer.from("png"));
+  const text = { id: "1", threadKey: "group:9", senderName: "An", isSelf: false, ts: 0, text: "hẹn 3 giờ", source: { content: "hẹn 3 giờ", msgType: "webchat", propertyExt: undefined, uidFrom: "2", msgId: "1", cliMsgId: "2", ts: "0", ttl: 0 } };
+  await client.forward(text, threadKey("user", "7"));
+  assert.deepEqual([(sends[0]![0] as { msg: string }).msg, sends[0]![1], sends[0]![2]], ["hẹn 3 giờ", "7", ThreadType.User]);
+  const photo = { ...text, text: "[photo]", source: { ...text.source, msgType: "chat.photo", content: { href: "https://f.zdn.vn/p/a.jpg" } } };
+  await client.forward(photo, threadKey("group", "3"));
+  assert.deepEqual(fetched, ["https://f.zdn.vn/p/a.jpg"]);
+  const upload = sends[1]![0] as { attachments: string[] };
+  assert.match(upload.attachments[0]!, /photo\.jpg$/);
+  assert.deepEqual([sends[1]![1], sends[1]![2]], ["3", ThreadType.Group]);
+  await assert.rejects(client.forward({ ...text, source: { ...text.source, msgType: "chat.voice", content: {} } }, threadKey("user", "7")), /can't be forwarded/);
+});
