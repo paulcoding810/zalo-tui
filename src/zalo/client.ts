@@ -17,6 +17,7 @@ import {
   saveCache,
   saveContacts,
   saveReadState,
+  wipeAccountData,
   wipeLocalData,
   type Contacts,
 } from "./session.ts";
@@ -33,6 +34,7 @@ import {
   applyReaction,
   asRecalled,
   clearChat,
+  forgetAccount,
   markRecalled,
   removeMessage,
   parseKey,
@@ -61,7 +63,7 @@ const REACTION_FALLBACK_MS = 3000;
 const SYNC_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
 type Kind = "user" | "group";
-export type SyncCursors = { messages: Partial<Record<Kind, string>>; reactions: Partial<Record<Kind, string>>; at?: number };
+export type SyncCursors = { messages: Partial<Record<Kind, string>>; reactions: Partial<Record<Kind, string>>; at?: number; owner?: string };
 
 export function readSyncCursors(cache: unknown): SyncCursors {
   const sync = cache && typeof cache === "object" ? (cache as { sync?: unknown }).sync : undefined;
@@ -76,7 +78,8 @@ export function readSyncCursors(cache: unknown): SyncCursors {
   };
   const raw = sync && typeof sync === "object" ? (sync as Record<string, unknown>) : {};
   const at = typeof raw.at === "number" && Number.isFinite(raw.at) ? raw.at : undefined;
-  return { messages: ids(raw.messages), reactions: ids(raw.reactions), ...(at === undefined ? {} : { at }) };
+  const owner = typeof raw.owner === "string" && raw.owner ? raw.owner : undefined;
+  return { messages: ids(raw.messages), reactions: ids(raw.reactions), ...(at === undefined ? {} : { at }), ...(owner === undefined ? {} : { owner }) };
 }
 
 function laterId(a: string | undefined, b: string | null): string | undefined {
@@ -120,6 +123,10 @@ export function closeReason(code: number, reason: string, closedByUs: boolean): 
     return T.zaloClosedElsewhere;
   }
   return T.closed(code, reason);
+}
+
+function storedOwner(): string | undefined {
+  return loadContacts()?.owner ?? readSyncCursors(loadCache()).owner;
 }
 
 export class ZaloClient {
@@ -257,6 +264,8 @@ export class ZaloClient {
   async init(): Promise<void> {
     const selfId = this.api.getOwnId();
     this.selfId = selfId;
+    const owner = storedOwner();
+    if (owner && owner !== selfId) this.forgetOtherAccount();
     this.store.update((s) => ({ ...s, selfId }));
     this.preload();
     this.unsubscribe = this.store.subscribe(() => this.scheduleSave());
@@ -269,6 +278,18 @@ export class ZaloClient {
     for (const t of Object.values(this.store.getState().threads)) if (t.placeholder) void this.resolveName(t.key);
   }
 
+  private forgetOtherAccount(): void {
+    debugLog("local data belongs to another account; clearing it");
+    wipeAccountData();
+    this.sync = { messages: {}, reactions: {} };
+    this.syncedAt = 0;
+    this.savedActivity = "";
+    this.savedRead = "";
+    this.cachedFrom = null;
+    this.preloaded = false;
+    this.store.update((s) => forgetAccount(s));
+  }
+
   private async refreshContacts(selfId: string): Promise<void> {
     const [account, friends, groups] = await Promise.all([
       this.api.fetchAccountInfo().catch(() => null),
@@ -278,7 +299,7 @@ export class ZaloClient {
     const selfName = cleanText(account?.profile.displayName || account?.profile.zaloName || selfId);
     const friendPairs: [string, string][] = (friends ?? []).map((f) => [f.userId, f.displayName || f.zaloName || f.userId]);
     const groupPairs = await this.loadGroups(Object.keys(groups?.gridVerMap ?? {}));
-    const contacts: Contacts = { savedAt: Date.now(), selfName, friends: friendPairs, groups: groupPairs.pairs };
+    const contacts: Contacts = { savedAt: Date.now(), owner: selfId, selfName, friends: friendPairs, groups: groupPairs.pairs };
     this.applyContacts(contacts);
     if (account && friends && groups && groupPairs.complete && !this.loggedOut) {
       try {
@@ -320,7 +341,8 @@ export class ZaloClient {
     if (from && from.messages === messages && from.reactions === reactions && from.people === people) return;
     try {
       const at = this.store.getState().connection.state === "connected" ? Date.now() : this.syncedAt;
-      saveCache({ ...cacheSnapshot(this.store.getState()), sync: { ...this.sync, at } });
+      const owner = this.selfId || this.sync.owner;
+      saveCache({ ...cacheSnapshot(this.store.getState()), sync: { ...this.sync, at, ...(owner ? { owner } : {}) } });
       this.cachedFrom = { messages, reactions, people };
     } catch {}
   }

@@ -70,7 +70,7 @@ const contactsPath = join(stateDir, "contacts.json");
 
 export const CONTACTS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export type Contacts = { savedAt: number; selfName: string; friends: [string, string][]; groups: [string, string][] };
+export type Contacts = { savedAt: number; owner?: string; selfName: string; friends: [string, string][]; groups: [string, string][] };
 
 function pairs(value: unknown): [string, string][] {
   return Array.isArray(value) ? value.filter((p): p is [string, string] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string") : [];
@@ -80,7 +80,7 @@ export function loadContacts(): Contacts | null {
   try {
     const raw = JSON.parse(readFileSync(contactsPath, "utf8"));
     if (!raw || typeof raw.savedAt !== "number") return null;
-    return { savedAt: raw.savedAt, selfName: typeof raw.selfName === "string" ? raw.selfName : "", friends: pairs(raw.friends), groups: pairs(raw.groups) };
+    return { savedAt: raw.savedAt, ...(typeof raw.owner === "string" ? { owner: raw.owner } : {}), selfName: typeof raw.selfName === "string" ? raw.selfName : "", friends: pairs(raw.friends), groups: pairs(raw.groups) };
   } catch {
     return null;
   }
@@ -225,6 +225,12 @@ const LOCAL_DATA = [
   "debug.log",
   "qr.png",
 ];
+
+const ACCOUNT_DATA = ["messages.json", "contacts.json", "activity.json", "read.json", "drafts.json"];
+
+export function wipeAccountData(): void {
+  for (const name of ACCOUNT_DATA) rmSync(join(stateDir, name), { force: true });
+}
 
 export function wipeLocalData(): void {
   for (const name of LOCAL_DATA) rmSync(join(stateDir, name), { force: true });

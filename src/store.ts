@@ -368,6 +368,26 @@ export function seenLabel(state: Pick<State, "seen" | "messages" | "people" | "t
   return { msgId: mark.msgId, text: T.seenBy(names) };
 }
 
+export function forgetAccount(state: State): State {
+  return {
+    ...state,
+    selfId: "",
+    selfName: "",
+    threads: {},
+    messages: {},
+    reactions: {},
+    people: {},
+    muted: {},
+    unread: {},
+    read: { since: Infinity, chats: {} },
+    divider: null,
+    activeKey: null,
+    activeRead: false,
+    typing: {},
+    seen: {},
+  };
+}
+
 export function removeMessage(state: State, key: string, msgId: string): State {
   const list = state.messages[key];
   if (!list || !list.some((m) => m.id === msgId)) return state;

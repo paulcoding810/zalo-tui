@@ -88,3 +88,33 @@ test("quitting before login keeps the last real sync time, so an old resume poin
   assert.deepEqual(calls[0], [0, undefined]);
   assert.ok(JSON.parse(readFileSync(cacheFile, "utf8")).sync.at > threeDaysAgo);
 });
+
+test("a different account logging in doesn't inherit the previous account's contacts, chats or resume point", async () => {
+  for (const name of ["contacts.json", "messages.json", "activity.json", "read.json", "drafts.json"]) rmSync(join(home, name), { force: true });
+  writeFileSync(join(home, "activity.json"), JSON.stringify({ "user:7": { name: "An", ts: 5 } }));
+  const a = fakeApi();
+  const store = new Store();
+  const first = new ZaloClient(a.api as never, store);
+  await first.init();
+  a.api.listener.emit("connected");
+  first.stop();
+  assert.equal(JSON.parse(readFileSync(join(home, "contacts.json"), "utf8")).owner, "100");
+
+  const b = fakeApi();
+  b.api.getOwnId = () => "200";
+  b.api.fetchAccountInfo = async () => (b.calls.push("account"), { profile: { displayName: "Other" } });
+  b.api.getAllFriends = async () => (b.calls.push("friends"), [{ userId: "8", displayName: "Binh" }]);
+  const calls: unknown[][] = [];
+  b.api.listener.requestOldMessages = (...args: unknown[]) => void calls.push(args);
+  const second = new ZaloClient(b.api as never, store);
+  await second.init();
+  b.api.listener.emit("connected");
+  second.stop();
+  const state = store.getState();
+  assert.ok(b.calls.includes("friends"));
+  assert.equal(state.selfName, "Other");
+  assert.equal(state.threads["user:7"], undefined);
+  assert.equal(state.threads["user:8"]?.name, "Binh");
+  assert.deepEqual(calls[0], [0, undefined]);
+  assert.equal(JSON.parse(readFileSync(join(home, "contacts.json"), "utf8")).owner, "200");
+});
