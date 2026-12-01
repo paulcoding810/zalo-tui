@@ -6,6 +6,20 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-01
+
+### Added
+
+- Forward a message with `f`: text, links, photos, files and stickers.
+- Stickers: pack names, viewing with `v`, and sending with `/sticker <word>`.
+- Groups: lines for members joining, leaving or being added, renames and pins (with what was pinned), `/pins` to list pinned messages, polls and notes, and voting in polls with `v`.
+- Mute or unmute a chat with `M`; mutes made on the phone now apply after a reconnect.
+- `--profile <name>` runs another Zalo account with its own login and data.
+
+### Fixed
+
+- An @mention in a muted chat now notifies in both group alert modes.
+
 ## [0.4.1] - 2026-12-01
 
 ### Changed
