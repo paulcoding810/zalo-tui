@@ -241,7 +241,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [sendError, setSendError] = useState<string>();
 
   const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter, filter.trim() ? state.messages : null]);
-  const found = threads.findIndex((t) => t.key === selectedKey);
+  const found = threads.findIndex((t) => t.key === (selectedKey ?? state.activeKey));
   const [filterPicked, setFilterPicked] = useState(false);
   useEffect(() => setFilterPicked(false), [filter]);
   const lookupMode = !!phoneQuery(filter) && (!filterPicked || threads.length === 0);
@@ -502,10 +502,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const highlighted = lookupMode ? null : threads[selected]?.key ?? null;
   useEffect(() => {
-    if (!highlighted || highlighted === store.getState().activeKey) return;
+    if (!highlighted || focus !== "list" || highlighted === store.getState().activeKey) return;
     const timer = setTimeout(() => open(highlighted, false, false), PREVIEW_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [highlighted]);
+  }, [highlighted, focus]);
 
   const matches = useMemo(() => (search?.query.trim() ? searchMessages(messages, search.query) : []), [messages, search?.query]);
   const jumpTo = (id: string | null) => {
