@@ -30,3 +30,18 @@ test("other keys and empty lists are ignored", () => {
   assert.equal(navStep("j", { meta: true } as Key, 1, 5, 3), null);
   assert.equal(navStep("j", none, 0, 0, 3), null);
 });
+
+import { inputMethodTyping } from "../src/ui/nav.ts";
+
+test("keys that only an input method sends are recognised while navigating", () => {
+  const key = (extra = {}) => ({ ctrl: false, meta: false, ...extra }) as never;
+  assert.equal(inputMethodTyping("j", key()), false);
+  assert.equal(inputMethodTyping("G", key()), false);
+  assert.equal(inputMethodTyping("/", key()), false);
+  assert.equal(inputMethodTyping("", key()), false);
+  assert.equal(inputMethodTyping("jjk", key()), true);
+  assert.equal(inputMethodTyping("ệ", key()), true);
+  assert.equal(inputMethodTyping("đ", key()), true);
+  assert.equal(inputMethodTyping("👍", key()), false);
+  assert.equal(inputMethodTyping("ệ", key({ meta: true })), false);
+});

@@ -15,3 +15,8 @@ export function navStep(input: string, key: Key, index: number, length: number, 
   if (input === "G") return length - 1;
   return null;
 }
+
+export function inputMethodTyping(input: string, key: Key): boolean {
+  if (key.ctrl || key.meta || !input) return false;
+  return /^\p{L}{2,}$/u.test(input) || (/[^\x00-\x7f]/.test(input) && /\p{L}/u.test(input));
+}

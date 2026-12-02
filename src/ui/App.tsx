@@ -27,7 +27,7 @@ import { helpLineCount, HelpPane } from "./HelpPane.tsx";
 import { listWindow, placePopup, popupContentAt } from "./Popup.tsx";
 import { ChoicePopup, choicePopupHeight, visibleChoices } from "./ChoicePopup.tsx";
 import { QUICK_CELL_WIDTH, QUICK_REACTIONS, REACTION_LIST_TOP, ReactionPopup, reactionLayout } from "./ReactionPopup.tsx";
-import { navStep } from "./nav.ts";
+import { inputMethodTyping, navStep } from "./nav.ts";
 import { onClick, onWheel } from "../terminalMouse.ts";
 import { hitTest } from "./hitTest.ts";
 import { StatusBar } from "./StatusBar.tsx";
@@ -267,6 +267,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const draftsRef = useRef<Record<string, string>>(initialDrafts);
   const draftsTimer = useRef<NodeJS.Timeout | null>(null);
   const quitArmedUntil = useRef(0);
+  const inputMethodHinted = useRef(false);
   const onDraftsChange = (drafts: Record<string, string>) => {
     draftsRef.current = drafts;
     if (draftsTimer.current) return;
@@ -370,9 +371,9 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     open(request.key, true);
   }, [state.openRequest]);
 
-  const flash = (text: string) => {
+  const flash = (text: string, ms = 2500) => {
     setToast(text);
-    setTimeout(() => setToast((t) => (t === text ? undefined : t)), 2500);
+    setTimeout(() => setToast((t) => (t === text ? undefined : t)), ms);
   };
 
   const open = (key: string, focusInput: boolean, read = true) => {
@@ -906,6 +907,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         if (matches.length === 0) return flash(T.noMatches);
         return jumpTo(stepMatch(matches, messages, selectedMsg?.id ?? null, input === "n" ? -1 : 1));
       }
+    }
+    if ((focus === "messages" || (focus === "list" && !filtering)) && !inputMethodHinted.current && inputMethodTyping(input, key)) {
+      inputMethodHinted.current = true;
+      return flash(T.inputMethodHint, 8000);
     }
     if (focus === "messages" && input === "r" && state.connection.state === "closed") {
       client.connect();
