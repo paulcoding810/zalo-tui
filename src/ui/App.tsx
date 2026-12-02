@@ -691,8 +691,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (key.upArrow) return setForwarding({ ...forwarding, cursor: Math.max(0, forwarding.cursor - 1) });
       if (key.downArrow) return setForwarding({ ...forwarding, cursor: Math.min(Math.max(0, targets.length - 1), forwarding.cursor + 1) });
       if (key.backspace || key.delete) {
-        const filter = Array.from(forwarding.filter).slice(0, -1).join("");
-        return setForwarding({ ...forwarding, filter, cursor: 0, keys: forwardKeys(filter) });
+        return setForwarding((f) => {
+          if (!f) return f;
+          const filter = Array.from(f.filter).slice(0, -1).join("");
+          return { ...f, filter, cursor: 0, keys: forwardKeys(filter) };
+        });
       }
       if (key.return) {
         const target = targets[Math.min(forwarding.cursor, targets.length - 1)];
@@ -707,8 +710,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         return;
       }
       if (input && !key.ctrl && !key.meta && !key.tab) {
-        const filter = forwarding.filter + input;
-        setForwarding({ ...forwarding, filter, cursor: 0, keys: forwardKeys(filter) });
+        setForwarding((f) => (f ? { ...f, filter: f.filter + input, cursor: 0, keys: forwardKeys(f.filter + input) } : f));
       }
       return;
     }
@@ -717,7 +719,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (key.escape) return setMemberList(null);
       if (key.upArrow) return setMemberList({ ...memberList, cursor: Math.max(0, memberList.cursor - 1) });
       if (key.downArrow) return setMemberList({ ...memberList, cursor: Math.min(Math.max(0, rows.length - 1), memberList.cursor + 1) });
-      if (key.backspace || key.delete) return setMemberList({ ...memberList, filter: Array.from(memberList.filter).slice(0, -1).join(""), cursor: 0 });
+      if (key.backspace || key.delete) return setMemberList((m) => (m ? { ...m, filter: Array.from(m.filter).slice(0, -1).join(""), cursor: 0 } : m));
       if (key.return) {
         const row = rows[Math.min(memberList.cursor, rows.length - 1)];
         if (!row) return;
@@ -725,7 +727,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setMemberList(null);
         return open(client.openDirect(row.uid, row.name || T.membersUnknown), true);
       }
-      if (input && !key.ctrl && !key.meta && !key.tab) setMemberList({ ...memberList, filter: memberList.filter + input, cursor: 0 });
+      if (input && !key.ctrl && !key.meta && !key.tab) setMemberList((m) => (m ? { ...m, filter: m.filter + input, cursor: 0 } : m));
       return;
     }
     if (pinList) {
@@ -864,11 +866,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         const cursor = Math.min(Math.max(0, picker.cursor + (key.upArrow ? -1 : 1)), Math.max(0, results.length - 1));
         return setPicker({ ...picker, cursor });
       }
-      if (key.backspace || key.delete) return setPicker({ query: picker.query.slice(0, -1), cursor: 0 });
+      if (key.backspace || key.delete) return setPicker((p) => (p ? { query: p.query.slice(0, -1), cursor: 0 } : p));
       if (input === "0") return react("");
       const quick = /^[1-6]$/.test(input) ? QUICK_REACTIONS[Number(input) - 1] : undefined;
       if (quick) return react(quick);
-      if (input && /^[a-z ]+$/i.test(input) && !key.ctrl && !key.meta) setPicker({ query: picker.query + input.toLowerCase(), cursor: 0 });
+      if (input && /^[a-z ]+$/i.test(input) && !key.ctrl && !key.meta) setPicker((p) => (p ? { query: p.query + input.toLowerCase(), cursor: 0 } : p));
       return;
     }
     if (key.pageUp) return scrollBy(pageSize);
@@ -894,8 +896,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setSearch({ ...search, editing: false });
         return jumpTo(stepMatch(matches, messages, null, -1));
       }
-      if (key.backspace || key.delete) return setSearch({ ...search, query: Array.from(search.query).slice(0, -1).join("") });
-      if (input && !key.ctrl && !key.meta && !key.tab) setSearch({ ...search, query: search.query + input });
+      if (key.backspace || key.delete) return setSearch((x) => (x ? { ...x, query: Array.from(x.query).slice(0, -1).join("") } : x));
+      if (input && !key.ctrl && !key.meta && !key.tab) setSearch((x) => (x ? { ...x, query: x.query + input } : x));
       return;
     }
     if (focus === "messages" && search) {

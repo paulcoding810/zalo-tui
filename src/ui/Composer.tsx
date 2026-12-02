@@ -48,6 +48,14 @@ export function Composer({
   const [chars, setChars] = useState<string[]>(() => Array.from((draftKey && initialDrafts[draftKey]) || ""));
   const [cursor, setCursor] = useState(() => Array.from((draftKey && initialDrafts[draftKey]) || "").length);
   const [picks, setPicks] = useState<Member[]>([]);
+  const live = useRef({ chars, cursor });
+  live.current = { chars, cursor };
+  const edit = (change: (chars: string[], cursor: number) => { chars: string[]; cursor: number }) => {
+    const next = change(live.current.chars, live.current.cursor);
+    live.current = next;
+    setChars(next.chars);
+    setCursor(next.cursor);
+  };
   const [suggestion, setSuggestion] = useState(0);
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [commandDismissed, setCommandDismissed] = useState<string | null>(null);
@@ -96,8 +104,7 @@ export function Composer({
 
   const insert = (text: string) => {
     const add = Array.from(text.replace(/\r\n?/g, "\n"));
-    setChars((c) => [...c.slice(0, cursor), ...add, ...c.slice(cursor)]);
-    setCursor((p) => p + add.length);
+    edit((c, at) => ({ chars: [...c.slice(0, at), ...add, ...c.slice(at)], cursor: at + add.length }));
   };
 
   const lines = composerLines(chars, width - 3);
@@ -149,9 +156,8 @@ export function Composer({
   useInput(
     (input, key) => {
       if (key.ctrl && input === "c") {
-        if (chars.length === 0) return;
-        setChars([]);
-        setCursor(0);
+        if (live.current.chars.length === 0) return;
+        edit(() => ({ chars: [], cursor: 0 }));
         setPicks([]);
         return;
       }
@@ -170,7 +176,7 @@ export function Composer({
       }
       if (key.return && (key.shift || key.meta)) return insert("\n");
       if (key.return || (key.ctrl && input === "v")) {
-        const draft = chars.join("").trim();
+        const draft = live.current.chars.join("").trim();
         const text = key.return ? draft : `/paste ${draft}`.trim();
         if (!text || !enabled) return;
         const sentFrom = currentKey.current;
@@ -188,18 +194,16 @@ export function Composer({
         });
         return;
       }
-      if (key.leftArrow) return setCursor((p) => Math.max(0, p - 1));
-      if (key.rightArrow) return setCursor((p) => Math.min(chars.length, p + 1));
-      if (key.home || (key.ctrl && input === "a")) return setCursor(0);
-      if (key.end || (key.ctrl && input === "e")) return setCursor(chars.length);
-      if (key.ctrl && input === "u") {
-        setChars((c) => c.slice(cursor));
-        return setCursor(0);
-      }
+      if (key.leftArrow) return edit((c, at) => ({ chars: c, cursor: Math.max(0, at - 1) }));
+      if (key.rightArrow) return edit((c, at) => ({ chars: c, cursor: Math.min(c.length, at + 1) }));
+      if (key.home || (key.ctrl && input === "a")) return edit((c) => ({ chars: c, cursor: 0 }));
+      if (key.end || (key.ctrl && input === "e")) return edit((c) => ({ chars: c, cursor: c.length }));
+      if (key.ctrl && input === "u") return edit((c, at) => ({ chars: c.slice(at), cursor: 0 }));
       if ((key.ctrl && input === "w") || (key.meta && (key.backspace || key.delete))) {
-        const start = wordStart(chars, cursor);
-        setChars((c) => [...c.slice(0, start), ...c.slice(cursor)]);
-        return setCursor(start);
+        return edit((c, at) => {
+          const start = wordStart(c, at);
+          return { chars: [...c.slice(0, start), ...c.slice(at)], cursor: start };
+        });
       }
       if (key.upArrow || key.downArrow) {
         const next = verticalMove(lines, chars, cursor, key.upArrow ? -1 : 1);
@@ -207,9 +211,7 @@ export function Composer({
         return;
       }
       if (key.backspace || key.delete) {
-        if (cursor === 0) return;
-        setChars((c) => [...c.slice(0, cursor - 1), ...c.slice(cursor)]);
-        return setCursor((p) => p - 1);
+        return edit((c, at) => (at === 0 ? { chars: c, cursor: at } : { chars: [...c.slice(0, at - 1), ...c.slice(at)], cursor: at - 1 }));
       }
       if (key.ctrl || key.meta || key.tab || key.escape || key.upArrow || key.downArrow) return;
       if (key.pageUp || key.pageDown) return;
