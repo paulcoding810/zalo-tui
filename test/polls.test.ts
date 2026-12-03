@@ -54,3 +54,19 @@ test("a group's board becomes pinned messages, polls and notes", () => {
   ]);
   assert.equal(pins[1]!.poll?.id, 7);
 });
+
+test("each option keeps who picked it, unless the poll is anonymous", () => {
+  const base = {
+    poll_id: 5,
+    question: "Q",
+    options: [
+      { option_id: 1, content: "a", votes: 2, voted: true, voters: ["100", "7_0", "7"] },
+      { option_id: 2, content: "b", votes: 0, voted: false },
+    ],
+    allow_multi_choices: false,
+    closed: false,
+    is_anonymous: false,
+  };
+  assert.deepEqual(toPoll(base).options.map((o) => o.voters), [["100", "7"], []]);
+  assert.deepEqual(toPoll({ ...base, is_anonymous: true }).options.map((o) => o.voters), [[], []]);
+});

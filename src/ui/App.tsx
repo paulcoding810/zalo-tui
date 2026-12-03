@@ -213,7 +213,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
   const [memberList, setMemberList] = useState<{ key: string; roster: Roster; filter: string; cursor: number } | null>(null);
-  const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number } | null>(null);
+  const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number; voters?: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
   const [mediaPick, setMediaPick] = useState<
     ({ kind: "sticker"; choices: StickerChoice[] } | { kind: "gif"; choices: GifChoice[] }) & { key: string; cursor: number } | null
@@ -751,9 +751,24 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       return;
     }
+    if (pollView && pollView.voters !== undefined) {
+      const count = pollView.poll.options[pollView.cursor]?.voters.length ?? 0;
+      if (key.escape || input === "q" || input === "w") return setPollView({ ...pollView, voters: undefined });
+      if (key.upArrow || input === "k") return setPollView({ ...pollView, voters: Math.max(0, pollView.voters - 1) });
+      if (key.downArrow || input === "j") return setPollView({ ...pollView, voters: Math.min(Math.max(0, count - 1), pollView.voters + 1) });
+      return;
+    }
     if (pollView) {
       const { poll, cursor } = pollView;
       if (key.escape || input === "q") return setPollView(null);
+      if (input === "w") {
+        const option = poll.options[cursor];
+        if (!option) return flash(T.pollEmpty);
+        if (poll.anonymous) return flash(T.pollAnonymous);
+        if (option.voters.length === 0) return flash(option.votes > 0 ? T.pollVotersHidden : T.pollNoVoters);
+        void client.lookupPeople(option.voters);
+        return setPollView({ ...pollView, voters: 0 });
+      }
       if (key.upArrow || input === "k") return setPollView({ ...pollView, cursor: Math.max(0, cursor - 1) });
       if (key.downArrow || input === "j") return setPollView({ ...pollView, cursor: Math.min(poll.options.length - 1, cursor + 1) });
       if (key.return || input === "x") {
@@ -1221,7 +1236,8 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const memberRows = memberList ? rosterRows(memberList.roster, state.selfId ?? "", (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)), memberList.filter) : [];
   const membersFrame = memberList ? popupFrameFor(56, choicePopupHeight(Math.max(1, Math.min(memberRows.length, 14)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
-  const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollView.poll.options.length)) : null;
+  const pollVoters = pollView?.voters !== undefined ? (pollView.poll.options[pollView.cursor]?.voters ?? []) : null;
+  const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollVoters ? Math.max(1, Math.min(pollVoters.length, 14)) : pollView.poll.options.length)) : null;
   const muteFrame = muteFor ? popupFrameFor(34, choicePopupHeight(muteOptions(muteFor.key).length)) : null;
   const deleteFrame = deleting ? popupFrameFor(34, choicePopupHeight(deleteOptions(selectedMsg?.isSelf ?? false).length)) : null;
   const linkFrame = linkChoices ? popupFrameFor(56, choicePopupHeight(linkChoices.length)) : null;
@@ -1322,7 +1338,18 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             footer={T.pinsFooter}
           />
         ) : null}
-        {pollView && pollFrame ? (
+        {pollView && pollFrame && pollVoters ? (
+          <ChoicePopup
+            frame={pollFrame}
+            title={T.pollVotersTitle(pollView.poll.options[pollView.cursor]?.text ?? "", pollVoters.length)}
+            cursor={Math.min(pollView.voters ?? 0, Math.max(0, pollVoters.length - 1))}
+            choices={pollVoters.map((uid) => ({
+              label: uid === state.selfId ? `${state.selfName || T.memberRole.you} (${T.memberRole.you})` : personName(state, uid) ?? T.membersUnknown,
+              color: uid === state.selfId ? "cyan" : undefined,
+            }))}
+            footer={T.pollVotersFooter}
+          />
+        ) : pollView && pollFrame ? (
           <ChoicePopup
             frame={pollFrame}
             title={T.pollTitle(pollView.poll.question, pollView.poll.multi, pollView.poll.closed)}

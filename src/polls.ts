@@ -3,7 +3,7 @@ import type { ChatMessage } from "./store.ts";
 export type Poll = {
   id: number;
   question: string;
-  options: { id: number; text: string; votes: number; mine: boolean }[];
+  options: { id: number; text: string; votes: number; mine: boolean; voters: string[] }[];
   multi: boolean;
   closed: boolean;
   anonymous: boolean;
@@ -44,13 +44,20 @@ export function pollTitleOf(m: Pick<ChatMessage, "source">): string {
 export function toPoll(detail: {
   poll_id: number;
   question: string;
-  options: { option_id: number; content: string; votes: number; voted: boolean }[];
+  options: { option_id: number; content: string; votes: number; voted: boolean; voters?: unknown[] }[];
   allow_multi_choices: boolean;
   closed: boolean;
   expired_time?: number;
   is_anonymous: boolean;
 }): Poll {
-  const options = (detail.options ?? []).map((o) => ({ id: o.option_id, text: String(o.content ?? ""), votes: Number(o.votes) || 0, mine: !!o.voted }));
+  const anonymous = !!detail.is_anonymous;
+  const options = (detail.options ?? []).map((o) => ({
+    id: o.option_id,
+    text: String(o.content ?? ""),
+    votes: Number(o.votes) || 0,
+    mine: !!o.voted,
+    voters: anonymous || !Array.isArray(o.voters) ? [] : [...new Set(o.voters.map((v) => String(v ?? "").split("_")[0]!).filter(Boolean))],
+  }));
   const expired = !!detail.expired_time && detail.expired_time > 0 && detail.expired_time < Date.now();
   return {
     id: detail.poll_id,
@@ -58,7 +65,7 @@ export function toPoll(detail: {
     options,
     multi: !!detail.allow_multi_choices,
     closed: !!detail.closed || expired,
-    anonymous: !!detail.is_anonymous,
+    anonymous,
     total: options.reduce((n, o) => n + o.votes, 0),
   };
 }

@@ -103,9 +103,9 @@ let demoPoll = {
   id: 1,
   question: "Chủ nhật ăn trưa mấy giờ?",
   options: [
-    { id: 1, text: "11 giờ", votes: 2, mine: false },
-    { id: 2, text: "12 giờ", votes: 1, mine: false },
-    { id: 3, text: "1 giờ chiều", votes: 0, mine: false },
+    { id: 1, text: "11 giờ", votes: 2, mine: false, voters: ["a", "b"] },
+    { id: 2, text: "12 giờ", votes: 1, mine: false, voters: ["c"] },
+    { id: 3, text: "1 giờ chiều", votes: 0, mine: false, voters: [] as string[] },
   ],
   multi: false,
   closed: false,
@@ -144,7 +144,7 @@ const client = {
     { kind: "note", title: "Lịch demo: thứ Sáu hằng tuần", sender: "" },
   ],
   vote: async (_: unknown, ids: number[]) => {
-    demoPoll = { ...demoPoll, options: demoPoll.options.map((o) => ({ ...o, votes: o.votes - (o.mine ? 1 : 0) + (ids.includes(o.id) ? 1 : 0), mine: ids.includes(o.id) })) };
+    demoPoll = { ...demoPoll, options: demoPoll.options.map((o) => ({ ...o, votes: o.votes - (o.mine ? 1 : 0) + (ids.includes(o.id) ? 1 : 0), mine: ids.includes(o.id), voters: [...o.voters.filter((v) => v !== "me"), ...(ids.includes(o.id) ? ["me"] : [])] })) };
     return { ...demoPoll };
   },
   setMuted: async (key: string, choice: string) =>
