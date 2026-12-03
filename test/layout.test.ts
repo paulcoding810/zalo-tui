@@ -34,3 +34,12 @@ test("NO_COLOR turns colours off unless FORCE_COLOR asks for them", () => {
   assert.equal(colorsOff({ NO_COLOR: "1" }), true);
   assert.equal(colorsOff({ NO_COLOR: "1", FORCE_COLOR: "1" }), false);
 });
+
+import { connectionLabel } from "../src/ui/StatusBar.tsx";
+
+test("a dropped connection counts down to the next try, and a final one says r reconnects", () => {
+  assert.equal(connectionLabel({ state: "closed", reason: "network", retryAt: 10_400 }, 1000), "disconnected: network · reconnecting in 10s · r now");
+  assert.equal(connectionLabel({ state: "closed", reason: "network", retryAt: 900 }, 1000), "disconnected: network · reconnecting in 1s · r now");
+  assert.equal(connectionLabel({ state: "closed", reason: "Zalo Web opened elsewhere" }, 0), "disconnected: Zalo Web opened elsewhere · r reconnect");
+  assert.equal(connectionLabel({ state: "connected" }, 0), "connected");
+});

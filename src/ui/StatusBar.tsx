@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Text } from "ink";
 import stringWidth from "string-width";
 import { T } from "../i18n.ts";
@@ -33,11 +34,21 @@ export function statusTail(options: { lead: string; selfName: string; notice: st
   return tail();
 }
 
+export function connectionLabel(connection: Connection, now: number): string {
+  if (connection.state !== "closed") return T.connection[connection.state];
+  const hint = connection.retryAt ? T.retryingIn(Math.max(1, Math.ceil((connection.retryAt - now) / 1000))) : T.reconnectHint;
+  return `${T.connection.closed}: ${connection.reason ?? ""} · ${hint}`;
+}
+
 export function StatusBar({ connection, selfName, focus, notify, notifyGroups, toast, update, columns, profile }: Props) {
-  const label =
-    connection.state === "closed"
-      ? `${T.connection.closed}: ${connection.reason ?? ""} · ${T.reconnectHint}`
-      : T.connection[connection.state];
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!connection.retryAt) return;
+    setNow(Date.now());
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [connection.retryAt]);
+  const label = connectionLabel(connection, now);
   const hints = focus === "list" ? T.hintsList : focus === "input" ? T.hintsInput : T.hintsMessages;
   const extra = toast ? ` · ${toast}` : update ? ` · ${T.updateAvailable(update, upgradeCommand(packageRoot()))}` : "";
   const notice = `${T.notifyLabel[notify]}${notify !== "off" && notifyGroups === "mentions" ? T.groupsMentionsOnly : ""}`;

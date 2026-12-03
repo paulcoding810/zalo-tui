@@ -158,6 +158,22 @@ export function closeReason(code: number, reason: string, closedByUs: boolean): 
   return T.closed(code, reason);
 }
 
+const RETRY_DELAYS_MS = [2000, 5000, 10_000, 30_000, 60_000];
+const STABLE_MS = 60_000;
+const QUICK_CLOSE_MS = 10_000;
+const QUICK_RETRIES = 2;
+const WAKE_CHECK_MS = 5000;
+const WAKE_GAP_MS = 30_000;
+
+export function shouldReconnect(code: number, closedByUs: boolean): boolean {
+  if (closedByUs) return false;
+  return code !== CloseReason.DuplicateConnection && code !== CloseReason.KickConnection && code !== CloseReason.ManualClosure;
+}
+
+export function retryDelay(attempt: number): number {
+  return RETRY_DELAYS_MS[Math.min(Math.max(0, attempt), RETRY_DELAYS_MS.length - 1)]!;
+}
+
 function storedOwner(): string | undefined {
   return loadContacts()?.owner ?? readSyncCursors(loadCache()).owner;
 }
@@ -179,6 +195,14 @@ export class ZaloClient {
   private pages = new Map<string, { count: number; last: string }>();
   private reactionTimer: NodeJS.Timeout | null = null;
   private typingTimer: NodeJS.Timeout | null = null;
+  private retryTimer: NodeJS.Timeout | null = null;
+  private wakeTimer: NodeJS.Timeout | null = null;
+  private retryAttempt = 0;
+  private connectedAt = 0;
+  private restarting = false;
+  private autoConnect = false;
+  private quickRetries = 0;
+  private lastTick = Date.now();
   private savedActivity = "";
   private savedRead = "";
   private cacheOn = cacheEnabled();
@@ -511,6 +535,7 @@ export class ZaloClient {
   private attachListener(): void {
     const { listener } = this.api;
     listener.on("connected", () => {
+      this.connectedAt = Date.now();
       this.store.update((s) => setConnection(s, { state: "connected" }));
       void this.loadMuted();
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
@@ -532,7 +557,31 @@ export class ZaloClient {
     });
     listener.on("closed", (code, reason) => {
       if (this.store.getState().connection.state === "connected") this.syncedAt = Date.now();
-      this.store.update((s) => setConnection(s, { state: "closed", reason: closeReason(code, reason, this.stopping) }));
+      if (this.restarting && !this.stopping) {
+        this.restarting = false;
+        return this.connect(true);
+      }
+      const why = closeReason(code, reason, this.stopping);
+      const lived = this.connectedAt ? Date.now() - this.connectedAt : 0;
+      if (lived >= STABLE_MS) {
+        this.retryAttempt = 0;
+        this.quickRetries = 0;
+      }
+      this.connectedAt = 0;
+      const settling = !this.stopping && this.autoConnect && lived < QUICK_CLOSE_MS && this.quickRetries < QUICK_RETRIES;
+      if (settling && !shouldReconnect(code, false)) this.quickRetries++;
+      else if (!shouldReconnect(code, this.stopping)) {
+        this.store.update((s) => setConnection(s, { state: "closed", reason: why }));
+        return;
+      }
+      const delay = retryDelay(this.retryAttempt++);
+      debugLog(`connection closed (${code}); retrying in ${delay / 1000}s`);
+      this.clearRetry();
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        this.connect(true);
+      }, delay);
+      this.store.update((s) => setConnection(s, { state: "closed", reason: why, retryAt: Date.now() + delay }));
     });
     listener.on("error", () => {});
     listener.on("message", (m) => {
@@ -743,11 +792,48 @@ export class ZaloClient {
     } catch {}
   }
 
-  connect(): void {
+  private clearRetry(): void {
+    if (this.retryTimer) clearTimeout(this.retryTimer);
+    this.retryTimer = null;
+  }
+
+  private watchForWake(): void {
+    if (this.wakeTimer) return;
+    this.lastTick = Date.now();
+    this.wakeTimer = setInterval(() => {
+      const now = Date.now();
+      const gap = now - this.lastTick;
+      this.lastTick = now;
+      if (gap >= WAKE_GAP_MS && !this.stopping) this.woke(gap);
+    }, WAKE_CHECK_MS);
+    this.wakeTimer.unref?.();
+  }
+
+  private woke(gap: number): void {
+    debugLog(`resumed after ${Math.round(gap / 1000)}s`);
+    const state = this.store.getState().connection.state;
+    if (state === "connected") {
+      const ws = (this.api.listener as unknown as { ws?: { terminate?: () => void } | null }).ws;
+      this.restarting = true;
+      if (ws?.terminate) ws.terminate();
+      else this.api.listener.stop();
+      return;
+    }
+    if (this.retryTimer) {
+      this.clearRetry();
+      this.connect(true);
+    }
+  }
+
+  connect(auto = false): void {
     this.stopping = false;
+    this.autoConnect = auto;
+    if (!auto) this.quickRetries = 0;
+    this.clearRetry();
+    this.watchForWake();
     this.store.update((s) => setConnection(s, { state: "connecting" }));
     try {
-      this.api.listener.start({ retryOnClose: true });
+      this.api.listener.start({ retryOnClose: false });
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
       this.store.update((s) => setConnection(s, { state: "closed", reason }));
@@ -1060,6 +1146,10 @@ export class ZaloClient {
 
   stop(): void {
     this.stopping = true;
+    this.restarting = false;
+    this.clearRetry();
+    if (this.wakeTimer) clearInterval(this.wakeTimer);
+    this.wakeTimer = null;
     if (this.reactionTimer) clearTimeout(this.reactionTimer);
     this.reactionTimer = null;
     if (this.typingTimer) clearTimeout(this.typingTimer);

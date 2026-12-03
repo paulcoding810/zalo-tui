@@ -68,6 +68,7 @@ const en = {
 
   connection: { idle: "idle", connecting: "connecting", connected: "connected", closed: "disconnected" },
   reconnectHint: "r reconnect",
+  retryingIn: (seconds: number) => `reconnecting in ${seconds}s · r now`,
   notifyLabel: { full: "notify on", sender: "notify sender only", off: "notify off" },
   groupsMentionsOnly: " (groups: @me)",
   hintsList: "j/k move · Enter open · / filter · ? help",
@@ -462,6 +463,7 @@ const vi: Strings = {
 
   connection: { idle: "chờ", connecting: "đang kết nối", connected: "đã kết nối", closed: "mất kết nối" },
   reconnectHint: "r kết nối lại",
+  retryingIn: (seconds) => `kết nối lại sau ${seconds}s · r để thử ngay`,
   notifyLabel: { full: "thông báo bật", sender: "chỉ người gửi", off: "thông báo tắt" },
   groupsMentionsOnly: " (nhóm: @tôi)",
   hintsList: "j/k di chuyển · Enter mở · / lọc · ? trợ giúp",

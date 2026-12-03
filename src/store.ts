@@ -49,6 +49,7 @@ export type ReactionEntry = { icons: Record<string, number>; cleared: number };
 export type Connection = {
   state: "idle" | "connecting" | "connected" | "closed";
   reason?: string;
+  retryAt?: number;
 };
 
 export type State = {

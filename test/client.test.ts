@@ -514,3 +514,155 @@ test("sending a GIF uploads it as a .gif file and refuses anything that isn't a 
   await assert.rejects(client.sendGif(key, { id: "2", url: "https://g/2.gif", previewUrl: "https://g/2.gif" }), /isn't a GIF/);
   assert.equal(sends.length, 1);
 });
+
+import { mock } from "node:test";
+import { CloseReason } from "zca-js";
+import { retryDelay, shouldReconnect } from "../src/zalo/client.ts";
+
+test("only unexpected closes reconnect, with a growing wait that tops out at a minute", () => {
+  assert.equal(shouldReconnect(CloseReason.AbnormalClosure, false), true);
+  assert.equal(shouldReconnect(5008, false), true);
+  assert.equal(shouldReconnect(CloseReason.AbnormalClosure, true), false);
+  assert.equal(shouldReconnect(CloseReason.DuplicateConnection, false), false);
+  assert.equal(shouldReconnect(CloseReason.KickConnection, false), false);
+  assert.equal(shouldReconnect(CloseReason.ManualClosure, false), false);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 50].map(retryDelay), [2000, 5000, 10_000, 30_000, 60_000, 60_000, 60_000]);
+});
+
+function fakeConnection() {
+  class FakeListener extends EventEmitter {
+    starts: unknown[] = [];
+    ws: { terminate: () => void } | null = null;
+    start(opts: unknown) {
+      this.starts.push(opts);
+      this.ws = { terminate: () => this.drop(CloseReason.AbnormalClosure) };
+    }
+    stop() {}
+    requestOldMessages() {}
+    requestOldReactions() {}
+    drop(code: number) {
+      this.ws = null;
+      this.emit("disconnected", code, "");
+      this.emit("closed", code, "");
+    }
+  }
+  const listener = new FakeListener();
+  const store = new Store();
+  const client = new ZaloClient({ listener, getMute: async () => ({ chatEntries: [], groupChatEntries: [] }) } as never, store);
+  return { listener, store, client };
+}
+
+test("a dropped connection retries on its own, backs off, and resets after staying up", () => {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  try {
+    const { listener, store, client } = fakeConnection();
+    (client as unknown as { attachListener: () => void }).attachListener();
+    client.connect();
+    assert.deepEqual(listener.starts, [{ retryOnClose: false }]);
+    listener.emit("connected");
+    listener.drop(CloseReason.AbnormalClosure);
+    assert.equal(store.getState().connection.state, "closed");
+    assert.equal(store.getState().connection.retryAt, Date.now() + 2000);
+    mock.timers.tick(2000);
+    assert.equal(listener.starts.length, 2);
+    listener.drop(CloseReason.AbnormalClosure);
+    assert.equal(store.getState().connection.retryAt, Date.now() + 5000);
+    mock.timers.tick(5000);
+    listener.emit("connected");
+    for (let i = 0; i < 13; i++) mock.timers.tick(5000);
+    listener.drop(CloseReason.AbnormalClosure);
+    assert.equal(store.getState().connection.retryAt, Date.now() + 2000);
+    client.connect();
+    assert.equal(listener.starts.length, 4);
+    mock.timers.tick(2000);
+    assert.equal(listener.starts.length, 4);
+    client.stop();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("Zalo opened elsewhere and quitting don't reconnect", () => {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  try {
+    const { listener, store, client } = fakeConnection();
+    (client as unknown as { attachListener: () => void }).attachListener();
+    client.connect();
+    listener.emit("connected");
+    listener.drop(CloseReason.DuplicateConnection);
+    assert.equal(store.getState().connection.state, "closed");
+    assert.equal(store.getState().connection.retryAt, undefined);
+    for (let i = 0; i < 24; i++) mock.timers.tick(5000);
+    assert.equal(listener.starts.length, 1);
+    client.connect();
+    listener.emit("connected");
+    client.stop();
+    listener.drop(CloseReason.ManualClosure);
+    for (let i = 0; i < 24; i++) mock.timers.tick(5000);
+    assert.equal(listener.starts.length, 2);
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("waking from sleep reconnects at once, whether the socket looked alive or a retry was waiting", () => {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  try {
+    const { listener, store, client } = fakeConnection();
+    (client as unknown as { attachListener: () => void }).attachListener();
+    client.connect();
+    listener.emit("connected");
+    mock.timers.setTime(Date.now() + 10 * 60_000);
+    mock.timers.tick(5000);
+    assert.equal(listener.starts.length, 2);
+    assert.equal(store.getState().connection.state, "connecting");
+    listener.emit("connected");
+    listener.drop(CloseReason.AbnormalClosure);
+    listener.drop(CloseReason.AbnormalClosure);
+    mock.timers.tick(2000);
+    listener.drop(CloseReason.AbnormalClosure);
+    const before = listener.starts.length;
+    mock.timers.setTime(Date.now() + 10 * 60_000);
+    mock.timers.tick(5000);
+    assert.equal(listener.starts.length, before + 1);
+    client.stop();
+  } finally {
+    mock.timers.reset();
+  }
+});
+
+test("a reconnect that Zalo closes as a duplicate within seconds is retried twice, then left alone", () => {
+  mock.timers.enable({ apis: ["setTimeout", "setInterval", "Date"] });
+  try {
+    const { listener, store, client } = fakeConnection();
+    (client as unknown as { attachListener: () => void }).attachListener();
+    client.connect();
+    listener.emit("connected");
+    listener.drop(CloseReason.AbnormalClosure);
+    mock.timers.tick(2000);
+    listener.emit("connected");
+    mock.timers.tick(1000);
+    listener.drop(CloseReason.DuplicateConnection);
+    assert.ok(store.getState().connection.retryAt);
+    mock.timers.tick(5000);
+    listener.emit("connected");
+    listener.drop(CloseReason.DuplicateConnection);
+    assert.ok(store.getState().connection.retryAt);
+    mock.timers.tick(5000);
+    mock.timers.tick(5000);
+    listener.emit("connected");
+    listener.drop(CloseReason.DuplicateConnection);
+    assert.equal(store.getState().connection.retryAt, undefined);
+    const starts = listener.starts.length;
+    for (let i = 0; i < 24; i++) mock.timers.tick(5000);
+    assert.equal(listener.starts.length, starts);
+    client.connect();
+    for (let i = 0; i < 3; i++) mock.timers.tick(5000);
+    listener.emit("connected");
+    listener.drop(CloseReason.DuplicateConnection);
+    assert.equal(store.getState().connection.retryAt, undefined);
+    client.stop();
+  } finally {
+    mock.timers.reset();
+  }
+});
