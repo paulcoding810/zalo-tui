@@ -6,7 +6,7 @@ import { basename } from "node:path";
 import type { AttachmentRequest } from "../attachment.ts";
 import { classifyInput } from "../commands.ts";
 import { renderQR, type RenderedQR } from "../qr.ts";
-import { fitWidthEnd, messageLinks } from "../format.ts";
+import { fitWidth, fitWidthEnd, messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode, type GroupNotify, type MuteChoice, type NotifyMode } from "../notify.ts";
 import { canOpenBrowser, openUrl } from "../open.ts";
@@ -214,6 +214,20 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[]; picked?: string[] } | null>(null);
   const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
+  const [requestCursor, setRequestCursor] = useState<number | null>(null);
+  const seenRequests = useRef<Set<string> | null>(null);
+  useEffect(() => {
+    const uids = state.requests.map((r) => r.uid);
+    if (seenRequests.current === null) {
+      if (state.connection.state !== "connected") return;
+      seenRequests.current = new Set(uids);
+      if (uids.length) flash(T.pendingRequests(uids.length), 6000);
+      return;
+    }
+    const fresh = state.requests.filter((r) => !seenRequests.current!.has(r.uid));
+    seenRequests.current = new Set(uids);
+    if (fresh.length) flash(T.newRequest(fresh[0]!.name), 8000);
+  }, [state.requests]);
   const [memberList, setMemberList] = useState<{ key: string; roster: Roster; filter: string; cursor: number } | null>(null);
   const [pollView, setPollView] = useState<{ msgId: string; poll: Poll; cursor: number; voters?: number } | null>(null);
   const [muteFor, setMuteFor] = useState<{ key: string; cursor: number } | null>(null);
@@ -330,7 +344,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       ? T.gifTitle(pick.cursor + 1, pick.choices.length, chat)
       : T.stickerTitle(pick.cursor + 1, pick.choices.length, pick.choices[pick.cursor]!.pack, chat);
   };
-  const overlayOpen = !!forwarding || !!pinList || !!memberList || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!mediaPick;
+  const overlayOpen = !!forwarding || !!pinList || !!memberList || requestCursor !== null || !!pollView || !!muteFor || showHelp || settingsCursor !== null || !!confirmDelete || confirmLogout || !!mediaPick;
   const replyBar = !!replyTo && replyTo.threadKey === state.activeKey && !pending;
   const searchBar = !!search && !pending;
   const paneHeight = Math.max(3, rows - 3 - (pending || confirmLogout || confirmDelete ? 1 : composerRows) - (replyBar ? 1 : 0) - (searchBar ? 1 : 0));
@@ -758,6 +772,26 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       }
       return;
     }
+    if (requestCursor !== null) {
+      const list = state.requests;
+      const request = list[Math.min(requestCursor, list.length - 1)];
+      if (key.escape || input === "q" || !request) return setRequestCursor(null);
+      if (key.upArrow || input === "k") return setRequestCursor(Math.max(0, requestCursor - 1));
+      if (key.downArrow || input === "j") return setRequestCursor(Math.min(list.length - 1, requestCursor + 1));
+      if (input === "a" || input === "d") {
+        const accept = input === "a";
+        (accept ? client.acceptRequest(request.uid) : client.declineRequest(request.uid))
+          .then(() => flash(accept ? T.accepted(request.name) : T.declined(request.name)))
+          .catch((e) => flash(T.requestActionFailed(errorMessage(e))));
+        if (list.length <= 1) setRequestCursor(null);
+        return;
+      }
+      if (key.return) {
+        setRequestCursor(null);
+        return open(client.openDirect(request.uid, request.name), true);
+      }
+      return;
+    }
     if (memberList) {
       const rows = memberRows;
       if (key.escape) return setMemberList(null);
@@ -1127,6 +1161,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         .catch((e) => flash(T.markFailed(errorMessage(e))));
       return;
     }
+    if (input === "F") {
+      if (state.requests.length === 0) return flash(T.noRequests);
+      return setRequestCursor(0);
+    }
     if (input === "P" && !lookupMode) {
       const t = threads[selected];
       if (!t) return;
@@ -1219,6 +1257,31 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       setSendError(undefined);
       setSettingsCursor(0);
       return true;
+    }
+    if (action.kind === "requests") {
+      setSendError(undefined);
+      if (state.requests.length === 0) {
+        flash(T.noRequests);
+        return true;
+      }
+      setRequestCursor(0);
+      return true;
+    }
+    if (action.kind === "addFriend") {
+      setSendError(undefined);
+      const thread = state.threads[key];
+      if (thread?.kind !== "user") {
+        setSendError(T.addOnlyPeople);
+        return false;
+      }
+      try {
+        await client.sendFriendRequest(key, action.greeting || T.friendGreeting(state.selfName));
+        flash(T.friendRequestSent(thread.name));
+        return true;
+      } catch (e) {
+        setSendError(T.friendRequestFailed(errorMessage(e)));
+        return false;
+      }
     }
     if (action.kind === "members") {
       setSendError(undefined);
@@ -1320,6 +1383,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const forwardFrame = forwarding ? popupFrameFor(58, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
   const memberRows = memberList ? rosterRows(memberList.roster, state.selfId ?? "", (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)), memberList.filter) : [];
   const membersFrame = memberList ? popupFrameFor(56, choicePopupHeight(Math.max(1, Math.min(memberRows.length, 14)))) : null;
+  const requestsFrame = requestCursor !== null ? popupFrameFor(64, choicePopupHeight(Math.max(1, Math.min(state.requests.length, 12)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
   const pollVoters = pollView?.voters !== undefined ? (pollView.poll.options[pollView.cursor]?.voters ?? []) : null;
   const pollFrame = pollView ? popupFrameFor(60, choicePopupHeight(pollVoters ? Math.max(1, Math.min(pollVoters.length, 14)) : pollView.poll.options.length)) : null;
@@ -1422,6 +1486,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
                 : [{ label: T.membersNoMatch }]
             }
             footer={T.membersFooter}
+          />
+        ) : null}
+        {requestCursor !== null && requestsFrame ? (
+          <ChoicePopup
+            frame={requestsFrame}
+            title={T.requestsTitle(state.requests.length)}
+            cursor={Math.min(requestCursor, Math.max(0, state.requests.length - 1))}
+            choices={state.requests.map((r) => ({ hint: fitWidth(r.name, 18).padEnd(18), label: r.message.replace(/\s+/g, " ") }))}
+            footer={T.requestsFooter}
           />
         ) : null}
         {pinList && pinsFrame ? (

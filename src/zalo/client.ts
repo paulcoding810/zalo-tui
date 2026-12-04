@@ -1,9 +1,10 @@
-import { CloseReason, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
+import { CloseReason, FriendEventType, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { forwardPlan } from "../forward.ts";
+import { addRequest, removeRequest, requestsFromRecommendations } from "../friends.ts";
 import { downloadsDir, freeName, saveName } from "../save.ts";
 import { basename } from "node:path";
 import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
@@ -539,6 +540,60 @@ export class ZaloClient {
     } catch {}
   }
 
+  private async loadRequests(): Promise<void> {
+    try {
+      const requests = requestsFromRecommendations(await this.api.getFriendRecommendations());
+      this.store.update((s) => ({ ...s, requests }));
+    } catch {}
+  }
+
+  private onFriendEvent(e: { type: number; data: unknown; isSelf: boolean }): void {
+    if (e.type === FriendEventType.REQUEST && !e.isSelf) {
+      const d = e.data as { fromUid?: string; message?: string };
+      const uid = String(d.fromUid ?? "");
+      if (!uid) return;
+      const add = (name: string) => this.store.update((s) => ({ ...s, requests: addRequest(s.requests, { uid, name, message: d.message ?? "", ts: Date.now() }) }));
+      const known = personName(this.store.getState(), uid);
+      if (known) return add(known);
+      void this.lookupPeople([uid]).finally(() => add(personName(this.store.getState(), uid) ?? uid));
+      return;
+    }
+    if (e.type === FriendEventType.UNDO_REQUEST || e.type === FriendEventType.REJECT_REQUEST) {
+      const d = e.data as { fromUid?: string; toUid?: string };
+      for (const uid of [d.fromUid, d.toUid]) if (uid && uid !== this.selfId) this.store.update((s) => ({ ...s, requests: removeRequest(s.requests, String(uid)) }));
+      return;
+    }
+    if (e.type === FriendEventType.ADD && typeof e.data === "string") this.becameFriends(e.data);
+  }
+
+  private becameFriends(uid: string, name?: string): void {
+    const key = threadKey("user", uid);
+    const known = name || personName(this.store.getState(), uid);
+    this.store.update((s) => {
+      const next = { ...s, requests: removeRequest(s.requests, uid) };
+      if (next.threads[key] && !next.threads[key]!.placeholder) return next;
+      return upsertThreads(next, [{ id: uid, kind: "user", name: known || uid, placeholder: !known }]);
+    });
+    if (!known) void this.resolveName(key);
+  }
+
+  async acceptRequest(uid: string): Promise<void> {
+    const request = this.store.getState().requests.find((r) => r.uid === uid);
+    await withTimeout(this.api.acceptFriendRequest(uid), REQUEST_TIMEOUT_MS);
+    this.becameFriends(uid, request?.name);
+  }
+
+  async declineRequest(uid: string): Promise<void> {
+    await withTimeout(this.api.rejectFriendRequest(uid), REQUEST_TIMEOUT_MS);
+    this.store.update((s) => ({ ...s, requests: removeRequest(s.requests, uid) }));
+  }
+
+  async sendFriendRequest(key: string, greeting: string): Promise<void> {
+    const { kind, id } = parseKey(key);
+    if (kind !== "user") throw new Error(T.addOnlyPeople);
+    await withTimeout(this.api.sendFriendRequest(greeting, id), REQUEST_TIMEOUT_MS);
+  }
+
   private async loadPins(): Promise<void> {
     try {
       const r = await this.api.getPinConversations();
@@ -622,6 +677,7 @@ export class ZaloClient {
       void this.loadMuted();
       void this.loadUnreadMarks();
       void this.loadPins();
+      void this.loadRequests();
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.reactionsPending = new Set(["user", "group"]);
       this.historyLoaded.clear();
@@ -668,6 +724,7 @@ export class ZaloClient {
       this.store.update((s) => setConnection(s, { state: "closed", reason: why, retryAt: Date.now() + delay }));
     });
     listener.on("error", () => {});
+    listener.on("friend_event", (e) => this.onFriendEvent(e as { type: number; data: unknown; isSelf: boolean }));
     listener.on("message", (m) => {
       this.ingest([m], true);
       const type = m.type === ThreadType.Group ? ThreadType.Group : ThreadType.User;

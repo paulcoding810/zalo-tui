@@ -759,3 +759,32 @@ test("pinning a chat calls Zalo with its type and is undone if Zalo refuses", as
   assert.deepEqual(store.getState().pinned, ["group:7", "user:5"]);
   assert.deepEqual(calls, [[true, "7", ThreadType.Group], [true, "9", ThreadType.User]]);
 });
+
+test("friend requests arrive live, leave when withdrawn, and accepting adds the chat", async () => {
+  const calls: string[] = [];
+  const listener = new EventEmitter() as EventEmitter & { requestOldMessages: () => void; requestOldReactions: () => void };
+  const api = {
+    listener,
+    getUserInfo: async () => ({ changed_profiles: { "30_0": { displayName: "Ngọc Trâm" } } }),
+    acceptFriendRequest: async (uid: string) => (calls.push(`accept ${uid}`), ""),
+    rejectFriendRequest: async (uid: string) => (calls.push(`reject ${uid}`), ""),
+    sendFriendRequest: async (msg: string, uid: string) => (calls.push(`send ${uid} ${msg}`), ""),
+  };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  (client as unknown as { selfId: string; attachListener: () => void }).selfId = "100";
+  (client as unknown as { attachListener: () => void }).attachListener();
+  listener.emit("friend_event", { type: 2, isSelf: false, threadId: "100", data: { fromUid: "30", toUid: "100", src: 1, message: "Chào bạn" } });
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(store.getState().requests.map((r) => [r.uid, r.name, r.message]), [["30", "Ngọc Trâm", "Chào bạn"]]);
+  listener.emit("friend_event", { type: 3, isSelf: false, threadId: "100", data: { fromUid: "30", toUid: "100" } });
+  assert.deepEqual(store.getState().requests, []);
+  listener.emit("friend_event", { type: 2, isSelf: false, threadId: "100", data: { fromUid: "30", toUid: "100", src: 1, message: "" } });
+  await client.acceptRequest("30");
+  assert.deepEqual(store.getState().requests, []);
+  assert.equal(store.getState().threads["user:30"]?.name, "Ngọc Trâm");
+  await client.sendFriendRequest("user:31", "Xin chào");
+  await assert.rejects(client.sendFriendRequest("group:5", "x"), /not a group/);
+  assert.deepEqual(calls, ["accept 30", "send 31 Xin chào"]);
+  client.stop();
+});

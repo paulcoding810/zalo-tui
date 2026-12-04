@@ -43,7 +43,7 @@ const msg = (id: string, threadKey: string, senderId: string, senderName: string
 });
 
 store.update((s) => {
-  let n = upsertThreads({ ...s, lang: detectLanguage(process.env), selfId: "me", selfName: "Bạn", connection: { state: "connected" } }, [
+  let n = upsertThreads({ ...s, lang: detectLanguage(process.env), selfId: "me", selfName: "Bạn", connection: { state: "connected" }, requests: [{ uid: "20", name: "Ngọc Trâm", message: "Chào bạn, mình là đồng nghiệp mới ở phòng thiết kế", ts: 0 }] }, [
     { id: "1", kind: "group", name: "Dự án Mùa Thu" },
     { id: "2", kind: "group", name: "Gia đình" },
     { id: "11", kind: "user", name: "Minh Anh" },
@@ -188,6 +188,13 @@ const client = {
   setUnreadMark: async (key: string, on: boolean) => store.update((s) => setMarked(s, [key], on)),
   saveAttachment: async () => `${process.env.HOME ?? ""}/Downloads/zalo-20261204-090507.jpg`,
   setPinned: async (key: string, on: boolean) => store.update((s) => setPinned(s, key, on)),
+  acceptRequest: async (uid: string) =>
+    store.update((s) => {
+      const r = s.requests.find((x) => x.uid === uid);
+      return upsertThreads({ ...s, requests: s.requests.filter((x) => x.uid !== uid) }, r ? [{ id: uid, kind: "user", name: r.name }] : []);
+    }),
+  declineRequest: async (uid: string) => store.update((s) => ({ ...s, requests: s.requests.filter((x) => x.uid !== uid) })),
+  sendFriendRequest: async () => {},
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

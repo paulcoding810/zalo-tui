@@ -1,4 +1,5 @@
 import { attachmentUrl, cleanText, messageText } from "./format.ts";
+import type { FriendRequest } from "./friends.ts";
 import { T, type Lang } from "./i18n.ts";
 import { fold, matchesFolded } from "./search.ts";
 import type { GroupNotify, NotifyMode } from "./notify.ts";
@@ -65,6 +66,7 @@ export type State = {
   marked: Record<string, true>;
   aliases: Record<string, string>;
   pinned: string[];
+  requests: FriendRequest[];
   read: ReadState;
   divider: { key: string; ts: number } | null;
   activeKey: string | null;
@@ -124,6 +126,7 @@ export function initialState(): State {
     marked: {},
     aliases: {},
     pinned: [],
+    requests: [],
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -474,6 +477,7 @@ export function forgetAccount(state: State): State {
     marked: {},
     aliases: {},
     pinned: [],
+    requests: [],
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,

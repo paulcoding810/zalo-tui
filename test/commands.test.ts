@@ -40,7 +40,7 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "gif", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "members", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "gif", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "members", "requests", "add", "delete", "logout", "help"]);
   assert.deepEqual(texts("/se"), ["settings"]);
   assert.deepEqual(texts("/p"), ["photo", "paste", "pins"]);
   assert.deepEqual(texts("/st"), ["sticker"]);
@@ -94,4 +94,10 @@ test("/gif needs a word to search for", () => {
 test("/members lists the open group's members", () => {
   assert.deepEqual(classifyInput("/members", () => false), { kind: "members" });
   assert.deepEqual(commandSuggestions("/me").map((c) => c.text), ["members"]);
+});
+
+test("/requests opens received requests and /add sends one with an optional greeting", () => {
+  assert.deepEqual(classifyInput("/requests", () => false), { kind: "requests" });
+  assert.deepEqual(classifyInput("/add", () => false), { kind: "addFriend", greeting: "" });
+  assert.deepEqual(classifyInput("/add  Chào anh, em là Lan ", () => false), { kind: "addFriend", greeting: "Chào anh, em là Lan" });
 });
