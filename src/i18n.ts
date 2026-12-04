@@ -148,6 +148,9 @@ const en = {
   saveFailed: (reason: string) => `not saved: ${reason}`,
   cantSave: "only photos and files can be saved",
   notAReply: "this message isn't a reply",
+  pinnedChat: (name: string) => `pinned ${name} to the top`,
+  unpinnedChat: (name: string) => `unpinned ${name}`,
+  pinChatFailed: (reason: string) => `couldn't change the pin: ${reason}`,
   quoteNotLoaded: "the quoted message isn't loaded",
   quoteNotLoadedGroup: "the quoted message isn't loaded · g at the top loads older messages",
   noUnread: "no unread chats",
@@ -368,6 +371,7 @@ const en = {
         ["u", "next unread chat"],
         ["U", "mark this chat unread, or clear the mark (shared with your phone)"],
         ["A", "mark every chat read (only here; nobody is told)"],
+        ["P", "pin this chat to the top, or unpin it (shared with your phone)"],
       ],
     ],
     [
@@ -412,7 +416,7 @@ const en = {
     [
       "Symbols",
       [
-        ["#Name · dimmed name · ✎ · ●", "group · muted chat · unsent draft · marked unread"],
+        ["#Name · dimmed name · ⇡ · ✎ · ●", "group · muted chat · pinned · unsent draft · marked unread"],
         ["(↑12) in a title", "scrolled up 12 lines"],
         ["↗ after a message", "link: o opens it"],
       ],
@@ -565,6 +569,9 @@ const vi: Strings = {
   saveFailed: (reason) => `chưa lưu được: ${reason}`,
   cantSave: "chỉ lưu được ảnh và tệp",
   notAReply: "tin nhắn này không phải là trả lời",
+  pinnedChat: (name) => `đã ghim ${name} lên đầu`,
+  unpinnedChat: (name) => `đã bỏ ghim ${name}`,
+  pinChatFailed: (reason) => `chưa đổi được ghim: ${reason}`,
   quoteNotLoaded: "tin được trích dẫn chưa được tải",
   quoteNotLoadedGroup: "tin được trích dẫn chưa được tải · g ở đầu để tải tin cũ hơn",
   noUnread: "không có cuộc trò chuyện chưa đọc",
@@ -784,6 +791,7 @@ const vi: Strings = {
         ["u", "cuộc trò chuyện chưa đọc tiếp theo"],
         ["U", "đánh dấu chưa đọc hoặc bỏ đánh dấu (đồng bộ với điện thoại)"],
         ["A", "đánh dấu tất cả là đã đọc (chỉ ở đây, không báo cho ai)"],
+        ["P", "ghim cuộc trò chuyện lên đầu hoặc bỏ ghim (đồng bộ với điện thoại)"],
       ],
     ],
     [
@@ -828,7 +836,7 @@ const vi: Strings = {
     [
       "Ký hiệu",
       [
-        ["#Tên · tên mờ · ✎ · ●", "nhóm · đã tắt thông báo · bản nháp chưa gửi · đánh dấu chưa đọc"],
+        ["#Tên · tên mờ · ⇡ · ✎ · ●", "nhóm · đã tắt thông báo · đã ghim · bản nháp chưa gửi · đánh dấu chưa đọc"],
         ["(↑12) trên tiêu đề", "đã cuộn lên 12 dòng"],
         ["↗ sau tin nhắn", "liên kết: o để mở"],
       ],

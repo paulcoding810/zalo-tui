@@ -56,6 +56,8 @@ import {
   setConnection,
   applyAliases,
   setMarked,
+  setPinned,
+  pinnedKeys,
   setTyping,
   stopTyping,
   TYPING_MS,
@@ -537,6 +539,27 @@ export class ZaloClient {
     } catch {}
   }
 
+  private async loadPins(): Promise<void> {
+    try {
+      const r = await this.api.getPinConversations();
+      const pinned = pinnedKeys(r?.conversations);
+      this.store.update((s) => ({ ...s, pinned }));
+    } catch {}
+  }
+
+  async setPinned(key: string, on: boolean): Promise<void> {
+    const { kind, id } = parseKey(key);
+    const type = kind === "group" ? ThreadType.Group : ThreadType.User;
+    const before = this.store.getState().pinned;
+    this.store.update((s) => setPinned(s, key, on));
+    try {
+      await withTimeout(this.api.setPinnedConversations(on, id, type), REQUEST_TIMEOUT_MS);
+    } catch (e) {
+      this.store.update((s) => ({ ...s, pinned: before }));
+      throw e;
+    }
+  }
+
   private async loadUnreadMarks(): Promise<void> {
     try {
       const r = await this.api.getUnreadMark();
@@ -598,6 +621,7 @@ export class ZaloClient {
       this.store.update((s) => setConnection(s, { state: "connected" }));
       void this.loadMuted();
       void this.loadUnreadMarks();
+      void this.loadPins();
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.reactionsPending = new Set(["user", "group"]);
       this.historyLoaded.clear();

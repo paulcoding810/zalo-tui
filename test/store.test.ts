@@ -309,3 +309,23 @@ test("a reply finds the message it quotes by id, or by text for older cached rep
   assert.equal(quotedMessage(list, { ...list[2]!, quote: { from: "A", text: "x", msgId: "99" } }), null);
   assert.equal(quotedMessage(list, list[0]!), null);
 });
+
+import { pinnedKeys, setPinned } from "../src/store.ts";
+
+test("pinned chats come first in Zalo's order, and pinning puts a chat at the top", () => {
+  assert.deepEqual(pinnedKeys(["u5", "g7", "x1", "u5", 3]), ["user:5", "group:7"]);
+  assert.deepEqual(pinnedKeys(undefined), []);
+  let s = upsert(initialState(), [
+    { id: "1", kind: "user", name: "Busy" },
+    { id: "5", kind: "user", name: "Mẹ" },
+    { id: "7", kind: "group", name: "Nhà" },
+  ]);
+  s = addMessages({ ...s, read: { since: 0, chats: {} } }, [{ id: "m", threadKey: "user:1", senderName: "B", isSelf: false, ts: 50, text: "hi" }]);
+  s = { ...s, pinned: pinnedKeys(["g7", "u5"]) };
+  assert.deepEqual(sortedThreads(s).map((t) => t.key), ["group:7", "user:5", "user:1"]);
+  s = setPinned(s, "user:1", true);
+  assert.deepEqual(s.pinned, ["user:1", "group:7", "user:5"]);
+  s = setPinned(s, "group:7", false);
+  assert.deepEqual(sortedThreads(s).map((t) => t.key), ["user:1", "user:5", "group:7"]);
+  assert.deepEqual(sortedThreads(s, "nh").map((t) => t.key), ["group:7"]);
+});

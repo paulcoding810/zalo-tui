@@ -64,6 +64,7 @@ export type State = {
   unread: Record<string, number>;
   marked: Record<string, true>;
   aliases: Record<string, string>;
+  pinned: string[];
   read: ReadState;
   divider: { key: string; ts: number } | null;
   activeKey: string | null;
@@ -122,6 +123,7 @@ export function initialState(): State {
     unread: {},
     marked: {},
     aliases: {},
+    pinned: [],
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -277,6 +279,21 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
   let next: State = { ...state, messages, threads };
   if (state.activeKey && state.activeRead && state.terminalFocused && touched.has(state.activeKey)) next = markRead(next, state.activeKey, 0);
   return recount(next, touched);
+}
+
+export function pinnedKeys(conversations: unknown): string[] {
+  if (!Array.isArray(conversations)) return [];
+  const keys: string[] = [];
+  for (const c of conversations) {
+    const m = /^([ug])(\d+)$/.exec(String(c));
+    if (m) keys.push(threadKey(m[1] === "g" ? "group" : "user", m[2]!));
+  }
+  return [...new Set(keys)];
+}
+
+export function setPinned(state: State, key: string, on: boolean): State {
+  const rest = state.pinned.filter((k) => k !== key);
+  return { ...state, pinned: on ? [key, ...rest] : rest };
 }
 
 export function quotedMessage(messages: ChatMessage[], reply: ChatMessage): ChatMessage | null {
@@ -456,6 +473,7 @@ export function forgetAccount(state: State): State {
     unread: {},
     marked: {},
     aliases: {},
+    pinned: [],
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -587,8 +605,13 @@ export function sortedThreads(state: State, filter = ""): Thread[] {
     (t) => !q || fold(t.name).includes(q) || (!!t.aka && fold(t.aka).includes(q)) || (state.messages[t.key] ?? []).some((m) => matchesFolded(m, q)),
   );
   const byName = new Set(q ? list.filter((t) => fold(t.name).includes(q) || (!!t.aka && fold(t.aka).includes(q))).map((t) => t.key) : []);
+  const pin = (key: string) => {
+    const i = state.pinned.indexOf(key);
+    return i === -1 ? Infinity : i;
+  };
   return list.sort((a, b) => {
     if (byName.has(a.key) !== byName.has(b.key)) return byName.has(a.key) ? -1 : 1;
+    if (pin(a.key) !== pin(b.key)) return pin(a.key) - pin(b.key);
     if (a.lastTs !== b.lastTs) return b.lastTs - a.lastTs;
     return a.name.localeCompare(b.name);
   });

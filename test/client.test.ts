@@ -744,3 +744,18 @@ test("incoming replies keep the quoted message's ids", () => {
   assert.deepEqual(client.quoteOf({ data: { quote } }), { from: "Lan", text: "mấy giờ?", msgId: "7123456789012", cliMsgId: "1700000000000" });
   assert.deepEqual(client.quoteOf({ data: { quote: { ...quote, globalMsgId: 0, cliMsgId: undefined } } }), { from: "Lan", text: "mấy giờ?" });
 });
+
+test("pinning a chat calls Zalo with its type and is undone if Zalo refuses", async () => {
+  const calls: unknown[][] = [];
+  let fail = false;
+  const api = { setPinnedConversations: async (...a: unknown[]) => { calls.push(a); if (fail) throw new Error("limit"); return ""; } };
+  const store = new Store();
+  store.update((s) => ({ ...s, pinned: ["user:5"] }));
+  const client = new ZaloClient(api as never, store);
+  await client.setPinned("group:7", true);
+  assert.deepEqual(store.getState().pinned, ["group:7", "user:5"]);
+  fail = true;
+  await assert.rejects(client.setPinned("user:9", true), /limit/);
+  assert.deepEqual(store.getState().pinned, ["group:7", "user:5"]);
+  assert.deepEqual(calls, [[true, "7", ThreadType.Group], [true, "9", ThreadType.User]]);
+});

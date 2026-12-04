@@ -246,7 +246,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [sendError, setSendError] = useState<string>();
 
-  const threads = useMemo(() => sortedThreads(state, filter), [state.threads, filter, filter.trim() ? state.messages : null]);
+  const threads = useMemo(() => sortedThreads(state, filter), [state.threads, state.pinned, filter, filter.trim() ? state.messages : null]);
   const found = threads.findIndex((t) => t.key === (selectedKey ?? state.activeKey));
   const [filterPicked, setFilterPicked] = useState(false);
   useEffect(() => setFilterPicked(false), [filter]);
@@ -1102,6 +1102,16 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         .catch((e) => flash(T.markFailed(errorMessage(e))));
       return;
     }
+    if (input === "P" && !lookupMode) {
+      const t = threads[selected];
+      if (!t) return;
+      const on = !state.pinned.includes(t.key);
+      client
+        .setPinned(t.key, on)
+        .then(() => flash(on ? T.pinnedChat(t.name) : T.unpinnedChat(t.name)))
+        .catch((e) => flash(T.pinChatFailed(errorMessage(e))));
+      return;
+    }
     if (input === "A" && !lookupMode) {
       const count = Object.values(state.unread).filter((n) => n > 0).length;
       const marks = Object.keys(state.marked);
@@ -1308,6 +1318,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           muted={state.muted}
           drafts={drafted}
           marked={state.marked}
+          pinned={state.pinned}
           filter={filter}
           filtering={filtering}
           focused={focus === "list"}

@@ -5,6 +5,7 @@ import {
   addMessages,
   addStickers,
   setMarked,
+  setPinned,
   applyReaction,
   applyReadState,
   clearChat,
@@ -186,6 +187,7 @@ const client = {
   sendGif: async (key: string) => store.update((s) => addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, "[gif]"), source: { ...src(`s${seq}`), msgType: "chat.gif", content: { href: "https://example.com/gif/1.gif" } } }])),
   setUnreadMark: async (key: string, on: boolean) => store.update((s) => setMarked(s, [key], on)),
   saveAttachment: async () => `${process.env.HOME ?? ""}/Downloads/zalo-20261204-090507.jpg`,
+  setPinned: async (key: string, on: boolean) => store.update((s) => setPinned(s, key, on)),
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };
