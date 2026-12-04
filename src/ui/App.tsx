@@ -211,7 +211,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [linkChoices, setLinkChoices] = useState<string[] | null>(null);
   const [viewing, setViewing] = useState<string | null>(null);
-  const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[] } | null>(null);
+  const [forwarding, setForwarding] = useState<{ msg: ChatMessage; filter: string; cursor: number; keys: string[]; picked?: string[] } | null>(null);
   const forwardKeys = (filter: string) => sortedThreads(store.getState(), filter).map((t) => t.key);
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
   const [memberList, setMemberList] = useState<{ key: string; roster: Roster; filter: string; cursor: number } | null>(null);
@@ -718,16 +718,39 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           return { ...f, filter, cursor: 0, keys: forwardKeys(filter) };
         });
       }
-      if (key.return) {
+      if (key.tab) {
         const target = targets[Math.min(forwarding.cursor, targets.length - 1)];
-        if (!target) return flash(T.forwardNoMatch);
+        if (!target) return;
+        return setForwarding((f) => {
+          if (!f) return f;
+          const picked = f.picked ?? [];
+          return { ...f, picked: picked.includes(target.key) ? picked.filter((k) => k !== target.key) : [...picked, target.key] };
+        });
+      }
+      if (key.return) {
+        const cursorTarget = targets[Math.min(forwarding.cursor, targets.length - 1)];
+        const keys = forwarding.picked?.length ? forwarding.picked : cursorTarget ? [cursorTarget.key] : [];
+        if (keys.length === 0) return flash(T.forwardNoMatch);
         const msg = forwarding.msg;
+        const stickers = state.stickers;
+        const names = keys.map((k) => store.getState().threads[k]?.name ?? "");
         setForwarding(null);
-        flash(T.forwarding(target.name));
-        client
-          .forward(msg, target.key, state.stickers)
-          .then(() => flash(T.forwarded(target.name)))
-          .catch((e) => flash(T.forwardFailed(errorMessage(e))));
+        flash(keys.length === 1 ? T.forwarding(names[0]!) : T.forwardingMany(keys.length));
+        void (async () => {
+          const failed: string[] = [];
+          let reason = "";
+          for (const [i, k] of keys.entries()) {
+            try {
+              await client.forward(msg, k, stickers);
+            } catch (e) {
+              failed.push(names[i]!);
+              reason = errorMessage(e);
+            }
+          }
+          if (failed.length === 0) flash(keys.length === 1 ? T.forwarded(names[0]!) : T.forwardedMany(keys.length));
+          else if (keys.length === 1) flash(T.forwardFailed(reason));
+          else flash(T.forwardedSome(keys.length - failed.length, failed.join(", "), reason), 8000);
+        })();
         return;
       }
       if (input && !key.ctrl && !key.meta && !key.tab) {
@@ -1375,9 +1398,16 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         {forwarding && forwardFrame ? (
           <ChoicePopup
             frame={forwardFrame}
-            title={T.forwardTitle(fitWidthEnd(forwarding.filter, 20))}
+            title={T.forwardTitle(fitWidthEnd(forwarding.filter, 20), forwarding.picked?.length ?? 0)}
             cursor={Math.min(forwarding.cursor, Math.max(0, forwardTargets.length - 1))}
-            choices={forwardTargets.length ? forwardTargets.map((t) => ({ label: `${t.kind === "group" ? "#" : " "}${t.name}` })) : [{ label: T.forwardNoMatch }]}
+            choices={
+              forwardTargets.length
+                ? forwardTargets.map((t) => {
+                    const on = !!forwarding.picked?.includes(t.key);
+                    return { hint: on ? "✓" : " ", label: `${t.kind === "group" ? "#" : " "}${t.name}`, color: on ? "cyan" : undefined };
+                  })
+                : [{ label: T.forwardNoMatch }]
+            }
             footer={T.forwardFooter}
           />
         ) : null}
