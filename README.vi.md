@@ -13,12 +13,14 @@
 
 ## Tính năng
 
-- Bạn bè và nhóm, trò chuyện gần đây ở trên cùng, số tin chưa đọc được giữ lại sau khi mở lại ứng dụng.
-- Tin nhắn nhiều dòng, trả lời trích dẫn, @nhắc tên, thả cảm xúc, thu hồi, xóa và chuyển tiếp; bản nháp được giữ lại.
+- Bạn bè và nhóm, trò chuyện gần đây ở trên cùng, cuộc trò chuyện ghim trên điện thoại luôn ở đầu, và tên gợi nhớ bạn đặt cho danh bạ.
+- Đọc nhanh: nhảy đến cuộc trò chuyện chưa đọc tiếp theo, đánh dấu chưa đọc, hoặc đánh dấu tất cả là đã đọc.
+- Tin nhắn nhiều dòng, trả lời trích dẫn, @nhắc tên, thả cảm xúc, thu hồi, xóa và chuyển tiếp (đến nhiều nơi cùng lúc); bản nháp được giữ lại và đánh dấu.
 - Thấy ai đang soạn tin và ai đã xem tin cuối của bạn. Ứng dụng không báo cho người khác biết bạn đã đọc hay đang soạn tin.
-- Xem ảnh và sticker ngay trong terminal; gửi tệp bằng cách kéo vào, dán ảnh bằng `Ctrl+V`, hoặc tìm sticker bằng `/sticker`.
-- Nhóm: thấy ai vào, rời hay đổi tên nhóm và tin nào được ghim, xem tin ghim bằng `/pins`, và bình chọn.
-- Tìm kiếm tin nhắn, và tìm người mới bằng số điện thoại.
+- Xem ảnh và sticker ngay trong terminal và lưu lại; gửi tệp bằng cách kéo vào (nhiều tệp cùng lúc), dùng `Tab` để hoàn tất đường dẫn, hoặc dán ảnh bằng `Ctrl+V`; tìm sticker bằng `/sticker` hoặc GIF bằng `/gif`.
+- Nhóm: thấy ai vào, rời hay đổi tên nhóm và tin nào được ghim, xem thành viên bằng `/members` và tin ghim bằng `/pins`, bình chọn và xem ai đã chọn.
+- Tìm tin nhắn trong mọi cuộc trò chuyện, gõ dấu hay không đều được, tìm người mới bằng số điện thoại; xem và trả lời lời mời kết bạn.
+- Tự kết nối lại sau khi mất mạng hoặc máy ngủ.
 - Thông báo trên màn hình; tắt thông báo một cuộc trò chuyện bằng `M`, và bấm vào thông báo để mở cuộc trò chuyện.
 - Tiếng Việt hoặc tiếng Anh, ưu tiên bàn phím (phím kiểu vim), vẫn dùng được chuột.
 
@@ -46,12 +48,12 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 
 | Ở đâu | Phím |
 |---|---|
-| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở · `l`/`Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung, hoặc số điện thoại để tìm · `x` xóa cuộc trò chuyện (phía bạn) · `M` tắt thông báo cuộc trò chuyện · `s` cài đặt · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
-| Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `e` thả cảm xúc · `f` chuyển tiếp · `v` xem ảnh, sticker hay bình chọn · `y`/`Y` sao chép nội dung/liên kết · `w` ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở · `/` tìm, `n`/`N` · `Esc` quay lại |
+| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở · `l`/`Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung, hoặc số điện thoại để tìm · `u` chưa đọc tiếp theo · `U` đánh dấu chưa đọc · `A` đánh dấu tất cả đã đọc · `P` ghim · `M` tắt thông báo · `F` lời mời kết bạn · `x` xóa cuộc trò chuyện (phía bạn) · `s` cài đặt · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
+| Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `q` đến tin được trích dẫn · `e` thả cảm xúc · `f` chuyển tiếp (`Tab` để chọn nhiều nơi) · `v` xem ảnh, sticker hay bình chọn (`w` ai đã chọn) · `s` lưu ảnh hoặc tệp · `y`/`Y` sao chép nội dung/liên kết · `w` ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở · `/` tìm, `n`/`N` · `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên · `Ctrl+W` xóa một từ · `Esc` quay lại |
 | Mọi nơi | `PgUp`/`PgDn` hoặc con lăn để cuộn · bấm để chọn · giữ `Shift` và kéo để bôi đen chữ · `?` trợ giúp |
 
-`#` đánh dấu nhóm, tên mờ là cuộc trò chuyện đã tắt thông báo. Xem trước không tính là đã đọc; mở cuộc trò chuyện mới tính.
+`#` đánh dấu nhóm, tên mờ là cuộc trò chuyện đã tắt thông báo, `⇡` là đã ghim, `✎` là bản nháp chưa gửi và `●` là đánh dấu chưa đọc. Xem trước không tính là đã đọc; mở cuộc trò chuyện mới tính. Lọc theo nội dung tin nhắn sẽ mở cuộc trò chuyện với ô tìm kiếm sẵn, `n`/`N` để đi qua các kết quả. Sao chép vẫn dùng được qua SSH, nhờ clipboard của terminal.
 
 ## Lệnh
 
@@ -59,10 +61,11 @@ Gõ `/` trong ô soạn tin để xem danh sách; `Tab` để chọn.
 
 | Lệnh | |
 |---|---|
-| `/photo <đường dẫn> [chú thích]` · `/file <đường dẫn> [chú thích]` | gửi ảnh hoặc tệp (hoặc kéo tệp vào; ứng dụng hỏi lại trước khi gửi) |
+| `/photo <đường dẫn> [chú thích]` · `/file <đường dẫn> [chú thích]` | gửi ảnh hoặc tệp; `Tab` để hoàn tất đường dẫn (hoặc kéo tệp vào; ứng dụng hỏi lại trước khi gửi) |
 | `/paste [chú thích]` | gửi ảnh trong clipboard (macOS, hoặc Linux có `wl-paste`/`xclip`) |
-| `/sticker <từ khóa>` | tìm sticker; `j`/`k` để xem lần lượt, `Enter` để gửi |
-| `/pins` | tin nhắn, bình chọn và ghi chú đã ghim trong nhóm |
+| `/sticker <từ khóa>` · `/gif <từ khóa>` | tìm sticker hoặc GIF; `j`/`k` để xem lần lượt, `Enter` để gửi |
+| `/pins` · `/members` | tin nhắn, bình chọn và ghi chú đã ghim trong nhóm · thành viên nhóm (`Enter` để nhắn tin) |
+| `/requests` · `/add [lời chào]` | lời mời kết bạn bạn nhận được · gửi lời mời cho người trong cuộc trò chuyện này |
 | `/settings` | thông báo, thông báo nhóm, bộ nhớ đệm và ngôn ngữ |
 | `/cache on\|off` · `/lang vi\|en` | bộ nhớ đệm tin nhắn · ngôn ngữ giao diện |
 | `/delete` | xóa cuộc trò chuyện đang mở, chỉ ở phía bạn |
@@ -81,7 +84,7 @@ Mọi thứ nằm trong `~/.config/zalo-tui/` (hoặc `$ZALO_TUI_HOME`), chỉ b
 |---|---|
 | `credentials.json` | phiên đăng nhập: ai có tệp này đều dùng được tài khoản của bạn. `/logout` kết thúc phiên; chỉ xóa tệp thì không. |
 | `messages.json` | 200 tin gần nhất của 100 cuộc trò chuyện hoạt động nhiều nhất, không mã hóa. Tắt bằng `/cache off` hoặc `ZALO_TUI_NO_CACHE=1`. |
-| `contacts.json` | bạn bè, tên nhóm và tên của bạn, cập nhật mỗi ngày một lần |
+| `contacts.json` | bạn bè, tên gợi nhớ bạn đặt, tên nhóm và tên của bạn, cập nhật mỗi ngày một lần |
 | `stickers.json` | ảnh và tên bộ sticker, tra một lần |
 | `drafts.json`, `read.json`, `activity.json`, `settings.json` | bản nháp, vị trí đã đọc, thứ tự trò chuyện, tùy chọn |
 | `api-version.json`, `update-check.json` | phiên bản API của Zalo và bản mới nhất trên npm, mỗi thứ kiểm tra một lần mỗi ngày |
@@ -95,6 +98,7 @@ Khi cài từ npm, ứng dụng hỏi `registry.npmjs.org` mỗi ngày một l�
 - Tin nhắn thoại và video hiện dưới dạng nhãn, và sticker động chỉ hiện một khung hình.
 - Thay đổi trong nhóm và tin ghim xảy ra khi ứng dụng đang tắt sẽ không hiện; Zalo chỉ gửi chúng trực tiếp.
 - Tin chuyển tiếp đến nơi như tin nhắn mới, không có nhãn "chuyển tiếp" của Zalo.
+- Khi bật bộ gõ Telex có sẵn của macOS, các phím chữ như `j`/`k` chỉ đến ứng dụng khi gõ xong một từ; hãy dùng phím mũi tên, hoặc chuyển sang ABC (`Ctrl+Space`) để di chuyển. Unikey, EVKey và OpenKey dùng bình thường.
 
 ## Phát triển
 

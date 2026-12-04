@@ -6,6 +6,32 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-04
+
+### Added
+
+- Catch up faster: `u` jumps to the next unread chat, `U` marks a chat unread (your phone sees it too), and `A` marks every chat read on this computer without telling anyone.
+- Chats pinned on your phone stay at the top of the list, marked `⇡`; `P` pins or unpins.
+- Nicknames you gave contacts on your phone are shown everywhere, and chats can still be found by real name. Mentions always use the real name, so nicknames stay private.
+- Friend requests show up live and at startup; `F` or `/requests` lists them to accept (`a`), decline (`d`) or open a chat. `/add [greeting]` sends a request to the person whose chat is open.
+- `/gif <word>` finds and sends a GIF.
+- `/members` lists a group's members, owner and admins first; `Enter` starts a chat.
+- `w` in a poll shows who picked an option.
+- `s` saves a received photo or file to Downloads, and `q` on a reply jumps to the message it quotes.
+- Forward to several chats at once: `Tab` picks them in the forward popup.
+- `Tab` completes file paths after `/file` and `/photo`.
+- Chats with an unsent draft are marked `✎`.
+
+### Changed
+
+- The app reconnects on its own after a network drop or sleep, retrying with a growing wait, and no longer takes the connection back from Zalo Web or PC opened elsewhere (`r` does that).
+- Photos and stickers open in a box sized to the image, over the chat, instead of filling the pane.
+
+### Fixed
+
+- Vietnamese input methods that correct letters as you type (Unikey, EVKey, OpenKey) now type correctly in the message box, search and popup filters. With Apple's Telex, a hint explains that letter keys can't reach the app while navigating.
+- Over SSH or without a display, `o` says so instead of claiming the link opened.
+
 ## [0.5.1] - 2026-12-01
 
 ### Fixed

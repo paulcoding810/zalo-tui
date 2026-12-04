@@ -1,6 +1,6 @@
 {
   "name": "zalo-tui",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "A terminal client for Zalo personal accounts, built on zca-js",
   "keywords": [
     "zalo",
