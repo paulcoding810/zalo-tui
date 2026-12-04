@@ -666,3 +666,36 @@ test("a reconnect that Zalo closes as a duplicate within seconds is retried twic
     mock.timers.reset();
   }
 });
+
+test("unread marks load from Zalo on connect, and a failed change is undone", async () => {
+  const calls: string[] = [];
+  let fail = false;
+  const listener = new EventEmitter() as EventEmitter & { requestOldMessages: () => void; requestOldReactions: () => void };
+  listener.requestOldMessages = () => {};
+  listener.requestOldReactions = () => {};
+  const api = {
+    listener,
+    getMute: async () => ({ chatEntries: [], groupChatEntries: [] }),
+    getUnreadMark: async () => ({ data: { convsUser: [{ id: 7 }], convsGroup: [{ id: 9 }] }, status: 0 }),
+    addUnreadMark: async (id: string, type: number) => {
+      calls.push(`add ${id} ${type}`);
+      if (fail) throw new Error("nope");
+      return {};
+    },
+    removeUnreadMark: async (id: string, type: number) => (calls.push(`remove ${id} ${type}`), {}),
+  };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  (client as unknown as { attachListener: () => void }).attachListener();
+  listener.emit("connected");
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(store.getState().marked, { "user:7": true, "group:9": true });
+  await client.setUnreadMark("group:9", false);
+  await client.setUnreadMark("user:3", true);
+  assert.deepEqual(store.getState().marked, { "user:7": true, "user:3": true });
+  fail = true;
+  await assert.rejects(client.setUnreadMark("group:4", true), /nope/);
+  assert.equal(store.getState().marked["group:4"], undefined);
+  assert.deepEqual(calls, [`remove 9 ${ThreadType.Group}`, `add 3 ${ThreadType.User}`, `add 4 ${ThreadType.Group}`]);
+  client.stop();
+});

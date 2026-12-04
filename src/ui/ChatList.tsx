@@ -11,6 +11,7 @@ type Props = {
   unread: Record<string, number>;
   muted?: Record<string, number>;
   drafts?: Set<string>;
+  marked?: Record<string, true>;
   filter: string;
   filtering: boolean;
   focused: boolean;
@@ -22,7 +23,7 @@ type Props = {
 
 const NO_DRAFTS = new Set<string>();
 
-export function ChatList({ threads, selected, activeKey, unread, muted = {}, drafts = NO_DRAFTS, filter, filtering, focused, width, height, lookup = false, info }: Props) {
+export function ChatList({ threads, selected, activeKey, unread, muted = {}, drafts = NO_DRAFTS, marked = {}, filter, filtering, focused, width, height, lookup = false, info }: Props) {
   const showFilter = filtering || filter.length > 0;
   const headerRows = (showFilter ? 1 : 0) + (lookup ? 1 : 0);
   const rows = Math.max(1, height - headerRows);
@@ -54,7 +55,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, dra
       {visible.map((t, i) => {
         const index = start + i;
         const count = unread[t.key] ?? 0;
-        const badge = count > 0 ? ` ${count > 99 ? "99+" : count}` : "";
+        const badge = count > 0 ? ` ${count > 99 ? "99+" : count}` : marked[t.key] ? " ●" : "";
         const draft = drafts.has(t.key) ? " ✎" : "";
         const label = `${t.kind === "group" ? "#" : " "}${t.name}`;
         const room = Math.max(1, inner - 1 - badge.length - draft.length);
@@ -65,7 +66,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, dra
           <Box key={t.key} width={inner + 1} height={1} overflow="hidden">
             <Text color={paint(isSelected ? "cyan" : undefined)}>{isSelected ? "▶" : " "}</Text>
             <Text
-              bold={count > 0 || t.key === activeKey}
+              bold={count > 0 || !!marked[t.key] || t.key === activeKey}
               inverse={isSelected && focused}
               dimColor={isMuted && !(isSelected && focused)}
               wrap="truncate-end"

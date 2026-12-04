@@ -142,6 +142,12 @@ const en = {
   removeFailed: (recall: boolean, error: string) => `${recall ? "recall" : "delete"} failed: ${error}`,
   openedInBrowser: "opened in browser",
   couldNotOpen: "could not open link",
+  noBrowserHere: "no browser here (SSH or no display) · Y copies the link",
+  noUnread: "no unread chats",
+  markedUnread: (name: string) => `marked ${name} unread`,
+  unmarkedUnread: (name: string) => `${name} no longer marked unread`,
+  markFailed: (reason: string) => `couldn't change the unread mark: ${reason}`,
+  allRead: (n: number) => (n === 1 ? "marked 1 chat read" : `marked ${n} chats read`),
   noChatOpenFiltered: "no chat open · Esc clears the filter",
   openChatFirst: "open a chat first",
   cantReplyRecalled: "can't reply to a recalled message",
@@ -352,6 +358,9 @@ const en = {
         ["m · r", "group alerts · reconnect"],
         ["s or /settings", "settings"],
         ["M", "mute or unmute this chat"],
+        ["u", "next unread chat"],
+        ["U", "mark this chat unread, or clear the mark (shared with your phone)"],
+        ["A", "mark every chat read (only here; nobody is told)"],
       ],
     ],
     [
@@ -394,7 +403,7 @@ const en = {
     [
       "Symbols",
       [
-        ["#Name · dimmed name · ✎", "group · muted chat · unsent draft"],
+        ["#Name · dimmed name · ✎ · ●", "group · muted chat · unsent draft · marked unread"],
         ["(↑12) in a title", "scrolled up 12 lines"],
         ["↗ after a message", "link: o opens it"],
       ],
@@ -541,6 +550,12 @@ const vi: Strings = {
   removeFailed: (recall, error) => `${recall ? "thu hồi" : "xóa"} thất bại: ${error}`,
   openedInBrowser: "đã mở trong trình duyệt",
   couldNotOpen: "không mở được liên kết",
+  noBrowserHere: "không có trình duyệt ở đây (SSH hoặc không có màn hình) · Y để sao chép liên kết",
+  noUnread: "không có cuộc trò chuyện chưa đọc",
+  markedUnread: (name) => `đã đánh dấu ${name} là chưa đọc`,
+  unmarkedUnread: (name) => `đã bỏ đánh dấu chưa đọc ${name}`,
+  markFailed: (reason) => `chưa đổi được đánh dấu chưa đọc: ${reason}`,
+  allRead: (n) => `đã đánh dấu ${n} cuộc trò chuyện là đã đọc`,
   noChatOpenFiltered: "chưa mở cuộc trò chuyện · Esc để bỏ lọc",
   openChatFirst: "hãy mở một cuộc trò chuyện trước",
   cantReplyRecalled: "không thể trả lời tin đã thu hồi",
@@ -750,6 +765,9 @@ const vi: Strings = {
         ["m · r", "thông báo nhóm · kết nối lại"],
         ["s hoặc /settings", "cài đặt"],
         ["M", "tắt hoặc bật thông báo cuộc trò chuyện"],
+        ["u", "cuộc trò chuyện chưa đọc tiếp theo"],
+        ["U", "đánh dấu chưa đọc hoặc bỏ đánh dấu (đồng bộ với điện thoại)"],
+        ["A", "đánh dấu tất cả là đã đọc (chỉ ở đây, không báo cho ai)"],
       ],
     ],
     [
@@ -792,7 +810,7 @@ const vi: Strings = {
     [
       "Ký hiệu",
       [
-        ["#Tên · tên mờ · ✎", "nhóm · đã tắt thông báo · bản nháp chưa gửi"],
+        ["#Tên · tên mờ · ✎ · ●", "nhóm · đã tắt thông báo · bản nháp chưa gửi · đánh dấu chưa đọc"],
         ["(↑12) trên tiêu đề", "đã cuộn lên 12 dòng"],
         ["↗ sau tin nhắn", "liên kết: o để mở"],
       ],

@@ -16,6 +16,14 @@ export function navStep(input: string, key: Key, index: number, length: number, 
   return null;
 }
 
+export function nextUnread(keys: string[], from: number, isUnread: (key: string) => boolean): number {
+  for (let step = 1; step <= keys.length; step++) {
+    const i = (from + step) % keys.length;
+    if (isUnread(keys[i]!)) return i;
+  }
+  return -1;
+}
+
 export function inputMethodTyping(input: string, key: Key): boolean {
   if (key.ctrl || key.meta || !input) return false;
   return /^\p{L}{2,}$/u.test(input) || (/[^\x00-\x7f]/.test(input) && /\p{L}/u.test(input));

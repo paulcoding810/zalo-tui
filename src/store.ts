@@ -61,6 +61,7 @@ export type State = {
   people: Record<string, string>;
   muted: Record<string, number>;
   unread: Record<string, number>;
+  marked: Record<string, true>;
   read: ReadState;
   divider: { key: string; ts: number } | null;
   activeKey: string | null;
@@ -117,6 +118,7 @@ export function initialState(): State {
     people: {},
     muted: {},
     unread: {},
+    marked: {},
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -175,6 +177,21 @@ export function markRead(state: State, key: string, now: number = Date.now()): S
   const ts = Math.max(state.read.chats[key] ?? 0, newest || now);
   const next = { ...state, read: { ...state.read, chats: { ...state.read.chats, [key]: ts } } };
   return recount(next, [key]);
+}
+
+export function setMarked(state: State, keys: string[], on: boolean): State {
+  const marked = { ...state.marked };
+  for (const key of keys) {
+    if (on) marked[key] = true;
+    else delete marked[key];
+  }
+  return { ...state, marked };
+}
+
+export function markAllRead(state: State, now: number = Date.now()): State {
+  let next = state;
+  for (const [key, count] of Object.entries(state.unread)) if (count > 0) next = markRead(next, key, now);
+  return Object.keys(next.marked).length ? { ...next, marked: {} } : next;
 }
 
 export function applyReadState(state: State, read: ReadState): State {
@@ -398,6 +415,7 @@ export function forgetAccount(state: State): State {
     people: {},
     muted: {},
     unread: {},
+    marked: {},
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,

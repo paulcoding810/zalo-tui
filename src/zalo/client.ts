@@ -53,6 +53,7 @@ import {
   expireTyping,
   markSeen,
   setConnection,
+  setMarked,
   setTyping,
   stopTyping,
   TYPING_MS,
@@ -501,6 +502,29 @@ export class ZaloClient {
     } catch {}
   }
 
+  private async loadUnreadMarks(): Promise<void> {
+    try {
+      const r = await this.api.getUnreadMark();
+      const marked: Record<string, true> = {};
+      for (const e of r?.data?.convsUser ?? []) marked[threadKey("user", String(e.id))] = true;
+      for (const e of r?.data?.convsGroup ?? []) marked[threadKey("group", String(e.id))] = true;
+      this.store.update((s) => ({ ...s, marked }));
+    } catch {}
+  }
+
+  async setUnreadMark(key: string, on: boolean): Promise<void> {
+    const { kind, id } = parseKey(key);
+    const type = kind === "group" ? ThreadType.Group : ThreadType.User;
+    const was = !!this.store.getState().marked[key];
+    this.store.update((s) => setMarked(s, [key], on));
+    try {
+      await withTimeout(on ? this.api.addUnreadMark(id, type) : this.api.removeUnreadMark(id, type), REQUEST_TIMEOUT_MS);
+    } catch (e) {
+      this.store.update((s) => setMarked(s, [key], was));
+      throw e;
+    }
+  }
+
   async setMuted(key: string, choice: MuteChoice): Promise<void> {
     const { kind, id } = parseKey(key);
     const type = kind === "group" ? ThreadType.Group : ThreadType.User;
@@ -538,6 +562,7 @@ export class ZaloClient {
       this.connectedAt = Date.now();
       this.store.update((s) => setConnection(s, { state: "connected" }));
       void this.loadMuted();
+      void this.loadUnreadMarks();
       this.historyPending = new Set([ThreadType.User, ThreadType.Group]);
       this.reactionsPending = new Set(["user", "group"]);
       this.historyLoaded.clear();

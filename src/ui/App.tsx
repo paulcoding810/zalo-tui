@@ -9,13 +9,13 @@ import { renderQR, type RenderedQR } from "../qr.ts";
 import { fitWidthEnd, messageLinks } from "../format.ts";
 import { reactionIcon, searchReactions } from "../reactions.ts";
 import { nextNotifyMode, type GroupNotify, type MuteChoice, type NotifyMode } from "../notify.ts";
-import { openUrl } from "../open.ts";
+import { canOpenBrowser, openUrl } from "../open.ts";
 import { copyToClipboard } from "../clipboard.ts";
 import { setLanguage, T, type Lang } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
-import { dividerTs, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
+import { dividerTs, markAllRead, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
 import { cacheEnabled, loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
@@ -27,7 +27,7 @@ import { helpLineCount, HelpPane } from "./HelpPane.tsx";
 import { listWindow, placePopup, popupContentAt } from "./Popup.tsx";
 import { ChoicePopup, choicePopupHeight, visibleChoices } from "./ChoicePopup.tsx";
 import { QUICK_CELL_WIDTH, QUICK_REACTIONS, REACTION_LIST_TOP, ReactionPopup, reactionLayout } from "./ReactionPopup.tsx";
-import { inputMethodTyping, navStep } from "./nav.ts";
+import { inputMethodTyping, navStep, nextUnread } from "./nav.ts";
 import { onClick, onWheel } from "../terminalMouse.ts";
 import { hitTest } from "./hitTest.ts";
 import { StatusBar } from "./StatusBar.tsx";
@@ -386,9 +386,11 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     const current = store.getState();
     if (key === current.activeKey) {
       if (read && !current.activeRead) store.update((s) => openThread(s, key));
+      if (read && current.marked[key]) void client.setUnreadMark(key, false).catch(() => {});
       return;
     }
     store.update((s) => openThread(s, key, read));
+    if (read && store.getState().marked[key]) void client.setUnreadMark(key, false).catch(() => {});
     setScroll(0);
     setFollowing(true);
     setSelectedMsgId(null);
@@ -650,6 +652,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const openLink = (url: string) => {
     setLinkChoices(null);
+    if (!canOpenBrowser(process.env, process.platform)) return flash(T.noBrowserHere);
     flash(openUrl(url) ? T.openedInBrowser : T.couldNotOpen);
   };
 
@@ -1065,6 +1068,29 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (t && !lookupMode) setMuteFor({ key: t.key, cursor: 0 });
       return;
     }
+    if (input === "u" && !lookupMode) {
+      const i = nextUnread(threads.map((t) => t.key), selected, (k) => (state.unread[k] ?? 0) > 0 || !!state.marked[k]);
+      if (i === -1) return flash(T.noUnread);
+      return setSelectedKey(threads[i]!.key);
+    }
+    if (input === "U" && !lookupMode) {
+      const t = threads[selected];
+      if (!t) return;
+      const on = !state.marked[t.key];
+      client
+        .setUnreadMark(t.key, on)
+        .then(() => flash(on ? T.markedUnread(t.name) : T.unmarkedUnread(t.name)))
+        .catch((e) => flash(T.markFailed(errorMessage(e))));
+      return;
+    }
+    if (input === "A" && !lookupMode) {
+      const count = Object.values(state.unread).filter((n) => n > 0).length;
+      const marks = Object.keys(state.marked);
+      if (count === 0 && marks.length === 0) return flash(T.noUnread);
+      store.update((s) => markAllRead(s));
+      for (const key of marks) void client.setUnreadMark(key, false).catch(() => {});
+      return flash(T.allRead(count + marks.filter((k) => !(state.unread[k] ?? 0)).length));
+    }
     if (input === "r" && state.connection.state === "closed") client.connect();
   });
 
@@ -1237,7 +1263,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
 
   const forwardTargets = forwarding ? forwarding.keys.map((k) => state.threads[k]).filter((t): t is NonNullable<typeof t> => !!t) : [];
-  const forwardFrame = forwarding ? popupFrameFor(48, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
+  const forwardFrame = forwarding ? popupFrameFor(58, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
   const memberRows = memberList ? rosterRows(memberList.roster, state.selfId ?? "", (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)), memberList.filter) : [];
   const membersFrame = memberList ? popupFrameFor(56, choicePopupHeight(Math.max(1, Math.min(memberRows.length, 14)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
@@ -1262,6 +1288,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           unread={state.unread}
           muted={state.muted}
           drafts={drafted}
+          marked={state.marked}
           filter={filter}
           filtering={filtering}
           focused={focus === "list"}

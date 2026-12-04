@@ -260,3 +260,19 @@ test("recalling a message drops its text everywhere, including the cache", () =>
   assert.equal(loaded.messages[A]![0]!.text, "");
   assert.equal(JSON.stringify(cacheSnapshot(loaded)).includes("secret"), false);
 });
+
+import { markAllRead, setMarked } from "../src/store.ts";
+
+test("marking all read clears every count and every unread mark, and nothing else", () => {
+  let s = initialState();
+  s = { ...s, read: { since: 0, chats: {} } };
+  s = addMessages(s, [
+    { id: "1", threadKey: "user:1", senderName: "A", isSelf: false, ts: 10, text: "hi" },
+    { id: "2", threadKey: "group:2", senderName: "B", isSelf: false, ts: 20, text: "yo" },
+  ]);
+  s = setMarked(s, ["user:9"], true);
+  assert.deepEqual([s.unread["user:1"], s.unread["group:2"], s.marked["user:9"]], [1, 1, true]);
+  const after = markAllRead(s, 100);
+  assert.deepEqual([after.unread["user:1"] ?? 0, after.unread["group:2"] ?? 0, after.marked], [0, 0, {}]);
+  assert.deepEqual(setMarked(setMarked(s, ["x"], true), ["x"], false).marked, { "user:9": true });
+});

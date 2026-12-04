@@ -109,3 +109,14 @@ test("a marker whose process id now belongs to a different process is cleared, n
     other.kill();
   }
 });
+
+import { canOpenBrowser } from "../src/open.ts";
+
+test("links aren't claimed opened over SSH or on Linux without a display", () => {
+  assert.equal(canOpenBrowser({}, "darwin"), true);
+  assert.equal(canOpenBrowser({ SSH_CONNECTION: "1 2 3 4" }, "darwin"), false);
+  assert.equal(canOpenBrowser({ SSH_TTY: "/dev/ttys001" }, "linux"), false);
+  assert.equal(canOpenBrowser({}, "linux"), false);
+  assert.equal(canOpenBrowser({ WAYLAND_DISPLAY: "wayland-0" }, "linux"), true);
+  assert.equal(canOpenBrowser({ DISPLAY: ":0" }, "linux"), true);
+});

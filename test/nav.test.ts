@@ -45,3 +45,14 @@ test("keys that only an input method sends are recognised while navigating", () 
   assert.equal(inputMethodTyping("👍", key()), false);
   assert.equal(inputMethodTyping("ệ", key({ meta: true })), false);
 });
+
+import { nextUnread } from "../src/ui/nav.ts";
+
+test("next unread wraps around the list and skips read chats", () => {
+  const keys = ["a", "b", "c", "d"];
+  const unread = new Set(["a", "c"]);
+  assert.equal(nextUnread(keys, 0, (k) => unread.has(k)), 2);
+  assert.equal(nextUnread(keys, 2, (k) => unread.has(k)), 0);
+  assert.equal(nextUnread(keys, 1, () => false), -1);
+  assert.equal(nextUnread(["a"], 0, () => true), 0);
+});
