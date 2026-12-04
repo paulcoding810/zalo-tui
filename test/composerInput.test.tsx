@@ -52,3 +52,27 @@ test("a Vietnamese input method's backspace-and-replace burst edits the draft in
   assert.equal(drafts["user:1"], "việXYNam");
   app.unmount();
 });
+
+import { ChatList } from "../src/ui/ChatList.tsx";
+import type { Thread } from "../src/store.ts";
+
+test("chats with an unsent draft are marked in the list, beside any unread count", async () => {
+  let out = "";
+  const stdout = Object.assign(new FakeStdout(), { write: (s: string) => ((out += s), true) });
+  const threads: Thread[] = [
+    { key: "user:1", id: "1", kind: "user", name: "Lan", lastTs: 0 } as Thread,
+    { key: "user:2", id: "2", kind: "user", name: "Minh", lastTs: 0 } as Thread,
+    { key: "group:3", id: "3", kind: "group", name: "Nhà", lastTs: 0 } as Thread,
+  ];
+  const app = render(
+    <ChatList threads={threads} selected={0} activeKey={null} unread={{ "group:3": 2 }} drafts={new Set(["user:2", "group:3"])} filter="" filtering={false} focused width={24} height={5} />,
+    { stdin: new FakeStdin() as never, stdout: stdout as never, debug: true, patchConsole: false, exitOnCtrlC: false },
+  );
+  await tick();
+  app.unmount();
+  const lines = out.replace(/\x1b\[[0-9;]*m/g, "").split("\n");
+  const row = (name: string) => lines.find((l) => l.includes(name)) ?? "";
+  assert.doesNotMatch(row("Lan"), /✎/);
+  assert.match(row("Minh"), /Minh\s+✎ │$/);
+  assert.match(row("Nhà"), /#Nhà\s+✎ 2 │$/);
+});

@@ -10,6 +10,7 @@ type Props = {
   activeKey: string | null;
   unread: Record<string, number>;
   muted?: Record<string, number>;
+  drafts?: Set<string>;
   filter: string;
   filtering: boolean;
   focused: boolean;
@@ -19,7 +20,9 @@ type Props = {
   info?: { current: { start: number; headerRows: number } };
 };
 
-export function ChatList({ threads, selected, activeKey, unread, muted = {}, filter, filtering, focused, width, height, lookup = false, info }: Props) {
+const NO_DRAFTS = new Set<string>();
+
+export function ChatList({ threads, selected, activeKey, unread, muted = {}, drafts = NO_DRAFTS, filter, filtering, focused, width, height, lookup = false, info }: Props) {
   const showFilter = filtering || filter.length > 0;
   const headerRows = (showFilter ? 1 : 0) + (lookup ? 1 : 0);
   const rows = Math.max(1, height - headerRows);
@@ -52,8 +55,9 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
         const index = start + i;
         const count = unread[t.key] ?? 0;
         const badge = count > 0 ? ` ${count > 99 ? "99+" : count}` : "";
+        const draft = drafts.has(t.key) ? " ✎" : "";
         const label = `${t.kind === "group" ? "#" : " "}${t.name}`;
-        const room = Math.max(1, inner - 1 - badge.length);
+        const room = Math.max(1, inner - 1 - badge.length - draft.length);
         const name = fitWidth(label, room);
         const isSelected = index === selected && !lookup;
         const isMuted = (muted[t.key] ?? 0) > now;
@@ -69,6 +73,7 @@ export function ChatList({ threads, selected, activeKey, unread, muted = {}, fil
               {name}
             </Text>
             <Box flexGrow={1} />
+            {draft ? <Text dimColor>{draft}</Text> : null}
             {badge ? <Text color={paint("red")}>{badge}</Text> : null}
           </Box>
         );

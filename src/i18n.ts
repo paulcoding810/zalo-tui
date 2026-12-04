@@ -394,7 +394,7 @@ const en = {
     [
       "Symbols",
       [
-        ["#Name · dimmed name", "group · muted chat"],
+        ["#Name · dimmed name · ✎", "group · muted chat · unsent draft"],
         ["(↑12) in a title", "scrolled up 12 lines"],
         ["↗ after a message", "link: o opens it"],
       ],
@@ -792,7 +792,7 @@ const vi: Strings = {
     [
       "Ký hiệu",
       [
-        ["#Tên · tên mờ", "nhóm · đã tắt thông báo"],
+        ["#Tên · tên mờ · ✎", "nhóm · đã tắt thông báo · bản nháp chưa gửi"],
         ["(↑12) trên tiêu đề", "đã cuộn lên 12 dòng"],
         ["↗ sau tin nhắn", "liên kết: o để mở"],
       ],

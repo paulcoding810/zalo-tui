@@ -268,8 +268,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const draftsTimer = useRef<NodeJS.Timeout | null>(null);
   const quitArmedUntil = useRef(0);
   const inputMethodHinted = useRef(false);
+  const draftKeysOf = (drafts: Record<string, string>) => Object.keys(drafts).filter((k) => drafts[k]!.trim()).sort().join("\n");
+  const [draftKeys, setDraftKeys] = useState(() => draftKeysOf(initialDrafts));
+  const drafted = useMemo(() => new Set(draftKeys ? draftKeys.split("\n") : []), [draftKeys]);
   const onDraftsChange = (drafts: Record<string, string>) => {
     draftsRef.current = drafts;
+    setDraftKeys(draftKeysOf(drafts));
     if (draftsTimer.current) return;
     draftsTimer.current = setTimeout(() => {
       draftsTimer.current = null;
@@ -1257,6 +1261,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           activeKey={state.activeKey}
           unread={state.unread}
           muted={state.muted}
+          drafts={drafted}
           filter={filter}
           filtering={filtering}
           focused={focus === "list"}
