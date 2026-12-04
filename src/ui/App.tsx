@@ -413,7 +413,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const wheel = useRef<(direction: -1 | 1, x: number) => void>(() => {});
   wheel.current = (direction, x) => {
-    if (popupOpen || overlayOpen || pending) return;
+    if (popupOpen || overlayOpen || pending || viewing) return;
     if (x <= sidebarWidth) {
       if (filtering || threads.length === 0) return;
       if (focus !== "list") setFocus("list");
@@ -426,6 +426,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const click = useRef<(x: number, y: number) => void>(() => {});
   click.current = (x, y) => {
+    if (viewing) return setViewing(null);
     if (picker) {
       const frame = popupFrameFor(40, 14);
       const at = popupContentAt(frame, x, y);
@@ -1242,6 +1243,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const deleteFrame = deleting ? popupFrameFor(34, choicePopupHeight(deleteOptions(selectedMsg?.isSelf ?? false).length)) : null;
   const linkFrame = linkChoices ? popupFrameFor(56, choicePopupHeight(linkChoices.length)) : null;
   const ownersFrame = ownersOpen ? popupFrameFor(OWNERS_WIDTH, choicePopupHeight(owners.length)) : null;
+  const imageArea = { left: sidebarWidth, top: 0, width: columns - sidebarWidth, height: paneHeight + 2 };
   const reactionFrame = picker
     ? popupFrameFor(40, 14)
     : null;
@@ -1270,33 +1272,10 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             </Text>
             <Text dimColor>{T.imagesOff}</Text>
           </Box>
-        ) : mediaPick && IMAGE_MODE !== "off" ? (
-          <ImagePane
-            url={mediaPick.kind === "gif" ? mediaPick.choices[mediaPick.cursor]!.previewUrl : mediaPick.choices[mediaPick.cursor]!.url}
-            index={mediaPick.cursor + 1}
-            total={mediaPick.choices.length}
-            width={columns - sidebarWidth}
-            height={paneHeight}
-            mode={IMAGE_MODE}
-            truecolor={TRUECOLOR}
-            fetchImage={(url) => client.fetchImage(url)}
-            title={pickTitle(mediaPick)}
-          />
         ) : settingsCursor !== null ? (
           <SettingsPane width={columns - sidebarWidth} height={paneHeight} values={settingValues} cursor={settingsCursor} />
         ) : showHelp ? (
           <HelpPane width={columns - sidebarWidth} height={paneHeight} offset={helpOffset} />
-        ) : viewed && IMAGE_MODE !== "off" ? (
-          <ImagePane
-            url={photoUrl(viewed, state.stickers)!}
-            index={viewIndex + 1}
-            total={photos.length}
-            width={columns - sidebarWidth}
-            height={paneHeight}
-            mode={IMAGE_MODE}
-            truecolor={TRUECOLOR}
-            fetchImage={(url) => client.fetchImage(url)}
-          />
         ) : (
           <MessagePane
             thread={active}
@@ -1307,6 +1286,28 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             typing={typingText}
           />
         )}
+        {mediaPick && IMAGE_MODE !== "off" ? (
+          <ImagePane
+            url={mediaPick.kind === "gif" ? mediaPick.choices[mediaPick.cursor]!.previewUrl : mediaPick.choices[mediaPick.cursor]!.url}
+            index={mediaPick.cursor + 1}
+            total={mediaPick.choices.length}
+            area={imageArea}
+            mode={IMAGE_MODE}
+            truecolor={TRUECOLOR}
+            fetchImage={(url) => client.fetchImage(url)}
+            title={pickTitle(mediaPick)}
+          />
+        ) : viewed && IMAGE_MODE !== "off" && settingsCursor === null && !showHelp ? (
+          <ImagePane
+            url={photoUrl(viewed, state.stickers)!}
+            index={viewIndex + 1}
+            total={photos.length}
+            area={imageArea}
+            mode={IMAGE_MODE}
+            truecolor={TRUECOLOR}
+            fetchImage={(url) => client.fetchImage(url)}
+          />
+        ) : null}
         {forwarding && forwardFrame ? (
           <ChoicePopup
             frame={forwardFrame}

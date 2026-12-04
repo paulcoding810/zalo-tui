@@ -56,7 +56,7 @@ test("half blocks put the top pixel in the foreground and the bottom one behind 
 });
 
 test("a real image renders to the size it was fitted to", { skip: process.platform !== "darwin" }, async () => {
-  const png = new PNG({ width: 64, height: 32 });
+  const png = new PNG({ width: 240, height: 120 });
   png.data.fill(200);
   const data = PNG.sync.write(png);
   const blocks = await renderImage(data, "blocks", 20, 10, true);
@@ -70,4 +70,22 @@ test("stickers open in the viewer once their image is known", () => {
   const sticker = message("chat.sticker", { id: 23037, catId: 10398, type: 7 });
   assert.equal(photoUrl(sticker), null);
   assert.equal(photoUrl(sticker, { "23037": { text: "Tonton Friends", url: "https://zalo-api.zadn.vn/s/23037" } }), "https://zalo-api.zadn.vn/s/23037");
+});
+
+import { naturalCols, naturalRows } from "../src/image.ts";
+import { imageFrame } from "../src/ui/ImagePane.tsx";
+
+test("small images aren't blown up: a sticker gets about a third of a wide pane", () => {
+  assert.equal(naturalCols(160), 27);
+  assert.equal(naturalRows(160), 14);
+  assert.equal(naturalCols(1), 1);
+});
+
+test("the viewer box hugs the image, fits its title, centres in the pane, and snaps to the pane when nearly full", () => {
+  const area = { left: 30, top: 0, width: 80, height: 26 };
+  assert.deepEqual(imageFrame(area, { cols: 27, rows: 14 }), { left: 54, top: 5, width: 31, height: 16 });
+  assert.deepEqual(imageFrame(area, { cols: 27, rows: 14 }, " sticker 1/3 · Mèo · Enter sends · Esc "), { left: 48, top: 5, width: 43, height: 16 });
+  assert.deepEqual(imageFrame(area, { cols: 75, rows: 23 }), area);
+  assert.deepEqual(imageFrame(area, null), { left: 55, top: 11, width: 30, height: 3 });
+  assert.deepEqual(imageFrame(area, { cols: 200, rows: 90 }, "x".repeat(300)), area);
 });

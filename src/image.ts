@@ -37,6 +37,17 @@ export function imageMode(env: NodeJS.ProcessEnv): ImageMode {
   return "blocks";
 }
 
+const NATURAL_CELL_WIDTH = 6;
+const NATURAL_CELL_HEIGHT = 12;
+
+export function naturalCols(width: number): number {
+  return Math.max(1, Math.ceil(width / NATURAL_CELL_WIDTH));
+}
+
+export function naturalRows(height: number): number {
+  return Math.max(1, Math.ceil(height / NATURAL_CELL_HEIGHT));
+}
+
 export function fitCells(width: number, height: number, maxCols: number, maxRows: number): { cols: number; rows: number } {
   const aspect = width / Math.max(1, height);
   let cols = maxCols;
@@ -138,7 +149,7 @@ let nextId = 0;
 export async function renderImage(data: Buffer, mode: Exclude<ImageMode, "off">, maxCols: number, maxRows: number, truecolor: boolean): Promise<RenderedImage> {
   const size = imageSize(data);
   if (!size.width || !size.height) throw new Error("unknown image size");
-  const { cols, rows } = fitCells(size.width, size.height, Math.min(maxCols, MAX_CELLS), Math.min(maxRows, MAX_CELLS));
+  const { cols, rows } = fitCells(size.width, size.height, Math.min(maxCols, MAX_CELLS, naturalCols(size.width)), Math.min(maxRows, MAX_CELLS, naturalRows(size.height)));
   if (mode === "kitty") {
     const scale = Math.min(1, MAX_PIXELS / Math.max(size.width, size.height));
     const png = await convert(data, Math.max(1, Math.round(size.width * scale)), Math.max(1, Math.round(size.height * scale)));

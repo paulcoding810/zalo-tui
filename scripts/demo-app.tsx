@@ -81,6 +81,24 @@ store.update((s) => {
   return n;
 });
 
+function demoSticker(): Buffer {
+  const png = new PNG({ width: 160, height: 160 });
+  for (let y = 0; y < png.height; y++) {
+    for (let x = 0; x < png.width; x++) {
+      const i = (y * png.width + x) * 4;
+      const d = Math.hypot(x - 80, y - 80);
+      const eye = Math.hypot(Math.abs(x - 80) - 25, y - 65) < 9;
+      const smile = d > 38 && d < 46 && y > 90;
+      const [r, g, b, a] = d > 70 ? [0, 0, 0, 0] : eye || smile ? [60, 40, 20, 255] : [255, 205, 60, 255];
+      png.data[i] = r!;
+      png.data[i + 1] = g!;
+      png.data[i + 2] = b!;
+      png.data[i + 3] = a!;
+    }
+  }
+  return PNG.sync.write(png);
+}
+
 function demoPhoto(): Buffer {
   const png = new PNG({ width: 480, height: 320 });
   for (let y = 0; y < png.height; y++) {
@@ -135,7 +153,7 @@ const client = {
   deleteForMe: async () => {},
   sendAttachment: async () => {},
   findByPhone: async () => null,
-  fetchImage: async () => demoPhoto(),
+  fetchImage: async (url: string) => (/\/(sticker|gif)\//.test(url) ? demoSticker() : demoPhoto()),
   poll: async () => ({ ...demoPoll }),
   forward: async (m: ChatMessage, key: string) => store.update((s) => addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, m.text), source: m.source }])),
   pins: async () => [
