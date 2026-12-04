@@ -329,3 +329,15 @@ test("pinned chats come first in Zalo's order, and pinning puts a chat at the to
   assert.deepEqual(sortedThreads(s).map((t) => t.key), ["user:1", "user:5", "group:7"]);
   assert.deepEqual(sortedThreads(s, "nh").map((t) => t.key), ["group:7"]);
 });
+
+import { realName } from "../src/store.ts";
+
+test("the real name stays available beside a nickname, for anything sent to others", () => {
+  let s = upsert(initialState(), [{ id: "1", kind: "user", name: "Trần Hùng" }]);
+  s = applyAliases({ ...s, people: { "2": "Lan" } }, { "1": "Sếp", "2": "Chị Lan" });
+  assert.equal(personName(s, "1"), "Sếp");
+  assert.equal(realName(s, "1"), "Trần Hùng");
+  assert.equal(personName(s, "2"), "Chị Lan");
+  assert.equal(realName(s, "2"), "Lan");
+  assert.equal(realName(s, "9"), null);
+});

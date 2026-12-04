@@ -23,3 +23,13 @@ test("members sort owner, admins, you, then by name, and filter ignoring accents
   assert.deepEqual(rows("duc"), ["member:Đức"]);
   assert.deepEqual(rows("zz"), []);
 });
+
+test("the members filter finds people by nickname or real name", () => {
+  const roster = toRoster({ memberIds: ["a", "b"] });
+  const shown: Record<string, string> = { a: "Sếp khó tính", b: "Tuấn" };
+  const real: Record<string, string> = { a: "Minh Anh", b: "Tuấn" };
+  const rows = (filter: string) => rosterRows(roster, "me", (u) => shown[u] ?? null, filter, (u) => real[u] ?? null);
+  assert.deepEqual(rows("minh").map((r) => [r.name, r.aka]), [["Sếp khó tính", "Minh Anh"]]);
+  assert.deepEqual(rows("sep").map((r) => r.uid), ["a"]);
+  assert.equal(rows("tuan")[0]!.aka, undefined);
+});

@@ -2,7 +2,7 @@ import { fold } from "./search.ts";
 
 export type MemberRole = "owner" | "admin" | "member";
 export type Roster = { total: number; members: { uid: string; role: MemberRole }[] };
-export type RosterRow = { uid: string; name: string; role: MemberRole; self: boolean };
+export type RosterRow = { uid: string; name: string; role: MemberRole; self: boolean; aka?: string };
 
 const RANK: Record<MemberRole, number> = { owner: 0, admin: 1, member: 2 };
 
@@ -18,10 +18,20 @@ export function toRoster(info: unknown): Roster {
   return { total: Number.isInteger(total) && total >= members.length ? total : members.length, members };
 }
 
-export function rosterRows(roster: Roster, selfId: string, nameOf: (uid: string) => string | null, filter: string): RosterRow[] {
+export function rosterRows(
+  roster: Roster,
+  selfId: string,
+  nameOf: (uid: string) => string | null,
+  filter: string,
+  realNameOf: (uid: string) => string | null = () => null,
+): RosterRow[] {
   const needle = fold(filter.trim());
   return roster.members
-    .map((m) => ({ ...m, name: nameOf(m.uid) ?? "", self: m.uid === selfId }))
-    .filter((r) => !needle || fold(r.name).includes(needle))
+    .map((m) => {
+      const name = nameOf(m.uid) ?? "";
+      const real = realNameOf(m.uid);
+      return { ...m, name, self: m.uid === selfId, ...(real && real !== name ? { aka: real } : {}) };
+    })
+    .filter((r) => !needle || fold(r.name).includes(needle) || (!!r.aka && fold(r.aka).includes(needle)))
     .sort((a, b) => RANK[a.role] - RANK[b.role] || Number(b.self) - Number(a.self) || (!a.name ? 1 : 0) - (!b.name ? 1 : 0) || a.name.localeCompare(b.name, "vi"));
 }

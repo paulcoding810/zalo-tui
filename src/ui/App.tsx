@@ -15,7 +15,7 @@ import { setLanguage, T, type Lang } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
-import { dividerTs, markAllRead, quotedMessage, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
+import { dividerTs, markAllRead, quotedMessage, openThread, personName, realName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
 import { cacheEnabled, loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
@@ -572,15 +572,16 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     const out: Member[] = [];
     const add = (uid: string) => {
       if (!uid || uid === state.selfId || seen.has(uid)) return;
-      const name = personName(state, uid);
+      const name = realName(state, uid);
       if (!name) return;
       seen.add(uid);
-      out.push({ uid, name });
+      const alias = state.aliases[uid];
+      out.push(alias && alias !== name ? { uid, name, alias } : { uid, name });
     };
     for (const m of [...(state.messages[key] ?? [])].reverse()) if (!m.isSelf && m.senderId) add(m.senderId);
     for (const uid of memberIds[key] ?? []) add(uid);
     return out;
-  }, [state.activeKey, state.messages, state.people, state.threads, memberIds]);
+  }, [state.activeKey, state.messages, state.people, state.threads, state.aliases, memberIds]);
   const loadMembers = () => {
     const key = state.activeKey;
     if (!key || state.threads[key]?.kind !== "group" || memberIds[key]) return;
@@ -1381,7 +1382,15 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
 
   const forwardTargets = forwarding ? forwarding.keys.map((k) => state.threads[k]).filter((t): t is NonNullable<typeof t> => !!t) : [];
   const forwardFrame = forwarding ? popupFrameFor(58, choicePopupHeight(Math.max(1, Math.min(forwardTargets.length, 12)))) : null;
-  const memberRows = memberList ? rosterRows(memberList.roster, state.selfId ?? "", (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)), memberList.filter) : [];
+  const memberRows = memberList
+    ? rosterRows(
+        memberList.roster,
+        state.selfId ?? "",
+        (uid) => (uid === state.selfId ? state.selfName || null : personName(state, uid)),
+        memberList.filter,
+        (uid) => (uid === state.selfId ? null : realName(state, uid)),
+      )
+    : [];
   const membersFrame = memberList ? popupFrameFor(56, choicePopupHeight(Math.max(1, Math.min(memberRows.length, 14)))) : null;
   const requestsFrame = requestCursor !== null ? popupFrameFor(64, choicePopupHeight(Math.max(1, Math.min(state.requests.length, 12)))) : null;
   const pinsFrame = pinList ? popupFrameFor(64, choicePopupHeight(pinList.pins.length)) : null;
@@ -1482,7 +1491,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             cursor={Math.min(memberList.cursor, Math.max(0, memberRows.length - 1))}
             choices={
               memberRows.length
-                ? memberRows.map((r) => ({ hint: [T.memberRole[r.role], r.self ? T.memberRole.you : ""].filter(Boolean).join(" · ").padEnd(11), label: r.name || T.membersUnknown, color: r.self ? "cyan" : undefined }))
+                ? memberRows.map((r) => ({ hint: [T.memberRole[r.role], r.self ? T.memberRole.you : ""].filter(Boolean).join(" · ").padEnd(11), label: `${r.name || T.membersUnknown}${r.aka ? ` (${r.aka})` : ""}`, color: r.self ? "cyan" : undefined }))
                 : [{ label: T.membersNoMatch }]
             }
             footer={T.membersFooter}

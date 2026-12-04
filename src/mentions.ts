@@ -1,6 +1,6 @@
 import { fold } from "./search.ts";
 
-export type Member = { uid: string; name: string };
+export type Member = { uid: string; name: string; alias?: string };
 export type Mention = { pos: number; uid: string; len: number };
 
 export const EVERYONE: Member = { uid: "-1", name: "All" };
@@ -18,9 +18,9 @@ export function filterMembers(members: Member[], query: string, limit = 5): Memb
   const starts: Member[] = [];
   const contains: Member[] = [];
   for (const m of members) {
-    const name = fold(m.name);
-    if (!q || name.startsWith(q) || name.split(/\s+/).some((w) => w.startsWith(q))) starts.push(m);
-    else if (name.includes(q)) contains.push(m);
+    const names = [fold(m.name), ...(m.alias ? [fold(m.alias)] : [])];
+    if (!q || names.some((name) => name.startsWith(q) || name.split(/\s+/).some((w) => w.startsWith(q)))) starts.push(m);
+    else if (names.some((name) => name.includes(q))) contains.push(m);
   }
   return [...starts, ...contains].slice(0, limit);
 }

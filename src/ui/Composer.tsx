@@ -146,7 +146,7 @@ export function Composer({
     ? pathList.matches.map((m) => ({ key: m.name, label: `${m.name}${m.dir ? "/" : ""}`, detail: "" }))
     : commands.length > 0
       ? commands.map((c) => ({ key: c.text, label: `/${c.text}${c.args ? ` ${c.args}` : ""}`, detail: c.desc }))
-      : mentions.map((m) => ({ key: m.uid, label: `@${m.name}`, detail: "" }));
+      : mentions.map((m) => ({ key: m.uid, label: `@${m.name}`, detail: m.alias ?? "" }));
   const chosen = Math.min(suggestion, Math.max(0, suggestions.length - 1));
   const status = sending ? ` ${T.sending}` : error ? ` ${error}` : "";
   const budget = Math.max(1, maxHeight - (status ? 1 : 0));

@@ -40,3 +40,10 @@ test("mention positions follow the final text and skip removed or partial names"
     { pos: 5, uid: "2", len: 4 },
   ]);
 });
+
+test("a member with a nickname is found by either name, and the real name is what gets inserted", () => {
+  const members = [{ uid: "a", name: "Minh Anh", alias: "Sếp khó tính" }, { uid: "b", name: "Tuấn" }];
+  assert.deepEqual(filterMembers(members, "sep").map((m) => m.uid), ["a"]);
+  assert.deepEqual(filterMembers(members, "minh").map((m) => m.uid), ["a"]);
+  assert.deepEqual(mentionPositions("@Minh Anh hi", [members[0]!]), [{ pos: 0, uid: "a", len: 9 }]);
+});

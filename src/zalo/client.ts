@@ -51,6 +51,7 @@ import {
   removeMessage,
   parseKey,
   personName,
+  realName,
   rememberPeople,
   expireTyping,
   markSeen,
@@ -918,7 +919,7 @@ export class ZaloClient {
   async lookupPeople(uids: string[]): Promise<void> {
     const state = this.store.getState();
     const missing = [...new Set(uids)].filter(
-      (uid) => /^\d+$/.test(uid) && uid !== state.selfId && !personName(state, uid) && !this.lookedUp.has(uid),
+      (uid) => /^\d+$/.test(uid) && uid !== state.selfId && !realName(state, uid) && !this.lookedUp.has(uid),
     );
     if (missing.length === 0) return;
     for (const uid of missing) this.lookedUp.add(uid);
@@ -1203,7 +1204,7 @@ export class ZaloClient {
     if (kind !== "group") return { total: 0, members: [] };
     const roster = toRoster((await withTimeout(this.api.getGroupInfo(id), REQUEST_TIMEOUT_MS)).gridInfoMap[id]);
     const state = this.store.getState();
-    const missing = roster.members.map((m) => m.uid).filter((uid) => uid !== this.selfId && !personName(state, uid));
+    const missing = roster.members.map((m) => m.uid).filter((uid) => uid !== this.selfId && !realName(state, uid));
     for (const batch of chunk(missing, 50)) {
       const res = await this.api.getGroupMembersInfo(batch).catch(() => null);
       const names: Record<string, string> = {};

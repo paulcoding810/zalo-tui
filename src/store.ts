@@ -369,7 +369,13 @@ export function reactionSummary(entries: Record<string, ReactionEntry> | undefin
 export type ReactionOwner = { uid: string; name: string | null; icons: string[]; ts: number; mine: boolean };
 
 export function personName(state: Pick<State, "people" | "threads"> & { aliases?: Record<string, string> }, uid: string): string | null {
-  return state.aliases?.[uid] ?? state.people[uid] ?? (state.threads[`user:${uid}`]?.placeholder ? null : state.threads[`user:${uid}`]?.name ?? null);
+  return state.aliases?.[uid] ?? realName(state, uid);
+}
+
+export function realName(state: Pick<State, "people" | "threads">, uid: string): string | null {
+  const thread = state.threads[`user:${uid}`];
+  if (thread?.aka) return thread.aka;
+  return state.people[uid] ?? (state.threads[`user:${uid}`]?.placeholder ? null : state.threads[`user:${uid}`]?.name ?? null);
 }
 
 export function reactionOwners(
