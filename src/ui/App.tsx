@@ -406,6 +406,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     dividerTs: dividerTs(state),
     seen: shownKey ? seenLabel(state, shownKey) : null,
     stickers: state.stickers,
+    aliases: state.aliases,
     scroll,
     selectedId: selectedMsg?.id ?? null,
     followSelection: follow,

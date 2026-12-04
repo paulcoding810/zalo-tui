@@ -12,6 +12,7 @@ export type Thread = {
   id: string;
   kind: ThreadKind;
   name: string;
+  aka?: string;
   lastTs: number;
   placeholder?: boolean;
 };
@@ -62,6 +63,7 @@ export type State = {
   muted: Record<string, number>;
   unread: Record<string, number>;
   marked: Record<string, true>;
+  aliases: Record<string, string>;
   read: ReadState;
   divider: { key: string; ts: number } | null;
   activeKey: string | null;
@@ -119,6 +121,7 @@ export function initialState(): State {
     muted: {},
     unread: {},
     marked: {},
+    aliases: {},
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -143,9 +146,31 @@ export function upsertThreads(state: State, threads: Omit<Thread, "key" | "lastT
   for (const t of threads) {
     const key = threadKey(t.kind, t.id);
     const existing = next[key];
-    next[key] = { ...t, name: cleanText(t.name), key, lastTs: existing?.lastTs ?? 0, placeholder: t.placeholder ?? false };
+    const name = cleanText(t.name);
+    const alias = t.kind === "user" ? state.aliases[t.id] : undefined;
+    next[key] = { ...t, name: alias || name, ...(alias && alias !== name ? { aka: name } : {}), key, lastTs: existing?.lastTs ?? 0, placeholder: t.placeholder ?? false };
+    if (!alias || alias === name) delete next[key].aka;
   }
   return { ...state, threads: next };
+}
+
+export function applyAliases(state: State, aliases: Record<string, string>): State {
+  const clean: Record<string, string> = {};
+  for (const [uid, alias] of Object.entries(aliases)) {
+    const a = cleanText(alias);
+    if (a) clean[uid] = a;
+  }
+  const threads = { ...state.threads };
+  for (const t of Object.values(state.threads)) {
+    if (t.kind !== "user") continue;
+    const real = t.aka ?? t.name;
+    const alias = clean[t.id];
+    const updated: Thread = { ...t, name: alias || real };
+    if (alias && alias !== real) updated.aka = real;
+    else delete updated.aka;
+    threads[t.key] = updated;
+  }
+  return { ...state, aliases: clean, threads };
 }
 
 export function readPoint(state: Pick<State, "read" | "messages">, key: string): number {
@@ -309,8 +334,8 @@ export function reactionSummary(entries: Record<string, ReactionEntry> | undefin
 
 export type ReactionOwner = { uid: string; name: string | null; icons: string[]; ts: number; mine: boolean };
 
-export function personName(state: Pick<State, "people" | "threads">, uid: string): string | null {
-  return state.people[uid] ?? (state.threads[`user:${uid}`]?.placeholder ? null : state.threads[`user:${uid}`]?.name ?? null);
+export function personName(state: Pick<State, "people" | "threads"> & { aliases?: Record<string, string> }, uid: string): string | null {
+  return state.aliases?.[uid] ?? state.people[uid] ?? (state.threads[`user:${uid}`]?.placeholder ? null : state.threads[`user:${uid}`]?.name ?? null);
 }
 
 export function reactionOwners(
@@ -416,6 +441,7 @@ export function forgetAccount(state: State): State {
     muted: {},
     unread: {},
     marked: {},
+    aliases: {},
     read: { since: Infinity, chats: {} },
     divider: null,
     activeKey: null,
@@ -544,9 +570,9 @@ export function applyCache(state: State, cache: unknown): State {
 export function sortedThreads(state: State, filter = ""): Thread[] {
   const q = fold(filter.trim());
   const list = Object.values(state.threads).filter(
-    (t) => !q || fold(t.name).includes(q) || (state.messages[t.key] ?? []).some((m) => matchesFolded(m, q)),
+    (t) => !q || fold(t.name).includes(q) || (!!t.aka && fold(t.aka).includes(q)) || (state.messages[t.key] ?? []).some((m) => matchesFolded(m, q)),
   );
-  const byName = new Set(q ? list.filter((t) => fold(t.name).includes(q)).map((t) => t.key) : []);
+  const byName = new Set(q ? list.filter((t) => fold(t.name).includes(q) || (!!t.aka && fold(t.aka).includes(q))).map((t) => t.key) : []);
   return list.sort((a, b) => {
     if (byName.has(a.key) !== byName.has(b.key)) return byName.has(a.key) ? -1 : 1;
     if (a.lastTs !== b.lastTs) return b.lastTs - a.lastTs;

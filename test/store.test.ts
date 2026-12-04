@@ -276,3 +276,24 @@ test("marking all read clears every count and every unread mark, and nothing els
   assert.deepEqual([after.unread["user:1"] ?? 0, after.unread["group:2"] ?? 0, after.marked], [0, 0, {}]);
   assert.deepEqual(setMarked(setMarked(s, ["x"], true), ["x"], false).marked, { "user:9": true });
 });
+
+import { applyAliases, personName, upsertThreads as upsert } from "../src/store.ts";
+
+test("nicknames from the phone name chats and people, and the real name still finds the chat", () => {
+  let s = upsert(initialState(), [
+    { id: "1", kind: "user", name: "Trần Văn Hùng" },
+    { id: "2", kind: "user", name: "Lan" },
+    { id: "3", kind: "group", name: "Nhà" },
+  ]);
+  s = applyAliases(s, { "1": "Sếp Hùng", "3": "ignored for groups", "9": "Mẹ" });
+  assert.equal(s.threads["user:1"]!.name, "Sếp Hùng");
+  assert.equal(s.threads["user:1"]!.aka, "Trần Văn Hùng");
+  assert.equal(s.threads["group:3"]!.name, "Nhà");
+  assert.equal(personName(s, "9"), "Mẹ");
+  assert.deepEqual(sortedThreads(s, "tran van").map((t) => t.key), ["user:1"]);
+  assert.deepEqual(sortedThreads(s, "sep").map((t) => t.key), ["user:1"]);
+  s = upsert(s, [{ id: "1", kind: "user", name: "Trần Văn Hùng (new)" }]);
+  assert.deepEqual([s.threads["user:1"]!.name, s.threads["user:1"]!.aka], ["Sếp Hùng", "Trần Văn Hùng (new)"]);
+  s = applyAliases(s, {});
+  assert.deepEqual([s.threads["user:1"]!.name, s.threads["user:1"]!.aka], ["Trần Văn Hùng (new)", undefined]);
+});

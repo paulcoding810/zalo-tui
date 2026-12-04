@@ -53,6 +53,7 @@ import {
   expireTyping,
   markSeen,
   setConnection,
+  applyAliases,
   setMarked,
   setTyping,
   stopTyping,
@@ -316,7 +317,8 @@ export class ZaloClient {
 
   private applyContacts(contacts: Contacts): void {
     this.store.update((s) => {
-      const next = upsertThreads(s, [
+      const withAliases = contacts.aliases ? applyAliases(s, Object.fromEntries(contacts.aliases)) : s;
+      const next = upsertThreads(withAliases, [
         ...contacts.friends.map(([id, name]) => ({ id, kind: "user" as const, name })),
         ...contacts.groups.map(([id, name]) => ({ id, kind: "group" as const, name })),
       ]);
@@ -374,6 +376,7 @@ export class ZaloClient {
     this.connect();
     const saved = loadContacts();
     if (!saved || Date.now() - saved.savedAt >= CONTACTS_MAX_AGE_MS) await this.refreshContacts(selfId);
+    else if (!saved.aliases) await this.addAliases(saved);
     this.namesLoaded = true;
     for (const t of Object.values(this.store.getState().threads)) if (t.placeholder) void this.resolveName(t.key);
   }
@@ -410,12 +413,40 @@ export class ZaloClient {
     const selfName = cleanText(account?.profile.displayName || account?.profile.zaloName || selfId);
     const friendPairs: [string, string][] = (friends ?? []).map((f) => [f.userId, f.displayName || f.zaloName || f.userId]);
     const groupPairs = await this.loadGroups(Object.keys(groups?.gridVerMap ?? {}));
-    const contacts: Contacts = { savedAt: Date.now(), owner: selfId, selfName, friends: friendPairs, groups: groupPairs.pairs };
+    const aliases = await this.loadAliases();
+    const contacts: Contacts = { savedAt: Date.now(), owner: selfId, selfName, friends: friendPairs, groups: groupPairs.pairs, ...(aliases ? { aliases } : {}) };
     this.applyContacts(contacts);
     if (account && friends && groups && groupPairs.complete && !this.loggedOut) {
       try {
         saveContacts(contacts);
       } catch {}
+    }
+  }
+
+  private async addAliases(saved: Contacts): Promise<void> {
+    const aliases = await this.loadAliases();
+    if (!aliases) return;
+    const contacts = { ...saved, aliases };
+    this.applyContacts(contacts);
+    if (this.loggedOut) return;
+    try {
+      saveContacts(contacts);
+    } catch {}
+  }
+
+  private async loadAliases(): Promise<[string, string][] | null> {
+    const pairs: [string, string][] = [];
+    const count = 100;
+    try {
+      for (let page = 1; page <= 50; page++) {
+        const r = await withTimeout(this.api.getAliasList(count, page), REQUEST_TIMEOUT_MS);
+        const items = r?.items ?? [];
+        for (const item of items) if (item?.userId && item.alias) pairs.push([String(item.userId), String(item.alias)]);
+        if (items.length < count) break;
+      }
+      return pairs;
+    } catch {
+      return pairs.length ? pairs : null;
     }
   }
 

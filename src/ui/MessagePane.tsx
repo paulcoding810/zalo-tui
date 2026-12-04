@@ -37,6 +37,7 @@ export function buildLines(
   dividerTs: number | null = null,
   seen: { msgId: string; text: string } | null = null,
   stickers: Record<string, StickerInfo> = {},
+  aliases: Record<string, string> = {},
 ): Line[] {
   const lines: Line[] = [];
   let dividerDone = dividerTs === null;
@@ -63,7 +64,7 @@ export function buildLines(
       });
       continue;
     }
-    const sender = m.isSelf ? T.me : m.senderName;
+    const sender = m.isSelf ? T.me : (m.senderId && aliases[m.senderId]) || m.senderName;
     const prefixLength = Array.from(`${time} ${sender}: `).length;
     const summary = m.recalled ? [] : reactionSummary(reactions[reactionKey(m.threadKey, m.id)], selfId);
     const labelled = !!m.url && !m.text.includes(m.url);
@@ -132,14 +133,15 @@ export function paneLayout(options: {
   dividerTs?: number | null;
   seen?: { msgId: string; text: string } | null;
   stickers?: Record<string, StickerInfo>;
+  aliases?: Record<string, string>;
   scroll: number;
   selectedId: string | null;
   followSelection: boolean;
   width: number;
   height: number;
 }): PaneLayout {
-  const { messages, reactions, selfId, dividerTs = null, seen = null, stickers = {}, scroll, selectedId, followSelection, width, height } = options;
-  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs, seen, stickers);
+  const { messages, reactions, selfId, dividerTs = null, seen = null, stickers = {}, aliases = {}, scroll, selectedId, followSelection, width, height } = options;
+  const lines = buildLines(messages, width - 4, reactions, selfId, dividerTs, seen, stickers, aliases);
   const max = Math.max(0, lines.length - height);
   let offset = Math.min(scroll, max);
   const first = selectedId && followSelection ? lines.findIndex((l) => l.msgId === selectedId) : -1;

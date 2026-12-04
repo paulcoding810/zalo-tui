@@ -125,3 +125,10 @@ test("long text can be cut from the start to keep its end", () => {
   assert.equal(fitWidthEnd("abcdefghij", 5), "…ghij");
   assert.equal(fitWidthEnd("Nguyễn Thị Hồng", 6), "… Hồng");
 });
+
+test("group lines show the sender's nickname when you set one", () => {
+  const m = { id: "1", threadKey: "group:7", senderId: "5", senderName: "Trần Văn Hùng", isSelf: false, ts: 0, text: "họp lúc 3h" };
+  const sender = (aliases = {}) => buildLines([m], 80, {}, "", null, null, {}, aliases)[0]!.sender;
+  assert.equal(sender(), "Trần Văn Hùng");
+  assert.equal(sender({ "5": "Sếp Hùng" }), "Sếp Hùng");
+});

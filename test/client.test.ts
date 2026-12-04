@@ -699,3 +699,15 @@ test("unread marks load from Zalo on connect, and a failed change is undone", as
   assert.deepEqual(calls, [`remove 9 ${ThreadType.Group}`, `add 3 ${ThreadType.User}`, `add 4 ${ThreadType.Group}`]);
   client.stop();
 });
+
+test("nicknames are read page by page and kept with the contacts", async () => {
+  const pages: number[] = [];
+  const page = (n: number, size: number) => Array.from({ length: size }, (_, i) => ({ userId: `${n}${i}`, alias: `A${n}-${i}` }));
+  const api = { getAliasList: async (count: number, p: number) => (pages.push(p), { items: p === 1 ? page(1, count) : page(2, 3), updateTime: "0" }) };
+  const client = new ZaloClient(api as never, new Store()) as unknown as { loadAliases: () => Promise<[string, string][] | null> };
+  const aliases = await client.loadAliases();
+  assert.deepEqual(pages, [1, 2]);
+  assert.equal(aliases!.length, 103);
+  const broken = new ZaloClient({ getAliasList: async () => { throw new Error("x"); } } as never, new Store()) as unknown as { loadAliases: () => Promise<unknown> };
+  assert.equal(await broken.loadAliases(), null);
+});

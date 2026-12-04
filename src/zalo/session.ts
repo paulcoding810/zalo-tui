@@ -76,7 +76,7 @@ const contactsPath = join(stateDir, "contacts.json");
 
 export const CONTACTS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
-export type Contacts = { savedAt: number; owner?: string; selfName: string; friends: [string, string][]; groups: [string, string][] };
+export type Contacts = { savedAt: number; owner?: string; selfName: string; friends: [string, string][]; groups: [string, string][]; aliases?: [string, string][] };
 
 function pairs(value: unknown): [string, string][] {
   return Array.isArray(value) ? value.filter((p): p is [string, string] => Array.isArray(p) && typeof p[0] === "string" && typeof p[1] === "string") : [];
@@ -86,7 +86,7 @@ export function loadContacts(): Contacts | null {
   try {
     const raw = JSON.parse(readFileSync(contactsPath, "utf8"));
     if (!raw || typeof raw.savedAt !== "number") return null;
-    return { savedAt: raw.savedAt, ...(typeof raw.owner === "string" ? { owner: raw.owner } : {}), selfName: typeof raw.selfName === "string" ? raw.selfName : "", friends: pairs(raw.friends), groups: pairs(raw.groups) };
+    return { savedAt: raw.savedAt, ...(typeof raw.owner === "string" ? { owner: raw.owner } : {}), selfName: typeof raw.selfName === "string" ? raw.selfName : "", friends: pairs(raw.friends), groups: pairs(raw.groups), ...(Array.isArray(raw.aliases) ? { aliases: pairs(raw.aliases) } : {}) };
   } catch {
     return null;
   }
