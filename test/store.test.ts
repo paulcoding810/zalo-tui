@@ -297,3 +297,15 @@ test("nicknames from the phone name chats and people, and the real name still fi
   s = applyAliases(s, {});
   assert.deepEqual([s.threads["user:1"]!.name, s.threads["user:1"]!.aka], ["Trần Văn Hùng (new)", undefined]);
 });
+
+import { quotedMessage } from "../src/store.ts";
+
+test("a reply finds the message it quotes by id, or by text for older cached replies", () => {
+  const m = (id: string, ts: number, text: string, extra = {}) => ({ id, threadKey: "group:1", senderName: "A", isSelf: false, ts, text, ...extra });
+  const list = [m("10", 1, "mấy giờ?", { cliMsgId: "c10" }), m("11", 2, "mấy giờ?"), m("12", 3, "3h", { quote: { from: "A", text: "mấy giờ?", msgId: "10" } })];
+  assert.equal(quotedMessage(list, list[2]!)?.id, "10");
+  assert.equal(quotedMessage(list, { ...list[2]!, quote: { from: "A", text: "x", cliMsgId: "c10" } })?.id, "10");
+  assert.equal(quotedMessage(list, { ...list[2]!, quote: { from: "A", text: "mấy giờ?" } })?.id, "11");
+  assert.equal(quotedMessage(list, { ...list[2]!, quote: { from: "A", text: "x", msgId: "99" } }), null);
+  assert.equal(quotedMessage(list, list[0]!), null);
+});

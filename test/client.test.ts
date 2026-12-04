@@ -43,7 +43,7 @@ test("sending a reply passes the quoted message to zca-js", async () => {
   const target = (client as unknown as { toChatMessage: (m: unknown) => any }).toChatMessage(raw());
   await client.send(key, "ok", target);
   assert.deepEqual(calls[0], [{ msg: "ok", quote: target.source, mentions: undefined }, "7", ThreadType.User]);
-  assert.deepEqual(store.getState().messages[key]![0]!.quote, { from: "Bao", text: "yes agreed" });
+  assert.deepEqual(store.getState().messages[key]![0]!.quote, { from: "Bao", text: "yes agreed", msgId: "11", cliMsgId: "22" });
   await assert.rejects(client.send(key, "x", { ...target, source: undefined }), /can't be replied/);
 });
 
@@ -736,4 +736,11 @@ test("saving a photo writes it to Downloads under a dated name and never overwri
     process.env.HOME = oldHome;
     rmSync(home, { recursive: true, force: true });
   }
+});
+
+test("incoming replies keep the quoted message's ids", () => {
+  const client = new ZaloClient(null, new Store()) as unknown as { quoteOf: (m: unknown) => unknown };
+  const quote = { ownerId: "5", fromD: "Lan", msg: "mấy giờ?", attach: "", globalMsgId: 7_123_456_789_012, cliMsgId: 1_700_000_000_000, ts: 1, cliMsgType: 1, ttl: 0 };
+  assert.deepEqual(client.quoteOf({ data: { quote } }), { from: "Lan", text: "mấy giờ?", msgId: "7123456789012", cliMsgId: "1700000000000" });
+  assert.deepEqual(client.quoteOf({ data: { quote: { ...quote, globalMsgId: 0, cliMsgId: undefined } } }), { from: "Lan", text: "mấy giờ?" });
 });

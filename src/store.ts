@@ -29,7 +29,7 @@ export type ChatMessage = {
   recalled?: boolean;
   mentionsMe?: boolean;
   url?: string;
-  quote?: { from: string; text: string };
+  quote?: { from: string; text: string; msgId?: string; cliMsgId?: string };
   source?: QuoteSource;
   system?: boolean;
 };
@@ -237,7 +237,14 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
       ...raw,
       text: cleanText(raw.text),
       senderName: cleanText(raw.senderName),
-      quote: raw.quote ? { from: cleanText(raw.quote.from), text: cleanText(raw.quote.text) } : undefined,
+      quote: raw.quote
+        ? {
+            from: cleanText(raw.quote.from),
+            text: cleanText(raw.quote.text),
+            ...(raw.quote.msgId ? { msgId: raw.quote.msgId } : {}),
+            ...(raw.quote.cliMsgId ? { cliMsgId: raw.quote.cliMsgId } : {}),
+          }
+        : undefined,
     };
     const list = touched.has(msg.threadKey) ? messages[msg.threadKey]! : [...(messages[msg.threadKey] ?? [])];
     touched.add(msg.threadKey);
@@ -270,6 +277,13 @@ export function addMessages(state: State, incoming: ChatMessage[]): State {
   let next: State = { ...state, messages, threads };
   if (state.activeKey && state.activeRead && state.terminalFocused && touched.has(state.activeKey)) next = markRead(next, state.activeKey, 0);
   return recount(next, touched);
+}
+
+export function quotedMessage(messages: ChatMessage[], reply: ChatMessage): ChatMessage | null {
+  const q = reply.quote;
+  if (!q) return null;
+  if (q.msgId || q.cliMsgId) return messages.find((m) => (!!q.msgId && m.id === q.msgId) || (!!q.cliMsgId && m.cliMsgId === q.cliMsgId)) ?? null;
+  return messages.filter((m) => m.ts < reply.ts && !m.recalled && m.text === q.text).at(-1) ?? null;
 }
 
 export function asRecalled(m: ChatMessage): ChatMessage {

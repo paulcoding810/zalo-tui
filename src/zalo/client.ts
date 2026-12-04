@@ -362,7 +362,10 @@ export class ZaloClient {
     const state = this.store.getState();
     const from = owner && owner === this.selfId ? "me" : q.fromD || (owner && personName(state, owner)) || T.someone;
     const text = typeof q.msg === "string" && q.msg.trim() ? q.msg : q.attach ? "[attachment]" : "[message]";
-    return { from, text };
+    const id = (v: unknown) => (typeof v === "number" || (typeof v === "string" && /^\d+$/.test(v)) ? String(v) : undefined);
+    const msgId = id(q.globalMsgId);
+    const cliMsgId = id(q.cliMsgId);
+    return { from, text, ...(msgId && msgId !== "0" ? { msgId } : {}), ...(cliMsgId && cliMsgId !== "0" ? { cliMsgId } : {}) };
   }
 
   async init(): Promise<void> {
@@ -1147,7 +1150,7 @@ export class ZaloClient {
     const result = await withTimeout(this.api.sendMessage({ msg: text, quote, mentions: mentions.length ? mentions : undefined }, id, type), REQUEST_TIMEOUT_MS);
     const msgId = result.message?.msgId;
     if (msgId === undefined) throw new Error(T.zaloRejectedMessage);
-    const quoted = replyTo ? { from: replyTo.isSelf ? "me" : replyTo.senderName, text: replyTo.text } : undefined;
+    const quoted = replyTo ? { from: replyTo.isSelf ? "me" : replyTo.senderName, text: replyTo.text, msgId: replyTo.id, ...(replyTo.cliMsgId ? { cliMsgId: replyTo.cliMsgId } : {}) } : undefined;
     this.store.update((s) =>
       addMessages(s, [{ id: String(msgId), threadKey: key, senderName: "me", isSelf: true, ts: Date.now(), text, quote: quoted }]),
     );

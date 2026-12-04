@@ -15,7 +15,7 @@ import { setLanguage, T, type Lang } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
-import { dividerTs, markAllRead, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
+import { dividerTs, markAllRead, quotedMessage, openThread, personName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
 import { cacheEnabled, loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
@@ -1017,6 +1017,12 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         return setViewing(selectedMsg.id);
       }
       if (input === "s" && selectedMsg) return saveMessage(selectedMsg);
+      if (input === "q" && selectedMsg) {
+        if (!selectedMsg.quote || selectedMsg.recalled) return flash(T.notAReply);
+        const original = quotedMessage(messages, selectedMsg);
+        if (!original) return flash(state.threads[selectedMsg.threadKey]?.kind === "group" ? T.quoteNotLoadedGroup : T.quoteNotLoaded);
+        return jumpTo(original.id);
+      }
       if (input === "o" && selectedMsg) {
         const links = messageLinks(selectedMsg);
         if (links.length === 0) flash(T.nothingToOpen);
