@@ -76,3 +76,48 @@ test("chats with an unsent draft are marked in the list, beside any unread count
   assert.match(row("Minh"), /Minh\s+✎ │$/);
   assert.match(row("Nhà"), /#Nhà\s+✎ 2 │$/);
 });
+
+test("Tab after /file completes the path from the folder and lists choices when several match", async () => {
+  const stdin = new FakeStdin();
+  let drafts: Record<string, string> = {};
+  let claims = false;
+  const folder = [
+    { name: "Báo cáo tháng 11.pdf", dir: false },
+    { name: "Báo cáo tháng 12.pdf", dir: false },
+    { name: "Ảnh", dir: true },
+  ];
+  const app = render(
+    <Composer
+      draftKey="user:1"
+      active
+      enabled
+      width={60}
+      maxRows={3}
+      maxHeight={8}
+      onHeight={() => {}}
+      onSubmit={async () => true}
+      onDraftsChange={(d) => (drafts = d)}
+      onClaimsTab={(c) => (claims = c)}
+      home="/h"
+      listDirectory={(dir) => (dir === "/h/Downloads/" ? folder : null)}
+    />,
+    { stdin: stdin as never, stdout: new FakeStdout() as never, debug: true, patchConsole: false, exitOnCtrlC: false },
+  );
+  for (const chunk of ["/file ~/Downloads/a", "\t"]) {
+    stdin.type(chunk);
+    await tick();
+  }
+  assert.equal(claims, true);
+  assert.equal(drafts["user:1"], "/file ~/Downloads/Ảnh/");
+  for (const chunk of ["\u007f\u007f\u007f\u007fbao", "\t"]) {
+    stdin.type(chunk);
+    await tick();
+  }
+  assert.equal(drafts["user:1"], "/file ~/Downloads/Báo cáo tháng 1");
+  for (const chunk of ["\u001b[B", "\t"]) {
+    stdin.type(chunk);
+    await tick();
+  }
+  assert.equal(drafts["user:1"], "/file ~/Downloads/Báo cáo tháng 12.pdf");
+  app.unmount();
+});

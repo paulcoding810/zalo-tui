@@ -79,3 +79,30 @@ test("command errors are reported", () => {
   assert.deepEqual(parse("/photo ~/doc.pdf"), { error: "not a photo (jpg, jpeg, png, webp): doc.pdf" });
   assert.deepEqual(parse("/photo ~/Pictures/a.jpg ~/doc.pdf"), { error: "not a photo (jpg, jpeg, png, webp): doc.pdf" });
 });
+
+import { commonStart, completePath, completedDraft } from "../src/attachment.ts";
+
+test("path completion matches folder entries without caring about accents, and fills in what they share", () => {
+  const dirs: Record<string, { name: string; dir: boolean }[]> = {
+    "/h/Downloads/": [
+      { name: "Báo cáo tháng 11.pdf", dir: false },
+      { name: "Báo cáo tháng 12.pdf", dir: false },
+      { name: "ảnh", dir: true },
+      { name: "anh.png", dir: false },
+      { name: ".secret", dir: false },
+    ],
+  };
+  const list = (d: string) => dirs[d] ?? null;
+  const c = completePath("/file ~/Downloads/bao", "/h", list)!;
+  assert.deepEqual(c.matches.map((m) => m.name), ["Báo cáo tháng 11.pdf", "Báo cáo tháng 12.pdf"]);
+  assert.equal(completedDraft(c), "/file ~/Downloads/Báo cáo tháng 1");
+  assert.equal(completedDraft(c, c.matches[1]), "/file ~/Downloads/Báo cáo tháng 12.pdf");
+  const folder = completePath("/file ~/Downloads/anh", "/h", list)!;
+  assert.deepEqual(folder.matches.map((m) => m.name), ["ảnh", "anh.png"]);
+  assert.equal(completedDraft(folder, folder.matches[0]), "/file ~/Downloads/ảnh/");
+  assert.deepEqual(completePath("/photo ~/Downloads/", "/h", list)!.matches.map((m) => m.name), ["ảnh", "anh.png"]);
+  assert.deepEqual(completePath("/file ~/Downloads/.s", "/h", list)!.matches.map((m) => m.name), [".secret"]);
+  assert.deepEqual(completePath("/file ~/Nope/x", "/h", list)!.matches, []);
+  assert.equal(completePath("hello", "/h", list), null);
+  assert.equal(commonStart(["abc", "abd", "ab"]), "ab");
+});

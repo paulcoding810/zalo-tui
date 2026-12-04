@@ -5,6 +5,26 @@ import { commandSuggestions, type CommandSuggestion } from "../commands.ts";
 import { EVERYONE, filterMembers, mentionQuery, type Member } from "../mentions.ts";
 import { composerLines, composerWindow, cursorLine, verticalMove, wordStart } from "./composerLayout.ts";
 import { paint } from "./theme.ts";
+import { readdirSync, statSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { completePath, completedDraft, pathArgument, type DirEntry, type PathCompletion } from "../attachment.ts";
+
+function listDir(dir: string): DirEntry[] | null {
+  try {
+    return readdirSync(dir, { withFileTypes: true }).map((e) => {
+      let isDir = e.isDirectory();
+      if (!isDir && e.isSymbolicLink()) {
+        try {
+          isDir = statSync(join(dir, e.name)).isDirectory();
+        } catch {}
+      }
+      return { name: e.name, dir: isDir };
+    });
+  } catch {
+    return null;
+  }
+}
 
 type Draft = { chars: string[]; cursor: number; picks: Member[] };
 
@@ -20,6 +40,9 @@ type Props = {
   members?: Member[] | null;
   onMentionStart?: () => void;
   onSuggesting?: (open: boolean) => void;
+  onClaimsTab?: (claims: boolean) => void;
+  listDirectory?: (dir: string) => DirEntry[] | null;
+  home?: string;
   onSending?: (sending: boolean) => void;
   onSubmit: (text: string, picks: Member[]) => Promise<boolean>;
   initialDrafts?: Record<string, string>;
@@ -39,6 +62,9 @@ export function Composer({
   members,
   onMentionStart,
   onSuggesting,
+  onClaimsTab,
+  listDirectory = listDir,
+  home = homedir(),
   onSending,
   onSubmit,
   initialDrafts = {},
@@ -60,6 +86,7 @@ export function Composer({
   const [dismissed, setDismissed] = useState<number | null>(null);
   const [commandDismissed, setCommandDismissed] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [paths, setPaths] = useState<{ completion: PathCompletion; draft: string } | null>(null);
   const drafts = useRef(
     new Map<string, Draft>(
       Object.entries(initialDrafts)
@@ -114,8 +141,10 @@ export function Composer({
   const commands = active && commandDismissed !== draft ? commandSuggestions(draft) : [];
   const query = members && active && commands.length === 0 ? mentionQuery(chars, cursor) : null;
   const mentions = query && dismissed !== query.start ? filterMembers([...members!, EVERYONE], query.query) : [];
-  const suggestions: { key: string; label: string; detail: string }[] =
-    commands.length > 0
+  const pathList = paths && paths.draft === draft ? paths.completion : null;
+  const suggestions: { key: string; label: string; detail: string }[] = pathList
+    ? pathList.matches.map((m) => ({ key: m.name, label: `${m.name}${m.dir ? "/" : ""}`, detail: "" }))
+    : commands.length > 0
       ? commands.map((c) => ({ key: c.text, label: `/${c.text}${c.args ? ` ${c.args}` : ""}`, detail: c.desc }))
       : mentions.map((m) => ({ key: m.uid, label: `@${m.name}`, detail: "" }));
   const chosen = Math.min(suggestion, Math.max(0, suggestions.length - 1));
@@ -134,8 +163,19 @@ export function Composer({
   useEffect(() => {
     setSuggestion(0);
   }, [query?.start, query?.query, commands.length > 0 ? draft : ""]);
-  useEffect(() => onSuggesting?.(suggesting), [suggesting]);
-  useEffect(() => onSending?.(sending), [sending]);
+  useEffect(() => {
+    onSuggesting?.(suggesting);
+  }, [suggesting]);
+  const claimsTab = active && (!!pathList || (!!pathArgument(draft) && cursor === chars.length));
+  useEffect(() => {
+    onClaimsTab?.(claimsTab);
+  }, [claimsTab]);
+  useEffect(() => {
+    if (paths && paths.draft !== draft) setPaths(null);
+  }, [draft]);
+  useEffect(() => {
+    onSending?.(sending);
+  }, [sending]);
 
   const completeCommand = (command: CommandSuggestion) => {
     const add = Array.from(`/${command.text}${command.takesArg ? " " : ""}`);
@@ -161,10 +201,30 @@ export function Composer({
         setPicks([]);
         return;
       }
+      if (key.tab && !pathList && pathArgument(live.current.chars.join("")) && live.current.cursor === live.current.chars.length) {
+        const current = live.current.chars.join("");
+        const completion = completePath(current, home, listDirectory);
+        if (!completion || completion.matches.length === 0) return;
+        const next = completion.matches.length === 1 ? completedDraft(completion, completion.matches[0]) : completedDraft(completion);
+        const nextChars = Array.from(next);
+        edit(() => ({ chars: nextChars, cursor: nextChars.length }));
+        if (completion.matches.length > 1) {
+          setSuggestion(0);
+          setPaths({ completion, draft: next });
+        }
+        return;
+      }
       if (suggesting) {
         if (key.upArrow) return setSuggestion(Math.max(0, chosen - 1));
         if (key.downArrow) return setSuggestion(Math.min(suggestions.length - 1, chosen + 1));
-        if (commands.length > 0) {
+        if (pathList) {
+          if (key.tab || (key.return && !key.shift && !key.meta)) {
+            const nextChars = Array.from(completedDraft(pathList, pathList.matches[chosen]));
+            setPaths(null);
+            return edit(() => ({ chars: nextChars, cursor: nextChars.length }));
+          }
+          if (key.escape) return setPaths(null);
+        } else if (commands.length > 0) {
           const command = commands[chosen]!;
           const complete = draft.trim() === `/${command.text}`;
           if (key.tab || (key.return && !key.shift && !key.meta && !complete)) return completeCommand(command);
@@ -223,7 +283,9 @@ export function Composer({
   const placeholder = chars.length === 0 && !active;
   const visibleRows = placeholder ? 1 : view.rows;
   const height = visibleRows + (status ? 1 : 0) + suggestionRows;
-  useEffect(() => onHeight(height), [height]);
+  useEffect(() => {
+    onHeight(height);
+  }, [height]);
 
   return (
     <Box flexDirection="column">

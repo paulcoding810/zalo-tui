@@ -338,7 +338,7 @@ const en = {
       "Commands (type in the message box)",
       [
         ["/photo <path> [text]", "send a photo"],
-        ["/file <path> [text]", "send a file"],
+        ["/file <path> [text]", "send a file (Tab completes the path)"],
         ["", "paths may use ~/, quotes, \\ "],
         ["drag file in, Enter", "send it, after asking"],
         ["Ctrl+V or /paste", "send the clipboard image"],
@@ -758,7 +758,7 @@ const vi: Strings = {
       "Lệnh (gõ trong ô soạn tin)",
       [
         ["/photo <đường dẫn> [chữ]", "gửi ảnh"],
-        ["/file <đường dẫn> [chữ]", "gửi tệp"],
+        ["/file <đường dẫn> [chữ]", "gửi tệp (Tab để hoàn tất đường dẫn)"],
         ["", "đường dẫn: ~/, ngoặc kép, \\ "],
         ["kéo tệp vào, Enter", "gửi tệp, có hỏi lại"],
         ["Ctrl+V hoặc /paste", "gửi ảnh trong clipboard"],

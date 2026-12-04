@@ -314,6 +314,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   };
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [mentionOpen, setMentionOpen] = useState(false);
+  const [composerTab, setComposerTab] = useState(false);
   const [memberIds, setMemberIds] = useState<Record<string, string[]>>({});
   const [search, setSearch] = useState<{ query: string; editing: boolean; key: string | null } | null>(null);
   const muteOptions = (key: string): MuteChoice[] =>
@@ -912,6 +913,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (key.pageUp) return scrollBy(pageSize);
     if (key.pageDown) return scrollBy(-pageSize);
     if (focus === "input" && mentionOpen && (key.tab || key.escape)) return;
+    if (focus === "input" && composerTab && key.tab) return;
     if (key.tab) {
       if (focus !== "list") return setFocus("list");
       if (!activeListed) return flash(filter.trim() ? T.noChatOpenFiltered : T.openChatFirst);
@@ -1531,6 +1533,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
           members={members}
           onMentionStart={loadMembers}
           onSuggesting={setMentionOpen}
+          onClaimsTab={setComposerTab}
           onSending={setComposerSending}
           onSubmit={submit}
         />

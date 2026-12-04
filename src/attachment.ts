@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { T } from "./i18n.ts";
+import { fold } from "./search.ts";
 import { basename, extname } from "node:path";
 
 export const PHOTO_EXTENSIONS = ["jpg", "jpeg", "png", "webp"];
@@ -102,4 +103,53 @@ export function parseAttachment(
   const parsed = readPaths(trimmed, exists, home);
   if (!parsed) return null;
   return { paths: parsed.paths, caption: parsed.caption, kind: kindOf(parsed.paths), confirm: true };
+}
+
+export type DirEntry = { name: string; dir: boolean };
+
+export type PathCompletion = { command: string; base: string; typed: string; matches: DirEntry[] };
+
+function folded(text: string): string {
+  return fold(text.normalize("NFC"));
+}
+
+export function pathArgument(draft: string): { command: string; arg: string } | null {
+  const m = /^(\/(?:file|photo)\s+)([^\n]*)$/.exec(draft);
+  return m ? { command: m[1]!, arg: m[2]! } : null;
+}
+
+export function completePath(draft: string, home: string, list: (dir: string) => DirEntry[] | null): PathCompletion | null {
+  const parsed = pathArgument(draft);
+  if (!parsed) return null;
+  const slash = parsed.arg.lastIndexOf("/");
+  const base = slash === -1 ? "" : parsed.arg.slice(0, slash + 1);
+  const typed = parsed.arg.slice(slash + 1);
+  const dir = base ? expandHome(base, home) : process.cwd() + "/";
+  const entries = list(dir === "~/" ? home + "/" : dir);
+  if (!entries) return { command: parsed.command, base, typed, matches: [] };
+  const photos = parsed.command.startsWith("/photo");
+  const want = folded(typed);
+  const matches = entries
+    .filter((e) => (typed.startsWith(".") || !e.name.startsWith(".")) && folded(e.name).startsWith(want))
+    .filter((e) => !photos || e.dir || attachmentKind(e.name) === "photo")
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return { command: parsed.command, base, typed, matches };
+}
+
+export function commonStart(names: string[]): string {
+  if (names.length === 0) return "";
+  let prefix = Array.from(names[0]!);
+  for (const name of names.slice(1)) {
+    const chars = Array.from(name);
+    let i = 0;
+    while (i < prefix.length && i < chars.length && prefix[i] === chars[i]) i++;
+    prefix = prefix.slice(0, i);
+  }
+  return prefix.join("");
+}
+
+export function completedDraft(c: PathCompletion, entry?: DirEntry): string {
+  if (entry) return `${c.command}${c.base}${entry.name}${entry.dir ? "/" : ""}`;
+  const shared = commonStart(c.matches.map((m) => m.name));
+  return `${c.command}${c.base}${Array.from(shared).length > Array.from(c.typed).length ? shared : c.typed}`;
 }
