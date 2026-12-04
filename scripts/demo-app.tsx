@@ -195,6 +195,7 @@ const client = {
     }),
   declineRequest: async (uid: string) => store.update((s) => ({ ...s, requests: s.requests.filter((x) => x.uid !== uid) })),
   sendFriendRequest: async () => {},
+  syncHistory: async () => ({ chats: 0, messages: 0, failed: 0 }),
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

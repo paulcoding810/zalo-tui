@@ -1,9 +1,10 @@
-import { CloseReason, FriendEventType, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
+import { CloseReason, FriendEventType, MuteAction, type SyncProgress, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { forwardPlan } from "../forward.ts";
+import { syncFrom, syncedToLive } from "../historySync.ts";
 import { addRequest, removeRequest, requestsFromRecommendations } from "../friends.ts";
 import { downloadsDir, freeName, saveName } from "../save.ts";
 import { basename } from "node:path";
@@ -1219,6 +1220,19 @@ export class ZaloClient {
       this.store.update((s) => rememberPeople(s, names));
     }
     return roster;
+  }
+
+  async syncHistory(days: number, onProgress?: (p: SyncProgress) => void): Promise<{ chats: number; messages: number; failed: number }> {
+    if (this.store.getState().connection.state !== "connected") throw new Error(T.syncNeedsConnection);
+    const result = await this.api.syncMessages({ from: syncFrom(days), deviceName: "zalo-tui", onProgress });
+    const conversations = result.conversations ?? [];
+    const senders = new Set<string>();
+    for (const c of conversations) for (const m of c.messages) if (m.uidFrom && m.uidFrom !== this.selfId) senders.add(m.uidFrom);
+    await this.lookupPeople([...senders]).catch(() => {});
+    const state = this.store.getState();
+    const live = syncedToLive(conversations, this.selfId, (uid) => realName(state, uid));
+    this.ingest(live as unknown as Message[], false);
+    return { chats: conversations.filter((c) => c.threadId && c.messages.length).length, messages: live.length, failed: result.errors?.length ?? 0 };
   }
 
   openDirect(uid: string, name?: string): string {

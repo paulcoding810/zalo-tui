@@ -1,4 +1,5 @@
 import { Box, Text, useApp, useInput, useWindowSize } from "ink";
+import { SyncDeviceStatus } from "zca-js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LoginQRCallbackEventType } from "zca-js";
 import { statSync } from "node:fs";
@@ -216,6 +217,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
   const [pinList, setPinList] = useState<{ key: string; pins: Pin[]; cursor: number } | null>(null);
   const [requestCursor, setRequestCursor] = useState<number | null>(null);
   const seenRequests = useRef<Set<string> | null>(null);
+  const syncing = useRef(false);
   useEffect(() => {
     const uids = state.requests.map((r) => r.uid);
     if (seenRequests.current === null) {
@@ -1257,6 +1259,30 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (action.kind === "settings") {
       setSendError(undefined);
       setSettingsCursor(0);
+      return true;
+    }
+    if (action.kind === "sync") {
+      setSendError(undefined);
+      if (syncing.current) {
+        flash(T.syncBusy);
+        return true;
+      }
+      syncing.current = true;
+      flash(T.syncAsking(action.days), 150_000);
+      client
+        .syncHistory(action.days, (p) => {
+          if (p.type === "device_status") {
+            if (p.status === SyncDeviceStatus.WaitingConfirm) flash(T.syncConfirm, 150_000);
+            else if (p.status === SyncDeviceStatus.Confirmed || p.status === SyncDeviceStatus.BypassConfirmed) flash(T.syncSending, 150_000);
+            else if (p.status === SyncDeviceStatus.UserReject || p.status === SyncDeviceStatus.UserCancel) flash(T.syncDeclined, 8000);
+            else if (p.status === SyncDeviceStatus.Busy || p.status === SyncDeviceStatus.LowStorage) flash(T.syncPhoneBusy, 8000);
+          } else if (p.type === "messages") flash(T.syncProgress(p.conversations, p.totalConversations, p.messages), 150_000);
+        })
+        .then((r) => flash(T.syncDone(r.messages, r.chats, r.failed), 10_000))
+        .catch((e) => flash(T.syncFailed(errorMessage(e)), 10_000))
+        .finally(() => {
+          syncing.current = false;
+        });
       return true;
     }
     if (action.kind === "requests") {

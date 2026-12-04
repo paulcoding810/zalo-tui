@@ -40,7 +40,7 @@ test("/paste sends the clipboard image with an optional caption", () => {
 
 test("typing / suggests matching commands, not for // or paths", () => {
   const texts = (draft: string) => commandSuggestions(draft).map((c) => c.text);
-  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "gif", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "members", "requests", "add", "delete", "logout", "help"]);
+  assert.deepEqual(texts("/"), ["photo", "file", "paste", "sticker", "gif", "cache on", "cache off", "lang vi", "lang en", "settings", "pins", "members", "requests", "sync", "add", "delete", "logout", "help"]);
   assert.deepEqual(texts("/se"), ["settings"]);
   assert.deepEqual(texts("/p"), ["photo", "paste", "pins"]);
   assert.deepEqual(texts("/st"), ["sticker"]);
@@ -100,4 +100,11 @@ test("/requests opens received requests and /add sends one with an optional gree
   assert.deepEqual(classifyInput("/requests", () => false), { kind: "requests" });
   assert.deepEqual(classifyInput("/add", () => false), { kind: "addFriend", greeting: "" });
   assert.deepEqual(classifyInput("/add  Chào anh, em là Lan ", () => false), { kind: "addFriend", greeting: "Chào anh, em là Lan" });
+});
+
+test("/sync takes an optional number of days", () => {
+  assert.deepEqual(classifyInput("/sync", () => false), { kind: "sync", days: 14 });
+  assert.deepEqual(classifyInput("/sync 30", () => false), { kind: "sync", days: 30 });
+  assert.equal(classifyInput("/sync 0", () => false).kind, "error");
+  assert.equal(classifyInput("/sync lots", () => false).kind, "error");
 });

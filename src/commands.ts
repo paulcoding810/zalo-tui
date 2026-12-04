@@ -16,10 +16,11 @@ export type InputAction =
   | { kind: "pins" }
   | { kind: "members" }
   | { kind: "requests" }
+  | { kind: "sync"; days: number }
   | { kind: "addFriend"; greeting: string }
   | { kind: "error"; message: string };
 
-export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings", "sticker", "gif", "pins", "members", "requests", "add"];
+export const COMMANDS = ["photo", "file", "help", "cache", "paste", "lang", "logout", "delete", "settings", "sticker", "gif", "pins", "members", "requests", "add", "sync"];
 
 export function classifyInput(text: string, isFile: (path: string) => boolean, home?: string): InputAction {
   if (text.startsWith("//")) return { kind: "text", text: text.slice(1) };
@@ -34,6 +35,12 @@ export function classifyInput(text: string, isFile: (path: string) => boolean, h
   if (command[1]!.toLowerCase() === "pins") return { kind: "pins" };
   if (command[1]!.toLowerCase() === "members") return { kind: "members" };
   if (command[1]!.toLowerCase() === "requests") return { kind: "requests" };
+  if (command[1]!.toLowerCase() === "sync") {
+    const arg = text.slice(command[0].length).trim();
+    if (!arg) return { kind: "sync", days: 14 };
+    const days = Number(arg);
+    return Number.isInteger(days) && days >= 1 && days <= 365 ? { kind: "sync", days } : { kind: "error", message: T.syncUsage };
+  }
   if (command[1]!.toLowerCase() === "add") return { kind: "addFriend", greeting: text.slice(command[0].length).trim() };
   if (command[1]!.toLowerCase() === "sticker") {
     const query = text.slice(command[0].length).trim();
@@ -72,6 +79,7 @@ const SUGGESTIONS: { text: string; args: string; desc: keyof typeof T.commandDes
   { text: "pins", args: "", desc: "pins", takesArg: false },
   { text: "members", args: "", desc: "members", takesArg: false },
   { text: "requests", args: "", desc: "requests", takesArg: false },
+  { text: "sync", args: "[days]", desc: "sync", takesArg: true },
   { text: "add", args: "[greeting]", desc: "addFriend", takesArg: true },
   { text: "delete", args: "", desc: "deleteChat", takesArg: false },
   { text: "logout", args: "", desc: "logout", takesArg: false },

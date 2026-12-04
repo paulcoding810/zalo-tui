@@ -807,3 +807,33 @@ test("a chat opened for someone whose name isn't known gets their name when it a
   assert.equal(store.getState().threads[lan]?.name, "Lan");
   assert.equal(store.getState().threads[given]?.name, "Given");
 });
+
+test("history synced from the phone lands in the chats with sender names and no duplicates", async () => {
+  const listener = new EventEmitter();
+  let options: Record<string, unknown> = {};
+  const api = {
+    listener,
+    getUserInfo: async () => ({ changed_profiles: { "5_0": { displayName: "Lan" } } }),
+    syncMessages: async (o: Record<string, unknown>) => {
+      options = o;
+      return {
+        conversations: [{ threadId: "9", type: ThreadType.Group, lastTs: 2, lastMsgId: "2", lastCliMsgId: "c", respondedByMe: false, partition: "group/x", messages: [
+          { msgId: "1", cliMsgId: "c1", uidFrom: "5", ts: 1000, msgType: 0, status: 4, content: "cũ" },
+          { msgId: "2", cliMsgId: "c2", uidFrom: "5", ts: 2000, msgType: 0, status: 4, content: "mới" },
+        ] }],
+        errors: [{ partition: "oneone/y", code: 1 }],
+      };
+    },
+  };
+  const store = new Store();
+  store.update((s) => addMessages({ ...s, connection: { state: "connected" } }, [{ id: "2", threadKey: "group:9", senderName: "Lan", isSelf: false, ts: 2000, text: "mới" }]));
+  const client = new ZaloClient(api as never, store);
+  (client as unknown as { selfId: string }).selfId = "100";
+  const r = await client.syncHistory(30);
+  assert.deepEqual(r, { chats: 1, messages: 2, failed: 1 });
+  assert.equal(options.deviceName, "zalo-tui");
+  const list = store.getState().messages["group:9"]!;
+  assert.deepEqual(list.map((m) => [m.id, m.text, m.senderName]), [["1", "cũ", "Lan"], ["2", "mới", "Lan"]]);
+  store.update((s) => ({ ...s, connection: { state: "closed" } }));
+  await assert.rejects(client.syncHistory(1), /needs a connection/);
+});
