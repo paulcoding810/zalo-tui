@@ -185,6 +185,7 @@ const client = {
   searchGifs: async () => [1, 2, 3].map((n) => ({ id: `g${n}`, url: `https://example.com/gif/${n}.gif`, previewUrl: `https://example.com/gif/${n}.gif` })),
   sendGif: async (key: string) => store.update((s) => addMessages(s, [{ ...msg(`s${++seq}`, key, "me", "me", 0, "[gif]"), source: { ...src(`s${seq}`), msgType: "chat.gif", content: { href: "https://example.com/gif/1.gif" } } }])),
   setUnreadMark: async (key: string, on: boolean) => store.update((s) => setMarked(s, [key], on)),
+  saveAttachment: async () => `${process.env.HOME ?? ""}/Downloads/zalo-20261204-090507.jpg`,
   logout: async () => true,
   deleteChat: async (key: string) => store.update((s) => clearChat(s, key)),
 };

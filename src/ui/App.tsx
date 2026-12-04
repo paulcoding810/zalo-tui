@@ -37,7 +37,9 @@ import { imageMode, photoUrl } from "../image.ts";
 import type { GifChoice, StickerChoice } from "../zalo/client.ts";
 import { isPoll, nextVote, type Pin, type Poll } from "../polls.ts";
 import { rosterRows, type Roster } from "../members.ts";
+import { homedir } from "node:os";
 import { forwardPlan } from "../forward.ts";
+import { tildePath } from "../save.ts";
 import { StoreContext, useStoreState } from "./useStore.ts";
 import { paint } from "./theme.ts";
 
@@ -651,6 +653,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       .catch((e) => flash(T.removeFailed(mode === "recall", errorMessage(e))));
   };
 
+  const saveMessage = (m: ChatMessage) => {
+    flash(T.saving);
+    client
+      .saveAttachment(m, state.stickers)
+      .then((path) => flash(T.savedTo(tildePath(path, homedir())), 6000))
+      .catch((e) => flash(T.saveFailed(errorMessage(e))));
+  };
+
   const openLink = (url: string) => {
     setLinkChoices(null);
     if (!canOpenBrowser(process.env, process.platform)) return flash(T.noBrowserHere);
@@ -840,6 +850,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (viewed) {
       if (key.escape || input === "v" || input === "q" || input === "h") return setViewing(null);
       if (input === "o") return openLink(photoUrl(viewed, state.stickers)!);
+      if (input === "s") return saveMessage(viewed);
       const step = input === "j" || key.downArrow ? 1 : input === "k" || key.upArrow ? -1 : 0;
       if (step) {
         const next = photos[viewIndex + step];
@@ -1005,6 +1016,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         setSelectedMsgId(selectedMsg.id);
         return setViewing(selectedMsg.id);
       }
+      if (input === "s" && selectedMsg) return saveMessage(selectedMsg);
       if (input === "o" && selectedMsg) {
         const links = messageLinks(selectedMsg);
         if (links.length === 0) flash(T.nothingToOpen);

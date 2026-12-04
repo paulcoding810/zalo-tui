@@ -1,9 +1,10 @@
 import { CloseReason, MuteAction, MuteDuration, Reactions, ThreadType, type API, type Message, type Reaction, type SendMessageQuote, type Undo } from "zca-js";
 import { T } from "../i18n.ts";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { forwardPlan } from "../forward.ts";
+import { downloadsDir, freeName, saveName } from "../save.ts";
 import { basename } from "node:path";
 import { attachmentKind, type AttachmentRequest } from "../attachment.ts";
 import { attachmentUrl, cleanText, messageText } from "../format.ts";
@@ -952,6 +953,23 @@ export class ZaloClient {
     const data = Buffer.from(await res.arrayBuffer());
     if (data.length > maxBytes) throw new Error(tooBig);
     return data;
+  }
+
+  async saveAttachment(message: ChatMessage, stickers: Record<string, StickerInfo> = {}): Promise<string> {
+    const plan = forwardPlan(message, stickers);
+    if (!plan || (plan.kind !== "photo" && plan.kind !== "file")) throw new Error(T.cantSave);
+    const limit = plan.kind === "file" ? MAX_FORWARD_FILE_BYTES : MAX_IMAGE_BYTES;
+    const data = await this.fetchImage(plan.url, limit, ATTACHMENT_TIMEOUT_MS, T.forwardTooBig(Math.round(limit / 1024 / 1024)));
+    const dir = downloadsDir(process.env, homedir());
+    for (let attempt = 0; ; attempt++) {
+      const path = join(dir, freeName(dir, saveName(plan, message.ts)));
+      try {
+        writeFileSync(path, data, { flag: "wx" });
+        return path;
+      } catch (e) {
+        if ((e as NodeJS.ErrnoException).code !== "EEXIST" || attempt > 3) throw e;
+      }
+    }
   }
 
   async forward(message: ChatMessage, target: string, stickers: Record<string, StickerInfo> = {}): Promise<void> {

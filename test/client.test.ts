@@ -711,3 +711,29 @@ test("nicknames are read page by page and kept with the contacts", async () => {
   const broken = new ZaloClient({ getAliasList: async () => { throw new Error("x"); } } as never, new Store()) as unknown as { loadAliases: () => Promise<unknown> };
   assert.equal(await broken.loadAliases(), null);
 });
+
+test("saving a photo writes it to Downloads under a dated name and never overwrites", async () => {
+  const { mkdtempSync, mkdirSync, readFileSync, readdirSync, rmSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const home = mkdtempSync(join(tmpdir(), "zalo-tui-save-"));
+  mkdirSync(join(home, "Downloads"));
+  const oldHome = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    const client = new ZaloClient({} as never, new Store()) as unknown as ZaloClient & { fetchImage: () => Promise<Buffer> };
+    client.fetchImage = async () => Buffer.from("jpegdata");
+    const ts = new Date(2026, 11, 4, 9, 5, 7).getTime();
+    const photo = { id: "1", threadKey: "user:7", senderName: "An", isSelf: false, ts, text: "[photo]", source: { content: { href: "https://f.zdn.vn/p/a.jpg" }, msgType: "chat.photo", propertyExt: undefined, uidFrom: "7", msgId: "1", cliMsgId: "2", ts: "0", ttl: 0 } };
+    const first = await client.saveAttachment(photo as never);
+    const second = await client.saveAttachment(photo as never);
+    assert.equal(first, join(home, "Downloads", "zalo-20261204-090507.jpg"));
+    assert.equal(second, join(home, "Downloads", "zalo-20261204-090507 (1).jpg"));
+    assert.equal(readFileSync(first, "utf8"), "jpegdata");
+    assert.equal(readdirSync(join(home, "Downloads")).length, 2);
+    await assert.rejects(client.saveAttachment({ ...photo, text: "hi", source: { ...photo.source, msgType: "webchat", content: "hi" } } as never), /only photos and files/);
+  } finally {
+    process.env.HOME = oldHome;
+    rmSync(home, { recursive: true, force: true });
+  }
+});
