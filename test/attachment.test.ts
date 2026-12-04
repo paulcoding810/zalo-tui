@@ -106,3 +106,20 @@ test("path completion matches folder entries without caring about accents, and f
   assert.equal(completePath("hello", "/h", list), null);
   assert.equal(commonStart(["abc", "abd", "ab"]), "ab");
 });
+
+test("completion works on the last path of the line and turns a bare ~ into the home folder", () => {
+  const dirs: Record<string, { name: string; dir: boolean }[]> = {
+    "/h/": [{ name: "a.png", dir: false }, { name: "Downloads", dir: true }],
+    "/h/Downloads/": [{ name: "b c.pdf", dir: false }],
+  };
+  const list = (d: string) => dirs[d] ?? null;
+  const home = completePath("/file ~", "/h", list)!;
+  assert.equal(completedDraft(home, home.matches[0]), "/file ~/");
+  const second = completePath("/file ~/a.png ~/Dow", "/h", list)!;
+  assert.equal(completedDraft(second, second.matches[0]), "/file ~/a.png ~/Downloads/");
+  const spaced = completePath("/file ~/Downloads/b c.pdf ~/a", "/h", list)!;
+  assert.equal(completedDraft(spaced, spaced.matches[0]), "/file ~/Downloads/b c.pdf ~/a.png");
+  const inside = completePath("/file ~/Downloads/b c", "/h", list)!;
+  assert.equal(completedDraft(inside, inside.matches[0]), "/file ~/Downloads/b c.pdf");
+  assert.deepEqual(completePath('/file "~/Dow', "/h", list)!.matches, []);
+});

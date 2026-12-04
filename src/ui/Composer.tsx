@@ -1,6 +1,6 @@
 import { Box, Text, useInput, usePaste } from "ink";
 import { T } from "../i18n.ts";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { commandSuggestions, type CommandSuggestion } from "../commands.ts";
 import { EVERYONE, filterMembers, mentionQuery, type Member } from "../mentions.ts";
 import { composerLines, composerWindow, cursorLine, verticalMove, wordStart } from "./composerLayout.ts";
@@ -166,7 +166,9 @@ export function Composer({
   useEffect(() => {
     onSuggesting?.(suggesting);
   }, [suggesting]);
-  const claimsTab = active && (!!pathList || (!!pathArgument(draft) && cursor === chars.length));
+  const atEnd = cursor === chars.length;
+  const completion = useMemo(() => (active && atEnd && pathArgument(draft) ? completePath(draft, home, listDirectory) : null), [active, atEnd, draft]);
+  const claimsTab = active && (!!pathList || (completion?.matches.length ?? 0) > 0);
   useEffect(() => {
     onClaimsTab?.(claimsTab);
   }, [claimsTab]);

@@ -103,11 +103,11 @@ test("Tab after /file completes the path from the folder and lists choices when 
     />,
     { stdin: stdin as never, stdout: new FakeStdout() as never, debug: true, patchConsole: false, exitOnCtrlC: false },
   );
-  for (const chunk of ["/file ~/Downloads/a", "\t"]) {
-    stdin.type(chunk);
-    await tick();
-  }
+  stdin.type("/file ~/Downloads/a");
+  await tick();
   assert.equal(claims, true);
+  stdin.type("\t");
+  await tick();
   assert.equal(drafts["user:1"], "/file ~/Downloads/Ảnh/");
   for (const chunk of ["\u007f\u007f\u007f\u007fbao", "\t"]) {
     stdin.type(chunk);
@@ -119,5 +119,35 @@ test("Tab after /file completes the path from the folder and lists choices when 
     await tick();
   }
   assert.equal(drafts["user:1"], "/file ~/Downloads/Báo cáo tháng 12.pdf");
+  app.unmount();
+});
+
+test("on a /file line, Tab is only kept by the box when there is something to complete", async () => {
+  const stdin = new FakeStdin();
+  let claims = false;
+  const app = render(
+    <Composer
+      draftKey="user:1"
+      active
+      enabled
+      width={60}
+      maxRows={3}
+      maxHeight={8}
+      onHeight={() => {}}
+      onSubmit={async () => true}
+      onClaimsTab={(c) => {
+        claims = c;
+      }}
+      home="/h"
+      listDirectory={(dir) => (dir === "/h/" ? [{ name: "Downloads", dir: true }] : null)}
+    />,
+    { stdin: stdin as never, stdout: new FakeStdout() as never, debug: true, patchConsole: false, exitOnCtrlC: false },
+  );
+  stdin.type("/file ~/zz");
+  await tick();
+  assert.equal(claims, false);
+  stdin.type("\u007f\u007fDo");
+  await tick();
+  assert.equal(claims, true);
   app.unmount();
 });

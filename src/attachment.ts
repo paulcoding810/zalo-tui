@@ -118,22 +118,30 @@ export function pathArgument(draft: string): { command: string; arg: string } | 
   return m ? { command: m[1]!, arg: m[2]! } : null;
 }
 
+function lastPath(arg: string): { before: string; path: string } {
+  const m = /^(.*\s)(?=[~/"'])/.exec(arg);
+  return m ? { before: m[1]!, path: arg.slice(m[1]!.length) } : { before: "", path: arg };
+}
+
 export function completePath(draft: string, home: string, list: (dir: string) => DirEntry[] | null): PathCompletion | null {
   const parsed = pathArgument(draft);
   if (!parsed) return null;
-  const slash = parsed.arg.lastIndexOf("/");
-  const base = slash === -1 ? "" : parsed.arg.slice(0, slash + 1);
-  const typed = parsed.arg.slice(slash + 1);
-  const dir = base ? expandHome(base, home) : process.cwd() + "/";
-  const entries = list(dir === "~/" ? home + "/" : dir);
-  if (!entries) return { command: parsed.command, base, typed, matches: [] };
+  const { before, path } = lastPath(parsed.arg);
+  const command = parsed.command + before;
+  if (path.startsWith('"') || path.startsWith("'")) return { command, base: "", typed: path, matches: [] };
+  if (path === "~") return { command, base: "", typed: "~", matches: [{ name: "~", dir: true }] };
+  const slash = path.lastIndexOf("/");
+  const base = slash === -1 ? "" : path.slice(0, slash + 1);
+  const typed = path.slice(slash + 1);
+  const entries = list(base ? expandHome(base, home) : process.cwd() + "/");
+  if (!entries) return { command, base, typed, matches: [] };
   const photos = parsed.command.startsWith("/photo");
   const want = folded(typed);
   const matches = entries
     .filter((e) => (typed.startsWith(".") || !e.name.startsWith(".")) && folded(e.name).startsWith(want))
     .filter((e) => !photos || e.dir || attachmentKind(e.name) === "photo")
     .sort((a, b) => a.name.localeCompare(b.name));
-  return { command: parsed.command, base, typed, matches };
+  return { command, base, typed, matches };
 }
 
 export function commonStart(names: string[]): string {
