@@ -782,14 +782,14 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
       if (input === "a" || input === "d") {
         const accept = input === "a";
         (accept ? client.acceptRequest(request.uid) : client.declineRequest(request.uid))
-          .then(() => flash(accept ? T.accepted(request.name) : T.declined(request.name)))
+          .then(() => flash(accept ? T.accepted(request.name || T.someone) : T.declined(request.name || T.someone)))
           .catch((e) => flash(T.requestActionFailed(errorMessage(e))));
         if (list.length <= 1) setRequestCursor(null);
         return;
       }
       if (key.return) {
         setRequestCursor(null);
-        return open(client.openDirect(request.uid, request.name), true);
+        return open(client.openDirect(request.uid, request.name || undefined), true);
       }
       return;
     }
@@ -804,7 +804,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
         if (!row) return;
         if (row.self) return flash(T.membersSelf);
         setMemberList(null);
-        return open(client.openDirect(row.uid, row.name || T.membersUnknown), true);
+        return open(client.openDirect(row.uid, row.name || undefined), true);
       }
       if (input && !key.ctrl && !key.meta && !key.tab) setMemberList((m) => (m ? { ...m, filter: m.filter + input, cursor: 0 } : m));
       return;
@@ -1502,7 +1502,7 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
             frame={requestsFrame}
             title={T.requestsTitle(state.requests.length)}
             cursor={Math.min(requestCursor, Math.max(0, state.requests.length - 1))}
-            choices={state.requests.map((r) => ({ hint: fitWidth(r.name, 18).padEnd(18), label: r.message.replace(/\s+/g, " ") }))}
+            choices={state.requests.map((r) => ({ hint: fitWidth(r.name || T.membersUnknown, 18).padEnd(18), label: r.message.replace(/\s+/g, " ") }))}
             footer={T.requestsFooter}
           />
         ) : null}

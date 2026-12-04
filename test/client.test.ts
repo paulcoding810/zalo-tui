@@ -788,3 +788,22 @@ test("friend requests arrive live, leave when withdrawn, and accepting adds the 
   assert.deepEqual(calls, ["accept 30", "send 31 Xin chào"]);
   client.stop();
 });
+
+test("a chat opened for someone whose name isn't known gets their name when it arrives", async () => {
+  const lookups: unknown[] = [];
+  const api = { getUserInfo: async (ids: unknown) => (lookups.push(ids), { changed_profiles: {} }) };
+  const store = new Store();
+  const client = new ZaloClient(api as never, store);
+  const ingest = (client as unknown as { ingest: (m: unknown[], live: boolean) => void }).ingest.bind(client);
+  const key = client.openDirect("999");
+  assert.equal(store.getState().threads[key]?.placeholder, true);
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(lookups, ["999"]);
+  ingest([{ type: ThreadType.User, threadId: "999", isSelf: false, data: { msgId: "5", cliMsgId: "6", uidFrom: "999", dName: "Real Name", ts: String(Date.now()), msgType: "webchat", content: "hello" } }], true);
+  assert.deepEqual([store.getState().threads[key]?.name, store.getState().threads[key]?.placeholder], ["Real Name", false]);
+  store.update((s) => ({ ...s, people: { ...s.people, "7": "Lan" } }));
+  const lan = client.openDirect("7", "ignored");
+  const given = client.openDirect("8", "Given");
+  assert.equal(store.getState().threads[lan]?.name, "Lan");
+  assert.equal(store.getState().threads[given]?.name, "Given");
+});

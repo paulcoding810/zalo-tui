@@ -525,6 +525,8 @@ export function activitySnapshot(state: State): Activity {
   return out;
 }
 
+const UNKNOWN_NAMES = new Set(["(name unknown)", "(chưa rõ tên)"]);
+
 export function applyActivity(state: State, activity: Activity): State {
   const threads = { ...state.threads };
   for (const [key, entry] of Object.entries(activity)) {
@@ -537,7 +539,8 @@ export function applyActivity(state: State, activity: Activity): State {
     const { kind, id } = parseKey(key);
     if (kind !== "user" && kind !== "group") continue;
     const name = cleanText(entry.name || "") || id;
-    threads[key] = { key, id, kind, name, lastTs: entry.ts, placeholder: name === id };
+    const unknown = name === id || (kind === "user" && UNKNOWN_NAMES.has(name));
+    threads[key] = { key, id, kind, name: unknown ? id : name, lastTs: entry.ts, placeholder: unknown };
   }
   return { ...state, threads };
 }

@@ -556,7 +556,7 @@ export class ZaloClient {
       const add = (name: string) => this.store.update((s) => ({ ...s, requests: addRequest(s.requests, { uid, name, message: d.message ?? "", ts: Date.now() }) }));
       const known = personName(this.store.getState(), uid);
       if (known) return add(known);
-      void this.lookupPeople([uid]).finally(() => add(personName(this.store.getState(), uid) ?? uid));
+      void this.lookupPeople([uid]).finally(() => add(personName(this.store.getState(), uid) ?? ""));
       return;
     }
     if (e.type === FriendEventType.UNDO_REQUEST || e.type === FriendEventType.REJECT_REQUEST) {
@@ -569,7 +569,7 @@ export class ZaloClient {
 
   private becameFriends(uid: string, name?: string): void {
     const key = threadKey("user", uid);
-    const known = name || personName(this.store.getState(), uid);
+    const known = realName(this.store.getState(), uid) || name;
     this.store.update((s) => {
       const next = { ...s, requests: removeRequest(s.requests, uid) };
       if (next.threads[key] && !next.threads[key]!.placeholder) return next;
@@ -581,7 +581,7 @@ export class ZaloClient {
   async acceptRequest(uid: string): Promise<void> {
     const request = this.store.getState().requests.find((r) => r.uid === uid);
     await withTimeout(this.api.acceptFriendRequest(uid), REQUEST_TIMEOUT_MS);
-    this.becameFriends(uid, request?.name);
+    this.becameFriends(uid, request?.name || undefined);
   }
 
   async declineRequest(uid: string): Promise<void> {
@@ -885,6 +885,10 @@ export class ZaloClient {
     for (const m of regular) if (!m.isSelf && m.data.dName) senders[String(m.data.uidFrom)] = m.data.dName;
     this.store.update((s) => {
       let next = rememberPeople(addMessages(s, converted), senders);
+      const unnamed = Object.entries(senders)
+        .filter(([uid]) => next.threads[threadKey("user", uid)]?.placeholder)
+        .map(([uid, name]) => ({ id: uid, kind: "user" as const, name }));
+      if (unnamed.length) next = upsertThreads(next, unnamed);
       for (const { key, action } of actions) {
         for (const id of action.ids) next = action.kind === "recall" ? markRecalled(next, key, id) : removeMessage(next, key, id);
       }
@@ -1217,9 +1221,12 @@ export class ZaloClient {
     return roster;
   }
 
-  openDirect(uid: string, name: string): string {
+  openDirect(uid: string, name?: string): string {
     const key = threadKey("user", uid);
-    if (!this.store.getState().threads[key]) this.store.update((s) => upsertThreads(s, [{ id: uid, kind: "user", name }]));
+    if (this.store.getState().threads[key]) return key;
+    const known = realName(this.store.getState(), uid) || name;
+    this.store.update((s) => upsertThreads(s, [{ id: uid, kind: "user", name: known || uid, placeholder: !known }]));
+    if (!known) void this.resolveName(key);
     return key;
   }
 

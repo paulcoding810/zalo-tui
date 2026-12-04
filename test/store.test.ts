@@ -341,3 +341,10 @@ test("the real name stays available beside a nickname, for anything sent to othe
   assert.equal(realName(s, "2"), "Lan");
   assert.equal(realName(s, "9"), null);
 });
+
+
+test("a chat saved under the unknown-name label is looked up again on the next start", () => {
+  const s = applyActivity(initialState(), { "user:5": { name: "(name unknown)", ts: 1 }, "user:6": { name: "Lan", ts: 2 } } as never);
+  assert.deepEqual([s.threads["user:5"]?.name, s.threads["user:5"]?.placeholder], ["5", true]);
+  assert.equal(s.threads["user:6"]?.placeholder, false);
+});
