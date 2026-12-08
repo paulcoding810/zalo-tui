@@ -16,7 +16,7 @@ import { setLanguage, T, type Lang } from "../i18n.ts";
 import { readClipboardImage } from "../clipboardImage.ts";
 import { phoneQuery } from "../phone.ts";
 import { fold, searchMessages, stepMatch } from "../search.ts";
-import { dividerTs, markAllRead, quotedMessage, openThread, personName, realName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
+import { dividerTs, isUnread, markAllRead, markRead, quotedMessage, openThread, personName, realName, reactionKey, reactionOwners, seenLabel, sortedThreads, typingNames, type ChatMessage, type Store } from "../store.ts";
 import type { Member } from "../mentions.ts";
 import { ZaloClient } from "../zalo/client.ts";
 import { cacheEnabled, loadCredentials, loginWithQR, qrPath, restore, saveCredentials, saveSettings, loadDrafts, saveDrafts } from "../zalo/session.ts";
@@ -1157,10 +1157,16 @@ export function ChatScreen({ store, client }: { store: Store; client: ZaloClient
     if (input === "U" && !lookupMode) {
       const t = threads[selected];
       if (!t) return;
-      const on = !state.marked[t.key];
+      if (isUnread(state, t.key)) {
+        const marked = !!state.marked[t.key];
+        store.update((s) => markRead(s, t.key));
+        flash(T.markedRead(t.name));
+        if (marked) client.setUnreadMark(t.key, false).catch((e) => flash(T.markFailed(errorMessage(e))));
+        return;
+      }
       client
-        .setUnreadMark(t.key, on)
-        .then(() => flash(on ? T.markedUnread(t.name) : T.unmarkedUnread(t.name)))
+        .setUnreadMark(t.key, true)
+        .then(() => flash(T.markedUnread(t.name)))
         .catch((e) => flash(T.markFailed(errorMessage(e))));
       return;
     }

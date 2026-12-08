@@ -209,6 +209,10 @@ export function markRead(state: State, key: string, now: number = Date.now()): S
   return recount(next, [key]);
 }
 
+export function isUnread(state: Pick<State, "unread" | "marked">, key: string): boolean {
+  return (state.unread[key] ?? 0) > 0 || !!state.marked[key];
+}
+
 export function setMarked(state: State, keys: string[], on: boolean): State {
   const marked = { ...state.marked };
   for (const key of keys) {

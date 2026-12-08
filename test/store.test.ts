@@ -348,3 +348,13 @@ test("a chat saved under the unknown-name label is looked up again on the next s
   assert.deepEqual([s.threads["user:5"]?.name, s.threads["user:5"]?.placeholder], ["5", true]);
   assert.equal(s.threads["user:6"]?.placeholder, false);
 });
+
+import { isUnread } from "../src/store.ts";
+
+test("a chat counts as unread with new messages or a mark, and reading it clears the count", () => {
+  let s = addMessages({ ...initialState(), read: { since: 0, chats: {} } }, [{ id: "1", threadKey: "user:1", senderName: "A", isSelf: false, ts: 10, text: "hi" }]);
+  s = setMarked(s, ["user:2"], true);
+  assert.deepEqual([isUnread(s, "user:1"), isUnread(s, "user:2"), isUnread(s, "user:3")], [true, true, false]);
+  s = markRead(s, "user:1");
+  assert.equal(isUnread(s, "user:1"), false);
+});
