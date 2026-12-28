@@ -48,7 +48,7 @@ The everyday ones; `?` in the app lists them all.
 
 | Where | Keys |
 |---|---|
-| Chat list | `j`/`k` move · `Enter` open · `l`/`Tab` messages · `/` filter by name or text, or a phone number to look up · `u` next unread · `U` mark unread · `A` mark all read · `P` pin · `M` mute · `F` friend requests · `x` delete the chat (for you) · `s` settings · `n` notifications · `m` group alerts · `r` reconnect |
+| Chat list | `j`/`k` move · `Enter` open · `l`/`Tab` messages · `/` filter by name or text, or a phone number to look up · `u` next unread · `U` mark read/unread · `A` mark all read · `P` pin · `M` mute · `F` friend requests · `x` delete the chat (for you) · `s` settings · `n` notifications · `m` group alerts · `r` reconnect |
 | Messages | `j`/`k` select · `g`/`G` oldest/newest (past the oldest loads older group messages) · `r` reply · `q` go to the quoted message · `e` react · `f` forward (`Tab` picks several chats) · `v` view a photo, sticker or poll (`w` who voted) · `s` save a photo or file · `y`/`Y` copy text/link · `w` who reacted · `d` recall or delete · `o` open · `/` search, `n`/`N` · `Esc` back |
 | Message box | `Enter` send · `Alt+Enter` new line · `Ctrl+V` paste image · `@` mention · `Ctrl+W` delete word · `Esc` back |
 | Anywhere | `PgUp`/`PgDn` or wheel scroll · click to select · `Shift`-drag selects text · `?` help |
@@ -66,6 +66,7 @@ Type `/` in the message box to see them; `Tab` completes.
 | `/sticker <word>` · `/gif <word>` | find a sticker or GIF; `j`/`k` browse with a preview, `Enter` sends |
 | `/pins` · `/members` | a group's pinned messages, polls and notes · its members (`Enter` starts a chat) |
 | `/requests` · `/add [greeting]` | friend requests you've received · send one to the person in this chat |
+| `/sync [days]` | fetch older messages from your phone; confirm on the phone (default 14 days) |
 | `/settings` | notifications, group alerts, cache and language |
 | `/cache on\|off` · `/lang en\|vi` | message cache · interface language |
 | `/delete` | delete the open chat, for you only |
@@ -91,10 +92,12 @@ Everything lives in `~/.config/zalo-tui/` (or `$ZALO_TUI_HOME`), readable only b
 
 Installed from npm, the app checks `registry.npmjs.org` once a day for a newer version and mentions it in the status bar; it never updates itself. `ZALO_TUI_NO_UPDATE_CHECK=1` turns that off. `ZALO_TUI_DEBUG=1` writes `debug.log` with counts only, no names or text.
 
+`/sync` decrypts what your phone sends with Zalo Web's own WebAssembly module, which zca-js downloads from `chat.zalo.me` and runs inside the app. Unlike in a browser, that code runs with your user's access to files. Nothing is downloaded or run unless you type `/sync`.
+
 ## Limitations
 
 - Zalo allows one web session: opening Zalo Web or PC elsewhere disconnects the app (`r` reconnects), and a second copy of zalo-tui won't start.
-- History reaches back about 5 days, and search only covers loaded messages.
+- History reaches back about 5 days unless you `/sync` older messages from your phone, and search only covers loaded messages.
 - Voice and video show as placeholders, and animated stickers show one frame.
 - Group changes and pins made while the app is closed aren't shown; Zalo only sends them live.
 - Forwarded messages arrive as new messages, without Zalo's "forwarded" label.

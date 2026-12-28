@@ -48,7 +48,7 @@ Những phím dùng hằng ngày; nhấn `?` trong ứng dụng để xem đầy
 
 | Ở đâu | Phím |
 |---|---|
-| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở · `l`/`Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung, hoặc số điện thoại để tìm · `u` chưa đọc tiếp theo · `U` đánh dấu chưa đọc · `A` đánh dấu tất cả đã đọc · `P` ghim · `M` tắt thông báo · `F` lời mời kết bạn · `x` xóa cuộc trò chuyện (phía bạn) · `s` cài đặt · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
+| Danh sách trò chuyện | `j`/`k` di chuyển · `Enter` mở · `l`/`Tab` vào tin nhắn · `/` lọc theo tên hoặc nội dung, hoặc số điện thoại để tìm · `u` chưa đọc tiếp theo · `U` đánh dấu đã đọc/chưa đọc · `A` đánh dấu tất cả đã đọc · `P` ghim · `M` tắt thông báo · `F` lời mời kết bạn · `x` xóa cuộc trò chuyện (phía bạn) · `s` cài đặt · `n` thông báo · `m` thông báo nhóm · `r` kết nối lại |
 | Tin nhắn | `j`/`k` chọn · `g`/`G` cũ nhất/mới nhất (đi quá tin cũ nhất sẽ tải thêm tin cũ của nhóm) · `r` trả lời · `q` đến tin được trích dẫn · `e` thả cảm xúc · `f` chuyển tiếp (`Tab` để chọn nhiều nơi) · `v` xem ảnh, sticker hay bình chọn (`w` ai đã chọn) · `s` lưu ảnh hoặc tệp · `y`/`Y` sao chép nội dung/liên kết · `w` ai đã thả cảm xúc · `d` thu hồi hoặc xóa · `o` mở · `/` tìm, `n`/`N` · `Esc` quay lại |
 | Ô soạn tin | `Enter` gửi · `Alt+Enter` xuống dòng · `Ctrl+V` dán ảnh · `@` nhắc tên · `Ctrl+W` xóa một từ · `Esc` quay lại |
 | Mọi nơi | `PgUp`/`PgDn` hoặc con lăn để cuộn · bấm để chọn · giữ `Shift` và kéo để bôi đen chữ · `?` trợ giúp |
@@ -66,6 +66,7 @@ Gõ `/` trong ô soạn tin để xem danh sách; `Tab` để chọn.
 | `/sticker <từ khóa>` · `/gif <từ khóa>` | tìm sticker hoặc GIF; `j`/`k` để xem lần lượt, `Enter` để gửi |
 | `/pins` · `/members` | tin nhắn, bình chọn và ghi chú đã ghim trong nhóm · thành viên nhóm (`Enter` để nhắn tin) |
 | `/requests` · `/add [lời chào]` | lời mời kết bạn bạn nhận được · gửi lời mời cho người trong cuộc trò chuyện này |
+| `/sync [số ngày]` | lấy tin nhắn cũ hơn từ điện thoại; xác nhận trên điện thoại (mặc định 14 ngày) |
 | `/settings` | thông báo, thông báo nhóm, bộ nhớ đệm và ngôn ngữ |
 | `/cache on\|off` · `/lang vi\|en` | bộ nhớ đệm tin nhắn · ngôn ngữ giao diện |
 | `/delete` | xóa cuộc trò chuyện đang mở, chỉ ở phía bạn |
@@ -91,10 +92,12 @@ Mọi thứ nằm trong `~/.config/zalo-tui/` (hoặc `$ZALO_TUI_HOME`), chỉ b
 
 Khi cài từ npm, ứng dụng hỏi `registry.npmjs.org` mỗi ngày một lần xem có bản mới không và báo trên thanh trạng thái; ứng dụng không bao giờ tự cập nhật. `ZALO_TUI_NO_UPDATE_CHECK=1` để tắt. `ZALO_TUI_DEBUG=1` ghi `debug.log` chỉ gồm số liệu, không có tên hay nội dung tin nhắn.
 
+`/sync` giải mã dữ liệu điện thoại gửi bằng chính mô-đun WebAssembly của Zalo Web, do zca-js tải về từ `chat.zalo.me` và chạy bên trong ứng dụng. Khác với trên trình duyệt, đoạn mã đó có quyền truy cập tệp như tài khoản của bạn. Không có gì được tải hay chạy trừ khi bạn gõ `/sync`.
+
 ## Giới hạn
 
 - Zalo chỉ cho một phiên web: mở Zalo Web hoặc PC ở nơi khác sẽ làm ứng dụng mất kết nối (`r` để kết nối lại), và bản zalo-tui thứ hai sẽ không chạy.
-- Lịch sử chỉ có khoảng 5 ngày gần đây, và tìm kiếm chỉ trong các tin đã tải.
+- Lịch sử chỉ có khoảng 5 ngày gần đây, trừ khi bạn dùng `/sync` để lấy tin cũ hơn từ điện thoại; tìm kiếm chỉ trong các tin đã tải.
 - Tin nhắn thoại và video hiện dưới dạng nhãn, và sticker động chỉ hiện một khung hình.
 - Thay đổi trong nhóm và tin ghim xảy ra khi ứng dụng đang tắt sẽ không hiện; Zalo chỉ gửi chúng trực tiếp.
 - Tin chuyển tiếp đến nơi như tin nhắn mới, không có nhãn "chuyển tiếp" của Zalo.

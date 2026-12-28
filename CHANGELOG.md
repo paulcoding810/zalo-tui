@@ -6,6 +6,16 @@ A release is made by adding a section for the new version below and bumping `ver
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-28
+
+### Added
+
+- `/sync [days]` fetches older messages from your phone after you confirm there (14 days by default, up to 365), so history is no longer limited to about 5 days. Photos, stickers, GIFs, links, polls, mentions and replies come through like live messages.
+
+### Changed
+
+- `U` toggles a chat between read and unread: on an unread chat it marks it read (nobody is told), otherwise it marks it unread.
+
 ## [0.6.0] - 2026-12-04
 
 ### Added
